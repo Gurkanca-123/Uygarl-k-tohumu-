@@ -89,3 +89,6 @@ yakın 102/213 bin üçgen; Standart orta 105/201 bin, Performans orta 96/190 bi
 Ölçüm (SwiftShader, r=28 keşif, Yüksek): genis 81 çağrı / 195 bin üçgen, orta 116 / 220 bin, yakın 98 / 200 bin (Standart 186–203 bin,
 Performans 175–191 bin). LOD: zoom ≤1,25'te tek düşük ağ/tür, yakında 16 karoluk öbek merkeze yakınsa yüksek. Bina ekleme: yalnız imzası
 değişen arazi öbeği (2/16) yeniden boyanır ≈ 30–50 ms (tam kurulum ≈ 240–330 ms; D'de her bina değişiminde tam). GPU'lu telefonda ölçülmedi.
+
+## Ana stil referansı (Gurkan, 2026-12-04)
+`docs/referans/cag-yapi-seti.png`: 5 çağ x 6 yapı, stilize low-poly/hand-painted, sıcak ışık, çim kaideli diorama. Blender modelleri bu tarzı izler; görselde olmayan yapılar da aynı stil ve paletle yapılır. Ayrı referans üretmeye gerek yok.
