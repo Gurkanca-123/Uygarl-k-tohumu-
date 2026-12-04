@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — V2 Blender pilotu (Opus 5.5)
+- `tools/blender/ortak.py` (temizle, malzeme(doku,hex[,isil]) sRGB→doğrusal, silindir/koni/kutu(pah,sars)/kaya(ikosfer)/yama/ag, bos, grup birleştirme, disari: GLB +Y, Draco/UV yok, üçgen/ayak izi/başlık/boyut yazdırır). `tools/blender/tasdevri/{kulube,tas_ocagi,ocak_meydani}.py` → `public/models/tasdevri/*.glb`: 640 / 1013 / 1102 üçgen, 44.6 / 71.5 / 74.2 KB (düz normal ayrık köşe → 2×2'ler 60 KB üstü). Gruplar: temel/iskelet/ortu, zemin/kaya/iskele/yigin, zemin/halka/ocak. `docs/LISANSLAR.md` açıldı. Oyunda görüntü denenmedi.
+
 ## 2026-12-04 — V1 GLB yükleyici (Opus 5.5)
 - Yeni `render/glb.js` (`glbYukle` tek fetch + dinamik GLTFLoader, `glbParcalar` eşzamanlı önbellek, `parcalariCikar`, `glbOnyukle(cag)`, `glbDinle`, `glbAcik` — `?glb=0`/`ut_glb=0` kapatır, `GLB_LISTE` pilot: kulube/tas_ocagi/ocak_meydani). `binalar.js` `modelVerisi`: yeni motor + GLB varsa parçalar `Kurucu.ekle`'den geçer (anahtar `|g`, tek varyant/LOD), `glbGecersiz(id)`. `sahne.js`: çağ değişince önyükleme, yükleme bitince binalar yeniden kurulur. Sözleşme `docs/GLB.md`. Testler `tests/glb.test.js`, `tests/glb_kapali.test.js`. Gerçek .glb dosyası henüz yok (V2 Blender); tarayıcıda yükleme denenmedi.
 
