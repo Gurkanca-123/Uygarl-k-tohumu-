@@ -18,3 +18,8 @@ Sıradaki: R07b (rakip YZ turu) → R08a (keşif + toprak engeli) → R08b (raki
 | R07b rakip YZ turu | (bu) | 276+1 todo | 0,94 | niyet şeması nesneye Mühendis'çe çevrildi (v4 içinde; yayındaki v4 kayıtlarında niyet hep null) |
 | R08a keşif + rakip toprağına inşa yasağı | (bu) | 282+1 todo | 0,84 | |
 | R08b rakip kasabaları haritada | (bu) | 286+1 todo | 0,68 | + tests/e2e/rakipler.mjs; not: rakip konutları orman karolarında ağaçların altında kalıyor (cila) |
+
+## DURMA NOTU (2026-12-04 ~14:15 İstanbul)
+Claude 5 saatlik kotası doldu; **sıfırlanma 16:30 (İstanbul)**. Yarım kalan değişiklik YOK (R09 hiç başlamadan API kota hatası verdi).
+Devam sırası: R09 (istem hazır: `ut-report/runs/R09.txt`, aynen yeniden çalıştır) → R12a (zorluk 4 seviye; RAKIP_ZORLUK anahtarlarını da kolay/normal/zor/cokzor'a taşı) → R10 (rakip akınları, `ut-report/codex/R08_out.md` ===R10===) → R11 (tehdit/olay içeriği) → R12b (yenilgi, Normal+; Kolay'da yok). İstem taslakları: `ut-report/codex/R11_out.md`.
+Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip kasaba karolarında ağaçları gizle).
