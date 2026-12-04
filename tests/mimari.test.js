@@ -10,8 +10,8 @@ import { BINALAR } from '../src/data/binalar.js';
 const ucgen = (g) => (g ? g.getAttribute('position').count / 3 : 0);
 const gecerli = (g) => { for (const v of g.getAttribute('position').array) if (!Number.isFinite(v)) return false; return true; };
 
-test('mimari: varsayılan kapalı; kayıtlı binalar yeni motorla, diğerleri eski modelle', () => {
-  assert.equal(mimariAcik(), false);
+test('mimari: varsayılan AÇIK (R05); kayıtlı binalar yeni motorla, diğerleri eski modelle', () => {
+  assert.equal(mimariAcik(), true);
   for (const id of ['yari_ahsap_ev', 'katedral', 'degirmen', 'kale']) assert.equal(mimariKayitli(id), true, id);
   assert.equal(mimariKayitli('olmayan_bina'), false);
   assert.equal(mimariVaryantAdet('yari_ahsap_ev'), 4);

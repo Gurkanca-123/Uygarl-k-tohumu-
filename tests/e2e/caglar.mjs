@@ -46,7 +46,7 @@ try {
     const hatalar = [];
     sayfa.on('pageerror', (e) => hatalar.push(String(e)));
     sayfa.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
-    await sayfa.goto(mod === 'yeni' ? `${URL}?mimari=yeni` : mod === 'eski' ? URL : `${URL}?mimari=${mod}`);
+    await sayfa.goto(`${URL}?mimari=${mod}`);
     await sayfa.waitForSelector('.menu');
     for (const cag of (process.env.CAGLAR || CAGLAR.map((c) => c.id).join(',')).split(',')) {
       const d = koy(cag);

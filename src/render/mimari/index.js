@@ -88,11 +88,13 @@ export function mimariYap(id, kurucu, c, vr, oyunCag) {
 let acik = null;
 export function mimariAcik() {
   if (acik !== null) return acik;
-  acik = false;
+  // 2026-12-04 (R05, Gurkan önceliği: çağa özgü görsel): yeni motor VARSAYILAN; eski motor `?mimari=eski` ya da localStorage ut_mimari=eski.
+  acik = true;
   try {
     const q = globalThis.location?.search || '';
-    acik = /[?&]mimari=yeni\b/.test(q) || globalThis.localStorage?.getItem('ut_mimari') === 'yeni';
-  } catch { acik = false; }
+    if (/[?&]mimari=yeni\b/.test(q)) acik = true;
+    else if (/[?&]mimari=eski\b/.test(q) || globalThis.localStorage?.getItem('ut_mimari') === 'eski') acik = false;
+  } catch { acik = true; }
   return acik;
 }
 

@@ -59,7 +59,7 @@ try {
     const sayfa = await ctx.newPage();
     const hatalar = [];
     sayfa.on('pageerror', (e) => hatalar.push(String(e)));
-    await sayfa.goto(mod === 'yeni' ? `${URL}?mimari=yeni` : URL);
+    await sayfa.goto(`${URL}?mimari=${mod}`);
     await sayfa.waitForSelector('.menu');
     await sayfa.addStyleTag({ content: '#arayuz{display:none!important}' });
     await sayfa.evaluate((d) => { const { oyun, arayuz, sahne } = window.__oyun; arayuz.menuAcik = false; oyun.ata(d); sahne.guncelle(d); }, durumG);
