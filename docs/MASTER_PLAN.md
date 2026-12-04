@@ -113,3 +113,6 @@ Model yolu (ANA YOL): kendi modellerimiz — kutuda başsız Blender; Claude her
 Referans: her bina için çağa özgü referans görsel ChatGPT/Codex görüntü üretimiyle (kutuda varsa) `ut-report/refs/<çağ>/<bina>.png`; Claude Blender modelini bu referanslardan kurar.
 Pilot (ilk adım): 2–3 Göçebe binası (ör. çadır/yurt, kamp ateşi, totem) Blender'da → GLB → oyunda yükleme + önce/sonra ekran görüntüleri; Gurkan onayından sonra ölçeklenir.
 Fazlar (taslak): V1 Blender kurulum + betik iskeleti + GLB yükleyici (render/glb.js, tembel, önbellek) · V2 Göçebe pilotu · V3 ışık/gölge/zemin · V4 çağ başına model setleri (çağ başına 1–2 koşu) · V5 yaşam/animasyon · V6 arazi · V7 çağ geçişi sinematiği.
+
+## Oyun vizyonu (Gurkan, 2026-12-04)
+"Hem görsel olarak göze hoş gelsin hem de emek emek bir şehir inşa etmek, sürekli uğraşmak istiyorum; oyun içine çeksin." Hedef: şehir büyüdükçe görünür ödül (görsel zenginleşme), sürekli küçük kararlar, uzun vadeli hedefler (çağ, anıt, başarım), sıkılmayı önleyen tehdit/rakip baskısı. Her yeni özellik bu cümleye göre değerlendirilir.
