@@ -13,6 +13,7 @@ import { binaHucreleri, icinde } from '../world/izgara.js';
 import { karoAt, karoDegistir, merkezNokta } from '../world/harita.js';
 import { kesifUygula } from '../world/kesif.js';
 import { tehditVarsayilan } from '../core/tehdit.js';
+import { rakipBaslangic } from '../data/rakipler.js';
 import { TEHDIT_GOC_NEFES, VARSAYILAN_ZORLUK } from '../data/denge.js';
 
 export const KAYIT_SURUM = DURUM_SURUM;
@@ -56,8 +57,24 @@ export function goc2to3(eski) {
     tehdit: tehditVarsayilan(tohum ?? 1, { gerginlik: 0, nefesKalan: TEHDIT_GOC_NEFES }) };
 }
 
+// Sürüm 3 → 4 (R07a): rakipler eski tohum/harita/çağdan deterministik üretilir (merkez uzaklığı oyuncunun gerçek
+// merkezine göre). Mevcut alanlara dokunulmaz; bozuk harita/çağda yeniOyun varsayılanı kullanılır.
+export function goc3to4(eski) {
+  const tohum = typeof eski.tohum === 'number' && Number.isFinite(eski.tohum) ? eski.tohum : undefined;
+  const taban = yeniOyun(tohum);
+  const h = eski.harita;
+  const haritaGecerli = h && typeof h === 'object' && h.boyut === taban.harita.boyut && Number.isInteger(h.tohum)
+    && h.degisim && typeof h.degisim === 'object';
+  const harita = haritaGecerli ? h : taban.harita;
+  const cag = YERLESIM_YARICAP[eski.cag] !== undefined ? eski.cag : taban.cag;
+  const binalar = Array.isArray(eski.binalar) ? eski.binalar.filter((b) => b && typeof b === 'object' && BINA[b.id]
+    && Number.isFinite(b.x) && Number.isFinite(b.y)) : [];
+  const r = rakipBaslangic(tohum ?? taban.tohum, harita, cag, merkezNokta({ harita, binalar }));
+  return { ...eski, rakipler: r.rakipler, rakipRng: r.rng };
+}
+
 // GOCLER[n]: sürüm n kaydını sürüm n+1'e çeviren saf fonksiyon.
-export const GOCLER = { 1: goc1to2, 2: goc2to3 };
+export const GOCLER = { 1: goc1to2, 2: goc2to3, 3: goc3to4 };
 
 export class KayitHatasi extends Error {}
 

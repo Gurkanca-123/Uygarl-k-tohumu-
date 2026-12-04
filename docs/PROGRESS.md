@@ -11,3 +11,5 @@ Claude komutu: `/workspace/projects/ut-report/run-claude.sh <ID> code` (istemler
 Bilinen: GitHub Pages iş akışı push'ta başarısız (depo özel; gh belirtecinde `workflow` izni yok) — Gurkan izni olmadan dokunulmuyor.
 | R03b 8 bina (tarım/savunma/alet) | (bu) | 259+1 todo | 3,11 | Göçebe güneşi yükseltildi |
 | R04a Bronz 12 bina + bronz stili | (bu) | 261+1 todo | 4,06 | Mezopotamya/Hitit kerpiç kenti |
+| R05 yeni motor varsayılan | 80b3bb1 | 261+1 todo, e2e 163/163 | 0 | Antik/Orta Çağ tam yeniden yazım ertelendi (zaten güçlü) |
+| R07a rakip veri modeli + kayıt v4 | (bu) | 269+1 todo, e2e 163/163 | 0,88 | 3 rakip, tohumlu yerleşim, göç 3→4 |

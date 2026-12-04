@@ -10,10 +10,12 @@ import { KAROLAR } from '../data/karolar.js';
 import { VERGI, ZORLUK, ISDAGIT_ONCELIKLER } from '../data/denge.js';
 import { TEHDITLER, TEHDIT_KAYNAKLARI, TEHDIT_TAVIRLARI, TEHDIT_SONUCLARI, TEHDIT_EVRELERI } from '../data/tehditler.js';
 import { kesifGecerli } from '../world/kesif.js';
+import { RAKIP_IDLERI, RAKIP_KISILIKLERI, RAKIP_DURUMLARI, RAKIP_NIYET_TURLERI, RAKIP_ILISKI_SINIR } from '../data/rakipler.js';
 
 // Sürüm 2 (aşama 3): harita = { tohum, boyut, kesif, degisim } (zemin yeniden üretilir); sürüm 1 göçü save/kayit.js'de.
 // Sürüm 3 (tehdit MVP): zorluk + tehdit (docs/TEHDIT.md §8.2); göç GOCLER[2].
-export const DURUM_SURUM = 3;
+// Sürüm 4 (R07a): rakipler + rakipRng; göç GOCLER[3].
+export const DURUM_SURUM = 4;
 
 const idler = (t) => t.map((x) => x.id);
 const KAROKOD = new Set(KAROLAR.map((k) => k.kod));
@@ -95,7 +97,33 @@ export const DURUM_SEMASI = S.nesne({
     gecmis: S.dizi(S.nesne({ tur: S.sayi(), id: S.metin({ izinli: idler(TEHDITLER) }), guc: S.sayi(), savunma: S.sayi(),
       sonuc: S.metin({ izinli: TEHDIT_SONUCLARI }) })),
   }),
+  // Sürüm 4: rakip uygarlıklar (src/data/rakipler.js). Sayılar `sinir` ile kırpılır; merkez tamsayı, harita içinde
+  // (üst sınır kökte, rakipSuz). Bozuk rakip kaydı atılır.
+  rakipler: S.dizi(S.nesne({
+    id: S.metin({ izinli: RAKIP_IDLERI }), ad: S.metin(), kisilik: S.metin({ izinli: Object.keys(RAKIP_KISILIKLERI) }),
+    cag: S.metin({ izinli: idler(CAGLAR) }),
+    merkez: S.nesne({ x: S.sayi(), y: S.sayi() },
+      { kontrol: (m) => Number.isInteger(m.x) && Number.isInteger(m.y) && m.x >= 0 && m.y >= 0 }),
+    toprak: S.sayi({ sinir: [0, Infinity] }), nufus: S.sayi({ sinir: [0, Infinity] }), guc: S.sayi({ sinir: [0, Infinity] }),
+    iliski: S.sayi({ sinir: [-RAKIP_ILISKI_SINIR, RAKIP_ILISKI_SINIR] }),
+    durum: S.metin({ izinli: RAKIP_DURUMLARI }), niyet: S.metin({ izinli: RAKIP_NIYET_TURLERI, bos: true }),
+    kesfedildi: 'mantik',
+  }, { varsayilan: { toprak: 2, iliski: 0, durum: 'baris', niyet: null, kesfedildi: false } })),
+  rakipRng: S.sayi(),
 });
+
+// Kök süzgeç sonrası: harita dışı merkezli ya da yinelenen kimlikli rakip atılır (geri kalan durum korunur).
+function rakipSuz(d) {
+  if (!d || !Array.isArray(d.rakipler) || !d.harita) return d;
+  const n = d.harita.boyut;
+  const gorulen = new Set();
+  d.rakipler = d.rakipler.filter((r) => {
+    if (r.merkez.x >= n || r.merkez.y >= n || gorulen.has(r.id)) return false;
+    gorulen.add(r.id);
+    return true;
+  });
+  return d;
+}
 
 const YOK = Symbol('yok');
 const duzNesne = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -109,7 +137,8 @@ function suzDeger(deger, sema, varsayilan) {
   if (deger === undefined) return v;
   switch (tur) {
     case 'sayi':
-      return typeof deger === 'number' && Number.isFinite(deger) ? deger : v;
+      if (typeof deger !== 'number' || !Number.isFinite(deger)) return v;
+      return sema.sinir ? Math.min(sema.sinir[1], Math.max(sema.sinir[0], deger)) : deger;
     case 'mantik':
       return typeof deger === 'boolean' ? deger : v;
     case 'metin':
@@ -165,7 +194,7 @@ function suzDeger(deger, sema, varsayilan) {
 // Ham nesneyi beyaz listeye göre süzer; eksik alanlar `varsayilan` (yeniOyun çıktısı) ile doldurulur.
 export function suz(ham, varsayilan) {
   const sonuc = suzDeger(ham, DURUM_SEMASI, varsayilan);
-  return kopya(sonuc === YOK ? varsayilan : sonuc);
+  return rakipSuz(kopya(sonuc === YOK ? varsayilan : sonuc));
 }
 
 export const DURUM_ALANLARI = Object.keys(DURUM_SEMASI.alanlar);

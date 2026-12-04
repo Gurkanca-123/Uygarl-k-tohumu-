@@ -9,6 +9,7 @@ import { yeniHarita, merkezKonumu } from '../world/harita.js';
 import { bosKesif, kesifUygula } from '../world/kesif.js';
 import { DURUM_SURUM } from './durum.js';
 import { rngBaslat } from './rng.js';
+import { rakipBaslangic } from '../data/rakipler.js';
 
 export const VARSAYILAN_TOHUM = 1;
 
@@ -20,6 +21,9 @@ export function yeniOyun(tohum = VARSAYILAN_TOHUM, { zorluk = VARSAYILAN_ZORLUK 
   const ilkCag = CAGLAR[0];
   const merkez = BINALAR.find((b) => b.id === ilkCag.merkez);
   const { x: mx, y: my } = merkezKonumu(HARITA_BOYUT);
+  const harita = yeniHarita(tohum, HARITA_BOYUT, bosKesif(HARITA_BOYUT));
+  // Rakipler kendi alt-tohumuyla (rakip:<tohum>); d.rng dizisi değişmez.
+  const rakip = rakipBaslangic(tohum, harita, ilkCag.id);
   const d = {
     surum: DURUM_SURUM,
     tohum,
@@ -44,7 +48,7 @@ export function yeniOyun(tohum = VARSAYILAN_TOHUM, { zorluk = VARSAYILAN_ZORLUK 
       { uid: 'b2', id: ilkCag.konut, x: mx + merkez.boyut[0], y: my, seviye: 1, insaKalan: 0, hasarli: false },
     ],
     insaatSirasi: [],
-    harita: yeniHarita(tohum, HARITA_BOYUT, bosKesif(HARITA_BOYUT)),
+    harita,
     olay: { aktif: null, bekleme: {}, zincir: [], kurtarmaKullanildi: {} },
     degistiriciler: [],
     kervanlar: [],
@@ -53,6 +57,8 @@ export function yeniOyun(tohum = VARSAYILAN_TOHUM, { zorluk = VARSAYILAN_ZORLUK 
     zorluk: ZORLUK[zorluk] ? zorluk : VARSAYILAN_ZORLUK,
     tehdit: tehditVarsayilan(tohum),
     isDagitim: { oto: false, oncelik: 'dengeli' }, // otomatik iş dağıtımı (varsayılan KAPALI)
+    rakipler: rakip.rakipler,
+    rakipRng: rakip.rng,
   };
   kesifUygula(d, { x: mx + merkez.boyut[0] / 2, y: my + merkez.boyut[1] / 2 }, GORUS_BASLANGIC);
   return d;

@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R07a rakip verisi + durum/kayıt v4 (Opus 5.5)
+- `src/data/rakipler.js` (tablolar + `rakipBaslangic`, alt-tohum `rakip:<tohum>`), `yeniOyun` `rakipler`/`rakipRng`, `DURUM_SURUM`=4 (şema `sinir` kırpma, harita dışı/yinelenen rakip atılır), `goc3to4`; `tests/rakip.test.js` (8); tehdit testlerinde sabit sürüm 3→4.
+
 ## 2026-12-04 — R04a Bronz Çağı kerpiç kenti, 12 bina (Opus 5.5)
 - Yeni `bronz` stil paketi (`MIMARI_CAGLAR`'a eklendi, oyun çağı bronz→bronz); `bronz.js` 6 tarif + ortak kerpiç parçaları (kerpicKutle, kapiK, mazgalK, hasirTente, sadufK, hurmaK, kulce…), koyMeydani/demirci/eritmeFirini/ambar/sulananTarla/muhafizKulesi yeniden; test R04A (tavan 2400/3600, köy meydanı > mabet > diğerleri). Ekran görüntüsü incelemesi yapılmadı.
 
