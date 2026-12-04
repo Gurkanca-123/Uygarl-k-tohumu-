@@ -19,6 +19,7 @@ import {
   insaSekmesi, isSekmesi, arastirmaSekmesi, onderSekmesi, cagSekmesi, binaKarti, hucreKarti, maliyetChips, gereksinimMetni, binaResmi,
 } from './paneller.js';
 import { Ogretici } from './ogretici.js';
+import { rakipSekmesi } from './rakip.js';
 import { EYLEMLER } from '../data/eylemler.js';
 import { VARSAYILAN_EYLEM, YORGUNLUK_MAX } from '../data/denge.js';
 
@@ -26,7 +27,7 @@ const BINA = Object.fromEntries(BINALAR.map((b) => [b.id, b]));
 const OLAY = Object.fromEntries(OLAYLAR.map((o) => [o.id, o]));
 const EYLEM = Object.fromEntries(EYLEMLER.map((e) => [e.id, e]));
 const SEKMELER = [['insa', '🔨', 'İnşa', insaSekmesi], ['is', '👷', 'İş', isSekmesi], ['arastirma', '🔬', 'Araştırma', arastirmaSekmesi],
-  ['onder', '🧭', 'Önder', onderSekmesi], ['cag', '🏛', 'Çağ', cagSekmesi]];
+  ['onder', '🧭', 'Önder', onderSekmesi], ['komsu', '🏳', 'Komşular', rakipSekmesi], ['cag', '🏛', 'Çağ', cagSekmesi]];
 const MEVSIM_SIMGE = ['🌱', '☀️', '🍂', '❄️'];
 const KALITELER = [['yuksek', 'Yüksek'], ['standart', 'Standart'], ['performans', 'Performans']];
 const ROZET_ZOOM = 1.0;

@@ -21,6 +21,9 @@ d.rakipler = d.rakipler.map((r, i) => ({ ...r, cag: CAG, nufus: 30 + i * 12, top
 for (const r of d.rakipler) d = kesfet(d, r.merkez, 9).durum;
 d = kesfet(d, merkezNokta(d), 12).durum;
 d.tur = 30;
+// Komşular sekmesi vitrini: bir ticaret teklifi ve bir akın uyarısı göster.
+d.rakipler[0].niyet = { tur: 'ticaret_teklifi', dogus: 30, bitis: 34, ver: { kaynak: 'deri', miktar: 4 }, iste: { kaynak: 'yiyecek', miktar: 4 } };
+if (d.rakipler[1]) { d.rakipler[1].iliski = -35; d.rakipler[1].niyet = { tur: 'akin', dogus: 30, bitis: 34, ver: null, iste: null }; }
 
 const sunucu = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
 const bekle = async () => { for (let i = 0; i < 50; i++) { try { if ((await fetch(URL)).ok) return; } catch { /* bekle */ } await new Promise((r) => setTimeout(r, 200)); } throw new Error('sunucu açılmadı'); };
@@ -45,6 +48,11 @@ try {
       await sayfa.screenshot({ path: yol });
       console.log(yol + (hatalar.length ? '  HATA: ' + hatalar.slice(-1)[0] : ''));
     }
+    await sayfa.evaluate(() => { const a = window.__oyun.arayuz; a.sekmeTikla('komsu'); });
+    await sayfa.waitForTimeout(800);
+    const kyol = `${CIKTI}/komsular-${CAG}-${ek}.png`;
+    await sayfa.screenshot({ path: kyol });
+    console.log(kyol + (hatalar.length ? '  HATA: ' + hatalar.slice(-1)[0] : ''));
     hata += hatalar.length;
     await ctx.close();
   }

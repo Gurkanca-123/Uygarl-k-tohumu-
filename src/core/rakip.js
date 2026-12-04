@@ -1,7 +1,7 @@
 // R07b: rakip uygarlıkların deterministik yapay zekâ tur adımı. Saf; DOM/Three.js bilmez, girdiyi değiştirmez.
 // Yalnız `d.rakipRng` tüketir (d.rng ve d.tehdit.rng'ye dokunmaz). Oyuncu kaynaklarını ve tehdidi değiştirmez;
 // niyetler yalnız kaydedilir (çözümü sonraki görevde). Tablolar src/data/rakipler.js.
-import { kopya, bildir } from './yardimci.js';
+import { kopya, bildir, kaynakUygula, hataDon, KAYNAK } from './yardimci.js';
 import { rngSonraki } from './rng.js';
 import { CAGLAR } from '../data/caglar.js';
 import { MEVSIM_TUR, VARSAYILAN_ZORLUK } from '../data/denge.js';
@@ -118,6 +118,7 @@ export function adimRakip(durum, bildirimler = []) {
 
     // İlişki kayması (kırpılır).
     r.iliski = iliskiKirp((r.iliski || 0) + (RAKIP_ILISKI_KAYMA[r.kisilik] || 0));
+    durumuIliskiyeGoreAyarla(r);
 
     // Süresi dolan niyet düşer; bekleyen niyet varsa yenisi seçilmez (rng de çekilmez).
     if (r.niyet && !(r.niyet.bitis > tur)) r.niyet = null;
@@ -137,4 +138,106 @@ export function adimRakip(durum, bildirimler = []) {
   });
   d.rakipRng = rng;
   return d;
+}
+
+// ---------- R09: diplomasi komutları (saf; {durum, hata?}; hatada durum değişmez) ----------
+const SABIT_DURUMLAR = new Set(['savas', 'ittifak', 'harac']);
+export const RAKIP_GERGIN_ESIK = -20;   // ilişki bunun altında → 'gergin'
+export const RAKIP_BARIS_ESIK = -50;    // barış için ilişki bundan büyük olmalı
+export const RAKIP_ITTIFAK_ESIK = 50;   // ittifak teklifi için en az ilişki
+const TEHDIT_HATA = "Bu bir tehdit; Komşular'dan barış isteyin ya da savunmaya hazırlanın.";
+
+// Kopya üstünde: savaş/ittifak/haraç dışındaysa durum ilişkiden türer. İlişki her zaman kırpılır.
+export function durumuIliskiyeGoreAyarla(r) {
+  r.iliski = iliskiKirp(r.iliski || 0);
+  if (!SABIT_DURUMLAR.has(r.durum)) r.durum = r.iliski < RAKIP_GERGIN_ESIK ? 'gergin' : 'baris';
+  return r;
+}
+
+// Ortak sarmalayıcı: rakibi bul (keşfedilmiş olmalı), kopya üstünde `fn(d, r)`; fn hata metni dönerse girdi aynen döner.
+function rakipKomut(durum, rakipId, fn) {
+  const i = (durum.rakipler || []).findIndex((r) => r && r.id === rakipId);
+  if (i < 0) return hataDon(durum, 'Böyle bir komşu yok.');
+  if (!durum.rakipler[i].kesfedildi) return hataDon(durum, 'Bu halkla henüz karşılaşmadınız.');
+  const d = kopya(durum);
+  const r = d.rakipler[i];
+  const hata = fn(d, r);
+  if (hata) return hataDon(durum, hata);
+  durumuIliskiyeGoreAyarla(r);
+  return { durum: d };
+}
+
+const kaynakAdi = (k) => KAYNAK[k]?.ad || k;
+const yeterMi = (d, k, m) => (d.kaynaklar[k] || 0) + 1e-9 >= m;
+const ode = (d, x) => {
+  if (!x) return null;
+  if (!yeterMi(d, x.kaynak, x.miktar)) return `Yeterli ${kaynakAdi(x.kaynak)} yok.`;
+  kaynakUygula(d, { [x.kaynak]: -x.miktar });
+  return null;
+};
+const al = (d, x) => { if (x) kaynakUygula(d, { [x.kaynak]: x.miktar }); };
+
+export function rakipTeklifCevapla(durum, rakipId, kabul) {
+  return rakipKomut(durum, rakipId, (d, r) => {
+    const n = r.niyet;
+    if (!n || !(n.bitis > d.tur)) return 'Bekleyen bir teklif yok.';
+    if (n.tur === 'akin' || n.tur === 'savas_ilan') return TEHDIT_HATA;
+    let fark;
+    if (n.tur === 'ticaret_teklifi') {
+      if (kabul) { const h = ode(d, n.iste); if (h) return h; al(d, n.ver); }
+      fark = kabul ? 8 : -3;
+    } else if (n.tur === 'hediye') {
+      if (kabul) al(d, n.ver);
+      fark = kabul ? 5 : -2;
+    } else if (n.tur === 'harac_talebi') {
+      if (kabul) { const h = ode(d, n.iste); if (h) return h; r.durum = 'harac'; }
+      fark = kabul ? 5 : -15;
+    } else if (n.tur === 'ittifak_teklifi') {
+      if (kabul) r.durum = 'ittifak';
+      fark = kabul ? 15 : -5;
+    } else return 'Bilinmeyen teklif.';
+    r.iliski = iliskiKirp(r.iliski + fark);
+    r.niyet = null;
+    return null;
+  });
+}
+
+export function rakipHediyeVer(durum, rakipId, kaynak, miktar) {
+  return rakipKomut(durum, rakipId, (d, r) => {
+    if (!KAYNAK[kaynak]) return 'Geçersiz kaynak.';
+    if (!Number.isInteger(miktar) || miktar < 1) return 'Hediye miktarı geçersiz.';
+    const h = ode(d, { kaynak, miktar });
+    if (h) return h;
+    r.iliski = iliskiKirp(r.iliski + Math.min(15, Math.ceil(miktar / 3)));
+    return null;
+  });
+}
+
+export function rakipBarisIste(durum, rakipId) {
+  return rakipKomut(durum, rakipId, (d, r) => {
+    if (r.durum !== 'savas') return `${r.ad} ile savaşta değilsiniz.`;
+    if (!(r.iliski > RAKIP_BARIS_ESIK)) return `${r.ad} barışa yanaşmıyor; önce hediye gönderin.`;
+    r.durum = 'gergin';
+    r.iliski = iliskiKirp(r.iliski + 10);
+    return null;
+  });
+}
+
+export function rakipSavasIlan(durum, rakipId) {
+  return rakipKomut(durum, rakipId, (d, r) => {
+    if (r.durum === 'savas') return `${r.ad} ile zaten savaştasınız.`;
+    r.durum = 'savas';
+    r.iliski = iliskiKirp(r.iliski - 40);
+    return null;
+  });
+}
+
+export function rakipIttifakTeklif(durum, rakipId) {
+  return rakipKomut(durum, rakipId, (d, r) => {
+    if (r.durum === 'savas') return `${r.ad} ile savaştayken ittifak kurulamaz.`;
+    if (r.durum === 'ittifak') return `${r.ad} ile zaten müttefiksiniz.`;
+    if (r.iliski < RAKIP_ITTIFAK_ESIK) return `İttifak için ilişki en az ${RAKIP_ITTIFAK_ESIK} olmalı (şu an ${r.iliski}).`;
+    r.durum = 'ittifak';
+    return null;
+  });
 }

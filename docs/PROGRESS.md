@@ -23,3 +23,8 @@ Sıradaki: R07b (rakip YZ turu) → R08a (keşif + toprak engeli) → R08b (raki
 Claude 5 saatlik kotası doldu; **sıfırlanma 16:30 (İstanbul)**. Yarım kalan değişiklik YOK (R09 hiç başlamadan API kota hatası verdi).
 Devam sırası: R09 (istem hazır: `ut-report/runs/R09.txt`, aynen yeniden çalıştır) → R12a (zorluk 4 seviye; RAKIP_ZORLUK anahtarlarını da kolay/normal/zor/cokzor'a taşı) → R10 (rakip akınları, `ut-report/codex/R08_out.md` ===R10===) → R11 (tehdit/olay içeriği) → R12b (yenilgi, Normal+; Kolay'da yok). İstem taslakları: `ut-report/codex/R11_out.md`.
 Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip kasaba karolarında ağaçları gizle).
+
+## R09 — Diplomasi komutları + Komşular sekmesi (4 Ara 2026, Claude $0.94)
+- `src/core/rakip.js`: 5 diplomasi komutu + `durumuIliskiyeGoreAyarla`; `src/ui/rakip.js` Komşular sekmesi (🏳, Çağ'dan önce): ilişki çubuğu, niyet, Kabul/Reddet, Hediye, İttifak, Savaş ilan, Barış iste.
+- Test: 294 (293 geçti, 1 todo). e2e `tests/e2e/rakipler.mjs` artık Komşular sekmesini de çeker.
+- Not: Barış iste → 'gergin' kuralı, ilişki ≥ −20 ise ortak ayar 'baris' yapıyor (bilinçli).

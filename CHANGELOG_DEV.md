@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R09 rakip diplomasisi + Komşular sekmesi (Opus 5.5)
+- `core/rakip.js`: `rakipTeklifCevapla/HediyeVer/BarisIste/SavasIlan/IttifakTeklif`, `durumuIliskiyeGoreAyarla` (adimRakip mevsiminde de); `ui/rakip.js` `rakipSekmesi` (Çağ'dan önce 🏳); `tests/rakip-diplomasi.test.js` (7 test).
+
 ## 2026-12-04 — R08b rakip kasabası çizimi (Opus 5.5)
 - `render/rakip_plan.js` (saf deterministik plan: çağ merkezi + min(12,3+⌊nüfus/6⌋) konut + 2–3 savunma, su/dağ atlanır), `render/rakip.js` `RakipCizim` (binaModeli, renkli sancak, LineLoop toprak; yalnız anahtar değişince kurar), `sahne.js` ayrı `rakipGrup`. Test `tests/rakip-render.test.js`.
 
