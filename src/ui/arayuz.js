@@ -620,7 +620,7 @@ export class Arayuz {
   yenilgiPenceresi(d) {
     const t = takvim(d.tur);
     const enYuksek = d.istatistik?.enYuksekNufus;
-    const satir = (ad, deger) => h('div', { class: 'satir' }, h('span', { class: 'soluk' }, ad), h('b', {}, String(deger)));
+    const satir = (ad, deger) => h('div', { class: 'satir', style: 'display:flex;justify-content:space-between;gap:12px' }, h('span', { class: 'soluk' }, ad), h('b', {}, String(deger)));
     const don = () => { const m = this.oyun.sonKayadaDon(); if (m) this.hata(m); this.secim = null; this.sahneOdak(); this.yenile(); };
     const yeni = () => { this.menuAcik = true; this.menuSayfa = 'zorluk'; this.yeniOnay = false; this.yenile(); };
     return h('div', { class: 'perde' }, this.pencereKabuk({ baslik: 'Şehir Düştü', ikon: '🏚', sinif: 'modal acik', govde: [

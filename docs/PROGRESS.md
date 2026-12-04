@@ -53,3 +53,9 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - Denge riski: pasif oyunda Normal'de Bronz+ art arda savunma yenilgisiyle düşüyor — denge turu gerekebilir. "En yüksek nüfus" istatistiği henüz tutulmuyor.
 - docs/referans/kirpim/: Blender pilotu için Taş satırı kırpımları (Gurkan kataloğundan).
 - Test: 331 (330 geçti, 1 todo).
+
+## Ara vitrin (4 Ara 2026)
+- `tests/e2e/vitrin.mjs` (yeni; `SADECE=akin,...` süzgeci): Komşular (hediye + savaş ilanı sonrası), rakip akını uyarısı, yangın olayı, yenilgi uyarısı, Şehir Düştü ekranı — tel + masa, 0 konsol hatası. Görüntüler ut-report/rakip/vitrin-*.png.
+- Düzeltme: yenilgi penceresinde etiket/değer bitişikti (satır flex).
+- Açık notlar: tehdit panel başlığında rakip adı yok (yalnız bildirimde); pasif Normal'de Bronz+ düşüş riski; Göçebe bot dengesi sınırda.
+- Sıradaki: Blender pilotu (Blender 4.2.3 /workspace/tools'a kuruldu; istemler hazır: ut-report/runs/V1.txt yükleyici, V2.txt 3 Taş binası).
