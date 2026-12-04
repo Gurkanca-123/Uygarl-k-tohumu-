@@ -32,9 +32,12 @@ test('§7.3 kayıp kilidi: 3 turluk pencerede max(1, floor(nüfus × 0,05)); nü
   assert.equal(kayipHakki(d), 0);
   assert.equal(kayipHakki({ ...d, tur: 12 }), 0);
   assert.equal(kayipHakki({ ...d, tur: 13 }), 1); // floor(38 × 0,05) = 1
-  const az = durum({ nufus: 2, atama: { 'serbest:toplayici': 2 } });
+  // R12b: NUFUS_MIN tabanı yalnız Kolay'da; yenilgi açık zorlukta taban 0.
+  const az = durum({ nufus: 2, zorluk: 'kolay', atama: { 'serbest:toplayici': 2 } });
   assert.equal(kayipUygula(az, 1, 'test'), 0);
   assert.equal(az.nufus, 2);
+  const azN = durum({ nufus: 2, zorluk: 'normal', atama: { 'serbest:toplayici': 2 } });
+  assert.equal(kayipUygula(azN, 1, 'test'), 1);
 });
 
 test('kayıpta önce işsizler düşer, sonra serbest işler (Toplayıcı en son), sonra binalar', () => {

@@ -11,6 +11,7 @@ import {
   BINA, kopya, mevcutCag, sonTur, bildir, zar, atamaDuzelt, kisiEkle, halkCikar, calismaGucu, cocukSayisi, barinmaKapasitesi, binaBul,
   isciYuvasi, SERBEST, SERBEST_ONEK, olayKilitli, OLAY_KILIDI, hataDon, depoTavani,
 } from './yardimci.js';
+import { yenilgiAcik } from './yenilgi.js';
 
 // Penceredeki kayıplar: tur > d.tur − KAYIP_PENCERE (bu tur dahil son 3 tur).
 export function penceredekiKayip(d) {
@@ -19,9 +20,11 @@ export function penceredekiKayip(d) {
 export function kayipSiniri(d) {
   return Math.max(1, Math.floor(d.nufus * KAYIP_ORAN));
 }
+// Nüfus tabanı (R12b): yenilgi açık zorlukta 0 (şehir dağılabilir), Kolay'da NUFUS_MIN.
+export const nufusTabani = (d) => (yenilgiAcik(d) ? 0 : NUFUS_MIN);
 // Şu an kaybedilebilecek en çok kişi.
 export function kayipHakki(d) {
-  return Math.max(0, Math.min(kayipSiniri(d) - penceredekiKayip(d), d.nufus - NUFUS_MIN));
+  return Math.max(0, Math.min(kayipSiniri(d) - penceredekiKayip(d), d.nufus - nufusTabani(d)));
 }
 
 // Kopya üstünde: en çok `istenen` kişi kaybı uygular (kilit + taban). Dönüş: kaybedilen sayı.

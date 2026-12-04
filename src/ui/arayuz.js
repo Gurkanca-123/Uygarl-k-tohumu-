@@ -8,6 +8,7 @@ import { tasimaZemini, tasimaMaliyeti } from '../core/insa.js';
 import { secenekUygunMu } from '../core/olay.js';
 import { bilgiUretimi } from '../core/arastirma.js';
 import { takvim } from '../core/takvim.js';
+import { YENILGI_METNI } from '../core/yenilgi.js';
 import { kaynakAcik, depoTavani, mevcutCag, binaBul, barinmaKapasitesi, issizSayisi, isciYuvasi, binaIsi, cocukSayisi } from '../core/yardimci.js';
 import { maliyetHesapla } from '../core/insa.js';
 import { yerUygunMu, uygunYerler, yerBaglami } from '../world/yerlestir.js';
@@ -32,7 +33,7 @@ const MEVSIM_SIMGE = ['🌱', '☀️', '🍂', '❄️'];
 const KALITELER = [['yuksek', 'Yüksek'], ['standart', 'Standart'], ['performans', 'Performans']];
 const ROZET_ZOOM = 1.0;
 // Ekranda toast olarak çıkan bildirim kodları (kalanı yalnız Günlük'e yazılır).
-const KRITIK_KOD = new Set(['zafer', 'cag_atlandi', 'tehdit_kusatma', 'onder_yarali', 'aclik']);
+const KRITIK_KOD = new Set(['zafer', 'cag_atlandi', 'tehdit_kusatma', 'onder_yarali', 'aclik', 'yenilgi_uyari', 'yenilgi']);
 const ONEMLI_KOD = new Set([...KRITIK_KOD, 'cag_hazir', 'bulus_tamam', 'tehdit_varis', 'tehdit_uyari', 'saldiri', 'yarali']);
 const SEVIYE_SIMGE = { iyi: '✔', uyari: '⚠', hata: '✖', bilgi: 'ℹ' };
 
@@ -597,6 +598,7 @@ export class Arayuz {
   modal(d) {
     let ic = null, anahtar = null;
     if (this.menuAcik || !d) { ic = this.menu(); anahtar = 'menu'; }
+    else if (d.yenilgi?.bitti) { ic = this.yenilgiPenceresi(d); anahtar = 'yenilgi'; }
     else if (d.olay.aktif) { ic = this.olayPenceresi(d); anahtar = `olay${d.olay.aktif.id}`; }
     else if (this.zaferGoster) {
       anahtar = 'zafer';
@@ -612,6 +614,25 @@ export class Arayuz {
     const eski = this.modalEl.querySelector('.govde')?.scrollTop ?? 0;
     this.modalEl.replaceChildren(...(ic ? [ic] : []));
     const g = this.modalEl.querySelector('.govde'); if (g && !gir) g.scrollTop = eski;
+  }
+
+  // R12b: kapatılamaz yenilgi penceresi (zafer kalıbı). Komutlar oyun.js'te zaten kilitli.
+  yenilgiPenceresi(d) {
+    const t = takvim(d.tur);
+    const enYuksek = d.istatistik?.enYuksekNufus;
+    const satir = (ad, deger) => h('div', { class: 'satir' }, h('span', { class: 'soluk' }, ad), h('b', {}, String(deger)));
+    const don = () => { const m = this.oyun.sonKayadaDon(); if (m) this.hata(m); this.secim = null; this.sahneOdak(); this.yenile(); };
+    const yeni = () => { this.menuAcik = true; this.menuSayfa = 'zorluk'; this.yeniOnay = false; this.yenile(); };
+    return h('div', { class: 'perde' }, this.pencereKabuk({ baslik: 'Şehir Düştü', ikon: '🏚', sinif: 'modal acik', govde: [
+      h('p', {}, `${YENILGI_METNI[d.yenilgi.neden] || 'Şehir düştü'}.`),
+      satir('Gün / yıl', `${t.gun} / ${t.yil}`),
+      satir('Çağ', mevcutCag(d).ad),
+      enYuksek ? satir('En yüksek nüfus', enYuksek) : null,
+      satir('Zorluk', (ZORLUK[d.zorluk] || ZORLUK[VARSAYILAN_ZORLUK]).ad),
+      h('div', { class: 'dugmeler' },
+        this.oyun.yedekVar() ? h('button', { class: 'vurgu', onclick: don }, '↩ Son kayda dön') : null,
+        h('button', { onclick: yeni }, '🌱 Yeni Oyun')),
+    ] }));
   }
 
   olayPenceresi(d) {

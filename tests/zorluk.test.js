@@ -41,7 +41,7 @@ test('göç 4→5: barisci/rahat → kolay, diğerleri aynen; kayıt yüklemede 
     const v4 = JSON.parse(serialize(yeniOyun(7)));
     v4.surum = 4; v4.zorluk = eski;
     const r = yukle(JSON.stringify(v4));
-    assert.equal(r.surum, 5);
+    assert.equal(r.surum, 6);
     assert.equal(r.zorluk, yeni);
   }
 });

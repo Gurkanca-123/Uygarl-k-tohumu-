@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R12b yenilgi (Opus 5.5)
+- `core/yenilgi.js` `adimYenilgi` (ADIMLAR 'z'; yalnız `ZORLUK.yenilgi`): nüfus ≤2 ×3 gün / huzur ≤5 ×5 gün / art arda 3 savunma yenilgisi; her tur `yenilgi_uyari`, nüfus 0 anında. Sabitler `denge.js` `YENILGI_*`. `nufus.js` taban yenilgi açıkken 0 (Kolay'da NUFUS_MIN). `turIlerlet`/`mevsimSonunaIlerlet` ve `ui/oyun.js` komut/tur kilidi ('Şehir düştü.'). Kayıt v6 (`goc5to6`, eski artArdaYenilgi ≤2'ye kırpılır), `ANAHTARLAR.yedek` (bitmiş durumla yazılamaz), `yedekAl`/`sonKayadaDon`. `arayuz.js` kapatılamaz 'Şehir Düştü' penceresi. `tests/yenilgi.test.js` (12); 4 eski test yeni tabana uyarlandı. Ölçüm: pasif Bronz+ Normal oyun 'dusus' ile düşüyor.
+
 ## 2026-12-04 — R11 felaket olayları (Opus 5.5)
 - `data/olaylar.js` +8: `kuraklik_belirtisi`→`kuraklik`, `yangin`, `yayilan_salgin`→`salgin_dalgasi`, `kitlik`, `deprem`, `cekirge_surusu` (hepsi kötü, hazırlıklı seçenek bedelli). `core/olay.js`: kötü olay ağırlığı × `ZORLUK.kotuOlay`; kurtarma yalnız `ZORLUK.kurtarma` (Kolay); aktif tehdit varken kötü olay havuz dışı; yeni koşul `binaSayisiMin`. `tests/tehdit-olay.test.js` (10); 2 kurtarma testi Kolay'a alındı. Bot Göçebe ölçütü 40/50 (sınırda).
 

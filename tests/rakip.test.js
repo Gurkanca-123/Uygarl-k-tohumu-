@@ -19,8 +19,8 @@ test('rakip tabloları ve sürüm', () => {
   assert.deepEqual(RAKIP_DURUMLARI, ['baris', 'gergin', 'savas', 'ittifak', 'harac']);
   assert.equal(RAKIP_NIYET_TURLERI.length, 6);
   for (const c of ['gocebe', 'tasdevri', 'bronz', 'antik', 'ortacag']) assert.ok(RAKIP_ADLARI[c].length >= RAKIP_SAYI);
-  assert.equal(DURUM_SURUM, 5);
-  assert.equal(KAYIT_SURUM, 5);
+  assert.equal(DURUM_SURUM, 6);
+  assert.equal(KAYIT_SURUM, 6);
 });
 
 test('aynı tohum → aynı rakipler ve rakipRng; oyuncu rng değişmez', () => {
@@ -114,7 +114,7 @@ test('v3→v4 göçü eski alanları korur, rakip ekler', () => {
   assert.deepEqual(g.rakipler, d.rakipler);
   assert.equal(g.rakipRng, d.rakipRng);
   const y = yukle(JSON.stringify(v3));
-  assert.equal(y.surum, 5); assert.equal(y.tur, 37); assert.equal(y.nufus, 9);
+  assert.equal(y.surum, 6); assert.equal(y.tur, 37); assert.equal(y.nufus, 9);
   assert.deepEqual(y.rakipler, d.rakipler);
   // çağ korunur
   const ileri = goc3to4({ ...v3, cag: 'antik' });

@@ -14,10 +14,11 @@ import { karoAt, karoDegistir, merkezNokta } from '../world/harita.js';
 import { kesifUygula } from '../world/kesif.js';
 import { tehditVarsayilan } from '../core/tehdit.js';
 import { rakipBaslangic } from '../data/rakipler.js';
-import { TEHDIT_GOC_NEFES, VARSAYILAN_ZORLUK } from '../data/denge.js';
+import { TEHDIT_GOC_NEFES, VARSAYILAN_ZORLUK, YENILGI_ARDISIK } from '../data/denge.js';
 
 export const KAYIT_SURUM = DURUM_SURUM;
-export const ANAHTARLAR = { otomatik: KAYIT_ANAHTAR_OTOMATIK, elle: KAYIT_ANAHTAR_ELLE };
+// yedek (R12b): yenilgiden hemen önceki durum; bitmiş (yenilgi.bitti) durumla asla ezilmez.
+export const ANAHTARLAR = { otomatik: KAYIT_ANAHTAR_OTOMATIK, elle: KAYIT_ANAHTAR_ELLE, yedek: KAYIT_ANAHTAR_OTOMATIK + '_yedek' };
 
 const BINA = Object.fromEntries(BINALAR.map((b) => [b.id, b]));
 const KARO = Object.fromEntries(KAROLAR.map((k) => [k.id, k]));
@@ -79,8 +80,17 @@ export function goc4to5(eski) {
   return { ...eski, zorluk };
 }
 
+// Sürüm 5 → 6 (R12b): yenilgi alanı varsayılanla (sayaçlar 0, bitmemiş). Eski kayıt uyarısız düşmesin diye
+// tehdit.artArdaYenilgi en çok YENILGI_ARDISIK−1'e kırpılır (önce uyarı görülür). Diğerleri aynen.
+export function goc5to6(eski) {
+  const t = eski.tehdit;
+  const tehdit = t && typeof t === 'object' && t.artArdaYenilgi >= YENILGI_ARDISIK
+    ? { ...t, artArdaYenilgi: YENILGI_ARDISIK - 1 } : t;
+  return { ...eski, tehdit, yenilgi: { nufusSayac: 0, huzurSayac: 0, bitti: false, neden: null, tur: null } };
+}
+
 // GOCLER[n]: sürüm n kaydını sürüm n+1'e çeviren saf fonksiyon.
-export const GOCLER = { 1: goc1to2, 2: goc2to3, 3: goc3to4, 4: goc4to5 };
+export const GOCLER = { 1: goc1to2, 2: goc2to3, 3: goc3to4, 4: goc4to5, 5: goc5to6 };
 
 export class KayitHatasi extends Error {}
 
@@ -111,7 +121,30 @@ export function yukle(metin, gocler = GOCLER, hedefSurum = KAYIT_SURUM) {
 }
 
 export function kaydet(depo, anahtar, durum) {
+  if (anahtar === ANAHTARLAR.yedek && durum?.yenilgi?.bitti) throw new KayitHatasi('Bitmiş oyun yedeğe yazılamaz');
   depo.setItem(anahtar, serialize(durum));
+}
+
+// R12b: tur sonucu yenilgiyse (önceki değilse) önceki durumu yedek yuvasına yazar. Dönüş: yazıldıysa true.
+export function yedekAl(depo, onceki, yeni) {
+  if (!yeni?.yenilgi?.bitti || onceki?.yenilgi?.bitti) return false;
+  try { kaydet(depo, ANAHTARLAR.yedek, onceki); return true; } catch { return false; }
+}
+
+export function yedekVar(depo) {
+  try { return depo.getItem(ANAHTARLAR.yedek) != null; } catch { return false; }
+}
+
+// R12b "Son kayda dön": yedeği okur (doğrulanmış), otomatik yuvaya yazar. Dönüş: { durum, hata? } (yoksa durum null).
+export function sonKayadaDon(depo) {
+  let metin;
+  try { metin = depo.getItem(ANAHTARLAR.yedek); } catch { metin = null; }
+  if (metin == null) return { durum: null, hata: 'Yedek kayıt yok.' };
+  let durum;
+  try { durum = yukle(metin); } catch { return { durum: null, hata: 'Yedek kayıt okunamadı.' }; }
+  if (durum.yenilgi?.bitti) return { durum: null, hata: 'Yedek kayıt geçersiz.' };
+  try { kaydet(depo, ANAHTARLAR.otomatik, durum); } catch { return { durum, kayitHatasi: true }; }
+  return { durum };
 }
 
 // Okur; kayıt yoksa { durum: null }. Bozuksa eski kaydı `:bozuk` ekiyle saklar, yeni oyun ve hata iletisi döner.
@@ -133,6 +166,7 @@ export function oku(depo, anahtar, yeniTohum) {
 export function turIlerletVeKaydet(depo, durum) {
   const sonuc = turIlerlet(durum);
   if (sonuc.hata) return sonuc;
+  yedekAl(depo, durum, sonuc.durum);
   try { kaydet(depo, ANAHTARLAR.otomatik, sonuc.durum); } catch { return { ...sonuc, kayitHatasi: true }; }
   return sonuc;
 }

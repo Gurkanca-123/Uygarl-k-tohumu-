@@ -1,5 +1,5 @@
 # CONTEXT (Claude için kısa bağlam — bunu oku, depoyu gezme)
-Uygarlık Tohumu: yatay-öncelikli, SIRA TABANLI Türkçe şehir kurma. 5 çağ (Göçebe→Orta Çağ), 55 bina, 64×64 harita + keşif sisi, tur = gün (mevsim 5 gün, yıl 20 gün). Yenilgi yok, zafer sonrası serbest kip.
+Uygarlık Tohumu: yatay-öncelikli, SIRA TABANLI Türkçe şehir kurma. 5 çağ (Göçebe→Orta Çağ), 55 bina, 64×64 harita + keşif sisi, tur = gün (mevsim 5 gün, yıl 20 gün). Yenilgi Normal+ zorlukta (`core/yenilgi.js`, uyarılı; Kolay'da yok), zafer sonrası serbest kip.
 ## Komutlar
 `npm ci` · `npm run dev` (Vite) · `npm test` (node --test, 249: 248 geçer+1 todo) · `npm run build` · `npm run e2e` (Playwright, build gerekir, `npm test`'te yok; `MIMARI=yeni` = yeni motor).
 Çıktıyı kıs: `npm test 2>&1 | grep -E "^ℹ (tests|pass|fail)|✖"` · `npm run build 2>&1 | tail -3`.
@@ -11,7 +11,7 @@ Vanilla ES modülleri, Vite 5.4, three 0.158.0 (sabit, yeni bağımlılık YASAK
 - `src/world/` harita üretimi, keşif sisi, yerleşim (`yerUygunMu`, `uygunYerler`), yol.
 - `src/render/` three: `sahne.js` (457 sat; renderer, kamera, giriş, RAF döngüsü `baslat`, kalite `kaliteAyarla`, bina yeniden kurma `guncelle`), `harita.js` (InstancedMesh karo), `binalar.js` (1921 sat, 54 prosedürel model, ÇOK BÜYÜK: yalnız `grep -n` ile aç), `koy.js` (süs/işçi/kuş), `mimari/` (yeni motor, `?mimari=yeni`, 55 bina tarifi), `stil*.js` (varsayılan stil BD), `malzeme.js`+`dokular.js` (atlas).
 - `src/ui/` `oyun.js` (denetçi, otomatik kayıt, `Oyun.komut(fn,...)`), `arayuz.js` (kabuk/pencere/menü, 717 sat), `paneller.js`, `ogretici.js`, `tehdit.js`, `arayuz.css`. Ayarlar localStorage `ut_ayar`, pencere `ut_ui`, tam ekran `ut_tam`.
-- `src/save/kayit.js` kayıt sürüm 5 (göç zinciri `GOCLER`, alan beyaz listesi `DURUM_SEMASI`, bozuk kayıt `:bozuk`), anahtar `uygarlik-tohumu:otomatik` (~1,7–2,5 KB). localStorage yoksa bellek Map'i.
+- `src/save/kayit.js` kayıt sürüm 6 (yenilgi öncesi yedek `ANAHTARLAR.yedek`; göç zinciri `GOCLER`, alan beyaz listesi `DURUM_SEMASI`, bozuk kayıt `:bozuk`), anahtar `uygarlik-tohumu:otomatik` (~1,7–2,5 KB). localStorage yoksa bellek Map'i.
 - `src/main.js` bağlar; hata ayıklama `window.__oyun={oyun,arayuz,sahne}`. `olcum.html`/`src/dev/olcum.js` ölçüm sayfası, `karsilastir.html` stil karşılaştırma.
 ## Kurallar
 Metinler Türkçe. Arayüz durumu doğrudan değiştirmez. Mevcut kayıt alanını silme; yeni alanda göç + test. Her çekirdek özelliği `tests/` altında test ister. Yatay telefon öncelikli; dikeyde "Telefonu yan çevirin" örtüsü (`#donus-perde`) tıklamayı engeller (testte yatay viewport kullan).

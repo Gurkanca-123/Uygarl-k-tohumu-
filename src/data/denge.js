@@ -22,6 +22,14 @@ export const BITISIKLIK_MAX = 0.5;
 export const KAYIP_PENCERE = 3;
 export const KAYIP_ORAN = 0.05;
 export const NUFUS_MIN = 2;
+// R12b yenilgi (yalnız ZORLUK[z].yenilgi): nüfus ≤ YENILGI_NUFUS art arda YENILGI_NUFUS_TUR gün → dağılma;
+// huzur ≤ YENILGI_HUZUR art arda YENILGI_HUZUR_TUR gün → isyan; art arda YENILGI_ARDISIK savunma yenilgisi → düşüş.
+export const YENILGI_NUFUS = 2;
+export const YENILGI_NUFUS_TUR = 3;
+export const YENILGI_HUZUR = 5;
+export const YENILGI_HUZUR_TUR = 5;
+export const YENILGI_ARDISIK = 3;
+export const YENILGI_NEDENLERI = ['nufus', 'isyan', 'dusus'];
 export const ACLIK_OLUM_TUR = 3;
 export const KEMER_SIKMA = 0.75;
 export const KEMER_SIKMA_SERBEST = 1.5;   // §7.3.3: serbest işler +%50

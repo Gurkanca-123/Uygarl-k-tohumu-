@@ -151,7 +151,7 @@ test('Taş Devri baskın yenilgisi: 1 kişi (kilitli, NUFUS_MIN), konut/merkez h
   const hasarli = y.d.binalar.filter((b) => b.hasarli).map((b) => b.id);
   assert.deepEqual(hasarli, ['oduncu_kampi']);
   const iki = varis({ ...t, nufus: NUFUS_MIN, atama: { 'serbest:toplayici': 2 } });
-  assert.equal(iki.d.nufus, NUFUS_MIN);
+  assert.equal(iki.d.nufus, NUFUS_MIN - 1); // R12b: Normal'de taban 0 (kilit penceresi yine 1 kişi)
   const rahat = varis({ ...t, zorluk: 'kolay' });
   assert.equal(rahat.d.nufus, 8);
   assert.ok(rahat.d.degistiriciler.some((m) => m.id === 'yarali'));
@@ -271,7 +271,7 @@ test('(d) kayıt v2 → v3 göçü; v3 gidiş-dönüş sonrası aynı sonraki tu
   delete v2.zorluk;
   delete v2.tehdit;
   const y = yukle(JSON.stringify(v2));
-  assert.equal(y.surum, 5); // R12a: v2→v3→v4→v5 zinciri
+  assert.equal(y.surum, 6); // R12b: v2→…→v6 zinciri
   assert.equal(y.zorluk, 'normal');
   assert.deepEqual(y.tehdit, tehditVarsayilan(9, { gerginlik: 0, nefesKalan: 10 }));
   // Aktif uyarılı bir oyun ortası

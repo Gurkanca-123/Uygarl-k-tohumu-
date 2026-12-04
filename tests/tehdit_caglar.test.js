@@ -239,7 +239,7 @@ test('kayıt: yeni aktif alanları (evre/karar/elçi/silah) eksik v3 kaydı vars
   const eski = JSON.parse(serialize(tehditle(cagBaslangic('tasdevri', 1), aktif('komsu_baskini', 9))));
   for (const k of ['evre', 'karar', 'elciDenendi', 'silah']) delete eski.tehdit.aktif[k];
   const y = yukle(JSON.stringify(eski));
-  assert.equal(y.surum, 5); // R12a: güncel kayıt sürümü
+  assert.equal(y.surum, 6); // R12b: güncel kayıt sürümü
   assert.deepEqual([y.tehdit.aktif.evre, y.tehdit.aktif.karar, y.tehdit.aktif.elciDenendi, y.tehdit.aktif.silah], ['uyari', false, false, 0]);
 });
 
@@ -248,6 +248,7 @@ function pasifOyna(d0, turSay) {
   let d = d0;
   const v = [];
   let minNufus = d.nufus, maxKayip = 0;
+  const yenilgiler = [];
   for (let i = 0; i < turSay; i++) {
     while (d.olay.aktif) d = olayCoz(d, OLAY[d.olay.aktif.id].secenekler.findIndex((s) => secenekUygunMu(d, s))).durum;
     const once = d;
@@ -262,8 +263,10 @@ function pasifOyna(d0, turSay) {
       for (const [k, m] of Object.entries(b.kayip || {})) maxKayip = Math.max(maxKayip, m / ((d.kaynaklar[k] || 0) + m));
     }
     minNufus = Math.min(minNufus, d.nufus);
+    // R12b: ölçüm tehdit temposunu ölçer; şehir düşerse sayılır ve ölçüm sürsün diye yenilgi sıfırlanır.
+    if (d.yenilgi?.bitti) { yenilgiler.push(d.yenilgi.neden); d = { ...d, yenilgi: { ...d.yenilgi, bitti: false, neden: null, tur: null, nufusSayac: 0, huzurSayac: 0 } }; }
   }
-  return { d, v, minNufus, maxKayip };
+  return { d, v, minNufus, maxKayip, yenilgiler };
 }
 
 test('ölüm sarmalı: her çağ başlangıcında 30 tur pasif oyun (Normal ve Zor, gerginlik hazır) nüfus ≥ 2, kaynak kaybı ≤ %30', () => {
@@ -287,12 +290,14 @@ test('ÖLÇÜM (TEHDIT.md §9): çağ başına tehdit sayısı ve kayıp — ça
     const ort = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
     const yen = tum.filter((x) => x.sonuc === 'yenilgi').length / Math.max(1, tum.length);
     satirlar.push(`${cag} ${hedef}t: tehdit ${say.toFixed(2)} · aralık ${ort(aralik).toFixed(1)} · kayıp %${(ort(tum.map((x) => x.oran)) * 100).toFixed(1)}`
-      + ` · yenilgi %${Math.round(yen * 100)} · ${[...new Set(tum.map((x) => x.id))].length} çeşit`);
+      + ` · yenilgi %${Math.round(yen * 100)} · ${[...new Set(tum.map((x) => x.id))].length} çeşit`
+      + ` · düşüş ${kosu.flatMap((k) => k.yenilgiler).join(',') || '-'}`);
     if (cag !== 'gocebe') {
       assert.ok(say >= 2, `${cag}: çağ başına ${say} tehdit`);
       assert.ok(ort(aralik) >= 12 && ort(aralik) <= 22, `${cag}: aralık ${ort(aralik)}`);
     }
-    for (const k of kosu) assert.ok(k.minNufus >= NUFUS_MIN);
+    // R12b: Normal'de taban 0; NUFUS_MIN altı yalnız şehir düşmüşse (yenilgi sayıldıysa) kabul.
+    for (const k of kosu) assert.ok(k.minNufus >= NUFUS_MIN || k.yenilgiler.length > 0, `${cag}: nüfus ${k.minNufus}`);
   }
   t.diagnostic(satirlar.join(' | '));
 });

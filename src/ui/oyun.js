@@ -3,7 +3,9 @@
 import { yeniOyun } from '../core/oyun_durumu.js';
 import { mevsimSonunaIlerlet } from '../core/komutlar.js';
 import { takvim } from '../core/takvim.js';
-import { ANAHTARLAR, kaydet, oku, turIlerletVeKaydet } from '../save/kayit.js';
+import { ANAHTARLAR, kaydet, oku, turIlerletVeKaydet, yedekAl, yedekVar, sonKayadaDon } from '../save/kayit.js';
+
+const YENILGI_HATA = 'Şehir düştü.';
 
 export function depoAl() {
   try {
@@ -90,6 +92,7 @@ export class Oyun {
 
   // Komut çağırır. Dönüş: çekirdeğin sonucu ({ durum, hata? }); hata varsa durum değişmez ve hata yayılır.
   komut(fn, ...args) {
+    if (this.durum?.yenilgi?.bitti) { this.yay('hata', YENILGI_HATA); return { durum: this.durum, hata: YENILGI_HATA }; }
     const r = fn(this.durum, ...args);
     if (r.hata) { this.yay('hata', r.hata); return r; }
     this.durum = r.durum;
@@ -114,7 +117,19 @@ export class Oyun {
     this.yay('tur', { bildirimler: sonuc.bildirimler, turSayisi, neden: sonuc.neden });
   }
 
+  // R12b: yenilgi öncesi yedek var mı / yedeğe dön (otomatik yuvaya da yazılır).
+  yedekVar() { return yedekVar(this.depo); }
+
+  sonKayadaDon() {
+    const r = sonKayadaDon(this.depo);
+    if (!r.durum) { this.yay('hata', r.hata); return r.hata; }
+    this.ata(r.durum);
+    this.kayitSonucu(!r.kayitHatasi);
+    return null;
+  }
+
   gunuBitir() {
+    if (this.durum?.yenilgi?.bitti) { this.yay('hata', YENILGI_HATA); return { durum: this.durum, hata: YENILGI_HATA }; }
     const onceki = this.durum;
     const r = turIlerletVeKaydet(this.depo, this.durum);
     if (r.hata) { this.yay('hata', r.hata); return r; }
@@ -127,6 +142,7 @@ export class Oyun {
     const onceki = this.durum;
     const r = mevsimSonunaIlerlet(this.durum);
     if (r.hata) { this.yay('hata', r.hata); return r; }
+    yedekAl(this.depo, onceki, r.durum); // yenilgiyle bittiyse ÖNCE yenilgi öncesi durum yedeğe
     const bildirimler = [...r.bildirimler, { kod: 'ilerleme', seviye: 'bilgi', metin: `${r.turSayisi} gün ilerledi. ${NEDEN[r.neden] || ''}`.trim() }];
     this.turSonrasi(onceki, { durum: r.durum, bildirimler, neden: r.neden }, r.turSayisi);
     this.kaydetSessiz(); // turSonrasi this.durum'u günceller; YENİ durum kaydedilir

@@ -46,3 +46,10 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - Kötü olay ağırlığı × zorluk `kotuOlay`; `komsu_yardimi` kurtarması yalnız Kolay. Aktif tehdit varken kötü olay çıkmaz (tek kriz). Yeni koşul `binaSayisiMin`.
 - Not: Göçebe bot dengesi tam sınırda (40/50, eşik 40) — yangın yumuşatıldı; izlenmeli.
 - Test: 319 (318 geçti, 1 todo).
+
+## R12b — Yenilgi (4 Ara 2026, Claude $1.63)
+- `src/core/yenilgi.js` (adım 'z', yalnız Normal/Zor/Çok Zor): nüfus ≤2 → 3 gün, huzur ≤5 → 5 gün uyarılı geri sayım; art arda 3. savunma yenilgisi → düşüş (2.'de uyarı); nüfus 0 → anında. Nüfus tabanı yenilgi açık zorlukta 0.
+- Düşünce tüm komut/tur kilitli; kayıt v6 (`goc5to6`, eski art arda yenilgi ≤2'ye kırpılır); yenilgi öncesi durum `ANAHTARLAR.yedek`'te, 'Şehir Düştü' penceresi: 'Son kayda dön' / 'Yeni Oyun'.
+- Denge riski: pasif oyunda Normal'de Bronz+ art arda savunma yenilgisiyle düşüyor — denge turu gerekebilir. "En yüksek nüfus" istatistiği henüz tutulmuyor.
+- docs/referans/kirpim/: Blender pilotu için Taş satırı kırpımları (Gurkan kataloğundan).
+- Test: 331 (330 geçti, 1 todo).

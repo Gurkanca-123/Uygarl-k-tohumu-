@@ -7,7 +7,7 @@ import { BULUSLAR } from '../data/buluslar.js';
 import { OLAYLAR } from '../data/olaylar.js';
 import { EYLEMLER } from '../data/eylemler.js';
 import { KAROLAR } from '../data/karolar.js';
-import { VERGI, ZORLUK, ISDAGIT_ONCELIKLER } from '../data/denge.js';
+import { VERGI, ZORLUK, ISDAGIT_ONCELIKLER, YENILGI_NEDENLERI } from '../data/denge.js';
 import { TEHDITLER, TEHDIT_KAYNAKLARI, TEHDIT_TAVIRLARI, TEHDIT_SONUCLARI, TEHDIT_EVRELERI } from '../data/tehditler.js';
 import { kesifGecerli } from '../world/kesif.js';
 import { RAKIP_IDLERI, RAKIP_KISILIKLERI, RAKIP_DURUMLARI, RAKIP_NIYET_TURLERI, RAKIP_ILISKI_SINIR } from '../data/rakipler.js';
@@ -15,7 +15,8 @@ import { RAKIP_IDLERI, RAKIP_KISILIKLERI, RAKIP_DURUMLARI, RAKIP_NIYET_TURLERI, 
 // Sürüm 2 (aşama 3): harita = { tohum, boyut, kesif, degisim } (zemin yeniden üretilir); sürüm 1 göçü save/kayit.js'de.
 // Sürüm 3 (tehdit MVP): zorluk + tehdit (docs/TEHDIT.md §8.2); göç GOCLER[2].
 // Sürüm 4 (R07a): rakipler + rakipRng; göç GOCLER[3].
-export const DURUM_SURUM = 5;
+// Sürüm 6 (R12b): yenilgi; göç GOCLER[5].
+export const DURUM_SURUM = 6;
 
 const idler = (t) => t.map((x) => x.id);
 const KAROKOD = new Set(KAROLAR.map((k) => k.kod));
@@ -114,6 +115,10 @@ export const DURUM_SEMASI = S.nesne({
     savasPuskurtme: S.sayi({ sinir: [0, Infinity], istege: true }), savasSayac: S.sayi({ sinir: [0, Infinity], istege: true }),
   }, { varsayilan: { toprak: 2, iliski: 0, durum: 'baris', niyet: null, kesfedildi: false } })),
   rakipRng: S.sayi(),
+  // Sürüm 6 (R12b): yenilgi sayaçları/sonucu (eksikse varsayılan).
+  yenilgi: S.nesne({ nufusSayac: S.sayi(), huzurSayac: S.sayi(), bitti: 'mantik',
+    neden: S.metin({ izinli: YENILGI_NEDENLERI, bos: true }), tur: S.sayi({ bos: true }) },
+  { varsayilan: { nufusSayac: 0, huzurSayac: 0, bitti: false, neden: null, tur: null } }),
 });
 
 // Kök süzgeç sonrası: harita dışı merkezli ya da yinelenen kimlikli rakip atılır (geri kalan durum korunur).
