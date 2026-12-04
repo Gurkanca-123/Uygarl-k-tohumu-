@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R11 felaket olayları (Opus 5.5)
+- `data/olaylar.js` +8: `kuraklik_belirtisi`→`kuraklik`, `yangin`, `yayilan_salgin`→`salgin_dalgasi`, `kitlik`, `deprem`, `cekirge_surusu` (hepsi kötü, hazırlıklı seçenek bedelli). `core/olay.js`: kötü olay ağırlığı × `ZORLUK.kotuOlay`; kurtarma yalnız `ZORLUK.kurtarma` (Kolay); aktif tehdit varken kötü olay havuz dışı; yeni koşul `binaSayisiMin`. `tests/tehdit-olay.test.js` (10); 2 kurtarma testi Kolay'a alındı. Bot Göçebe ölçütü 40/50 (sınırda).
+
 ## 2026-12-04 — R10 rakip akınları ve savaş (Opus 5.5)
 - Tehdit motoruna bağlı (ayrı simülatör yok). `data/tehditler.js` kaynak `rakip` + `rakip_akini`/`rakip_ordusu` (`yalnizRakip`, agirlik 0; ordu Bronz+ istila benzeri sonuç, sabit tazminat). `data/rakipler.js` R10 sabitleri. `core/tehdit.js` `rakipTehditDogur`/`rakipTehditGucu`/`tehditAdi`, sonuç → rakip ilişkisi/nüfusu, savaşta 2 püskürtme → 'gergin'. `core/rakip.js` `rakipSaldirilari` (akın niyeti; savaşta 6 günde bir; yuva/olay/nefes/gerginlik<60 ise bekler). Şema: `istege` alanı (rakipId, savasPuskurtme, savasSayac; sürüm bump yok). `tests/tehdit_rakip.test.js` (9 test); `tehdit_caglar` sayım testi yalnız-rakip satırları hariç sayar.
 

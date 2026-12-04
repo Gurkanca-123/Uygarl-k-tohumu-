@@ -99,7 +99,7 @@ test('(e) bot oyunu: şartlar sağlanınca çağ atlanır, sonraki tur Taş Devr
 });
 
 test('(f) olay çözümü ve kurtarma: açlıkta Komşu Kabile Yardımı gelir, çözülünce yiyecek eklenir', () => {
-  let d = durum({ tur: 8, atama: {}, kaynaklar: { yiyecek: 0, odun: 20, tas: 0, deri: 0 } });
+  let d = durum({ tur: 8, zorluk: 'kolay', atama: {}, kaynaklar: { yiyecek: 0, odun: 20, tas: 0, deri: 0 } });
   let r;
   for (let i = 0; i < 5; i++) {
     r = turIlerlet(d);

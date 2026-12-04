@@ -40,3 +40,9 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - Sonuç → kaynak rakibin ilişkisi (püskürtme +5 & rakip nüfus −%10, kısmi −3, yenilgi −8, haraç +6); savaşta 2 püskürtme → 'gergin'.
 - Sapmalar: rakip tehdidi nefes süresi + gerginlik ≥ 60 (`RAKIP_GERGINLIK_MIN`) bekler (antik aralık ölçütü için); şemada `istege` (eksik alan eklenmez).
 - Test: 309 (308 geçti, 1 todo).
+
+## R11 — Felaket olayları (4 Ara 2026, Claude $1.35)
+- 8 yeni olay: kuraklik_belirtisi→kuraklik, yangin, yayilan_salgin→salgin_dalgasi, kitlik, deprem, cekirge_surusu (hepsi uyarılı/seçenekli; bedelli seçenek korur).
+- Kötü olay ağırlığı × zorluk `kotuOlay`; `komsu_yardimi` kurtarması yalnız Kolay. Aktif tehdit varken kötü olay çıkmaz (tek kriz). Yeni koşul `binaSayisiMin`.
+- Not: Göçebe bot dengesi tam sınırda (40/50, eşik 40) — yangın yumuşatıldı; izlenmeli.
+- Test: 319 (318 geçti, 1 todo).

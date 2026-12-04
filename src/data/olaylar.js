@@ -177,6 +177,81 @@ export const OLAYLAR = [
       { metin: 'Reddet', sonuc: { huzur: -5, degistirici: { id: 'lonca_kuskun', sure: 5, etki: { uretim: { etiket: 'atolye', carpan: 0.8 } } } } },
     ] }),
 
+  // ---------- R11: felaketler (uyarı + karşı hamle). Hazırlıklı seçenek bedel öder, zincirden kaçar. ----------
+  olay({ id: 'kuraklik_belirtisi', ad: 'Dere Çekiliyor', cag: ['tasdevri', 'bronz', 'antik', 'ortacag'], tur: 'doga', kotu: true,
+    kosul: { mevsim: ['yaz'], turMin: 10 }, bekleme: 20,
+    metin: 'Dere her gün biraz daha çekiliyor; toprak çatlamaya başladı.',
+    secenekler: [
+      { metin: 'Su biriktir', sonuc: { kaynak: { odun: -6 }, cagOlcek: 1,
+        degistirici: { id: 'kuraklik_hafif', sure: 6, etki: { uretim: { etiket: 'tarim', carpan: 0.85 } } } } },
+      { metin: 'Kabullen', sonuc: { zincir: { olay: 'kuraklik', gecikme: 3 } } },
+    ] }),
+  olay({ id: 'kuraklik', ad: 'Kuraklık', cag: ['tasdevri', 'bronz', 'antik', 'ortacag'], tur: 'doga', kotu: true, tetik: 'zincir',
+    metin: 'Dere kurudu; ekin de yemiş de susuz kaldı.',
+    secenekler: [
+      { metin: 'Dayan', sonuc: { degistirici: { id: 'kuraklik', sure: 6, etki: { uretim: { etiket: 'tarim', carpan: 0.6 } } } } },
+      { metin: 'Toplayıcıları uzağa gönder', sonuc: { huzur: -4,
+        degistirici: { id: 'kuraklik', sure: 6, etki: { uretim: { etiket: 'toplama', carpan: 0.6 } } } } },
+    ] }),
+  olay({ id: 'yangin', ad: 'Yangın', cag: ['gocebe', 'tasdevri', 'bronz', 'antik', 'ortacag'], tur: 'doga', kotu: true,
+    kosul: { binaSayisiMin: 5, mevsim: ['yaz', 'guz'] }, bekleme: 20,
+    metin: 'Kuru rüzgârda bir çatı tutuştu; alev komşu yapılara sıçrıyor.',
+    secenekler: [
+      { metin: 'Herkes söndürsün', sonuc: { kaynak: { odun: -5 }, cagOlcek: 1, huzur: -3 } },
+      { metin: 'Bırak yansın', sonuc: { huzur: -2, olasilik: [
+        { p: 0.5, sonuc: { hasar: { adet: 1 } } },
+        { p: 0.5, sonuc: { hasar: { adet: 2 } } },
+      ] } },
+    ] }),
+  // nufusMax 49: Antik `salgin` (nüfus ≥ 50) ile aynı anda uygun olmaz; Orta Çağ `kara_olum` (≥ 100) ile de.
+  olay({ id: 'yayilan_salgin', ad: 'Yayılan Öksürük', cag: ['bronz', 'antik', 'ortacag'], tur: 'hastalik', kotu: true,
+    kosul: { nufusMin: 15, nufusMax: 49 }, bekleme: 30,
+    metin: 'Kuyunun başında öksürenler çoğaldı; hastalık evden eve geçiyor.',
+    secenekler: [
+      { metin: 'Karantina', sonuc: { degistirici: { id: 'karantina', sure: 4, etki: { uretim: { etiket: '*', carpan: 0.8 } } } } },
+      { metin: 'Görmezden gel', sonuc: { zincir: { olay: 'salgin_dalgasi', gecikme: 3 } } },
+    ] }),
+  olay({ id: 'salgin_dalgasi', ad: 'Salgın Dalgası', cag: ['bronz', 'antik', 'ortacag'], tur: 'hastalik', kotu: true, tetik: 'zincir',
+    metin: 'Hastalık bütün mahallelere yayıldı.',
+    secenekler: [
+      { metin: 'Ölüleri gömün', sonuc: { nufus: -3, huzur: -6 } },
+      { metin: 'Hastaları ayır', sonuc: { nufus: -2, huzur: -4, yaraliIsci: { adet: 2, sure: 3 } } },
+    ] }),
+  olay({ id: 'kitlik', ad: 'Kıtlık', cag: ['gocebe', 'tasdevri', 'bronz', 'antik', 'ortacag'], tur: 'kitlik', kotu: true,
+    kosul: { kaynakMax: { yiyecek: 8 }, turMin: 10 }, agirlik: 15, bekleme: 20,
+    metin: 'Ambar boşaldı; çocuklar aç uyuyor.',
+    secenekler: [
+      { metin: 'Azı pay et', sonuc: { huzur: -6, degistirici: { id: 'karne', sure: 4, etki: { tuketim: { kaynak: 'yiyecek', carpan: 0.8 } } } } },
+      { metin: 'Komşudan deriyle al', gereksinim: { kaynakMin: { deri: 4 } }, sonuc: { kaynak: { deri: -4, yiyecek: 12 } } },
+      { metin: 'Komşudan sikkeyle al', gereksinim: { kaynakMin: { sikke: 8 } }, sonuc: { kaynak: { sikke: -8, yiyecek: 16 } } },
+      { metin: 'Avlan', sonuc: { kaynak: { yiyecek: 8 }, olasilik: [
+        { p: 0.35, sonuc: { yaraliIsci: { adet: 1, sure: 3 } } },
+        { p: 0.65, sonuc: {} },
+      ] } },
+    ] }),
+  olay({ id: 'deprem', ad: 'Deprem', cag: ['tasdevri', 'bronz', 'antik', 'ortacag'], tur: 'doga', kotu: true,
+    kosul: { binaSayisiMin: 3, turMin: 15 }, agirlik: 3, bekleme: 60,
+    metin: 'Yer sarsıldı; duvarlar çatladı, çatılar çöktü.',
+    secenekler: [
+      { metin: 'Yıkıntıları kaldır', sonuc: { kaynak: { tas: -6, odun: -4 }, cagOlcek: 1, olasilik: [
+        { p: 0.5, sonuc: { hasar: { adet: 1 } } },
+        { p: 0.5, sonuc: {} },
+      ] } },
+      { metin: 'Bekle', sonuc: { huzur: -5, olasilik: [
+        { p: 0.5, sonuc: { hasar: { adet: 1 } } },
+        { p: 0.5, sonuc: { hasar: { adet: 2 } } },
+      ] } },
+    ] }),
+  olay({ id: 'cekirge_surusu', ad: 'Ufukta Kara Bulut', cag: ['bronz', 'antik', 'ortacag'], tur: 'doga', kotu: true,
+    kosul: { mevsim: ['yaz'] }, bekleme: 25,
+    metin: 'Ufukta vızıldayan kara bir bulut belirdi: çekirge sürüsü tarlalara iniyor.',
+    secenekler: [
+      { metin: 'Ateş yak, tarlaları dumanla', sonuc: { kaynak: { odun: -10 }, cagOlcek: 1 } },
+      { metin: 'Hasadı erken topla', sonuc: { kaynak: { yiyecek: 6 }, cagOlcek: 1,
+        degistirici: { id: 'cekirge', sure: 4, etki: { uretim: { etiket: 'tarim', carpan: 0.7 } } } } },
+      { metin: 'Hiçbir şey yapma', sonuc: { degistirici: { id: 'cekirge', sure: 4, etki: { uretim: { etiket: 'tarim', carpan: 0.4 } } } } },
+    ] }),
+
   // ---------- Kurtarma (tüm çağlar, çağ başına 1 kez) ----------
   olay({ id: 'komsu_yardimi', ad: 'Komşu Kabile Yardımı', cag: ['gocebe', 'tasdevri', 'bronz', 'antik', 'ortacag'], tur: 'kurtarma',
     kotu: false, tetik: 'kosul', kosul: { acTurMin: 2 }, cagBasinaBir: true, mvp: true,

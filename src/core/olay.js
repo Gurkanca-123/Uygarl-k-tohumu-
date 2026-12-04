@@ -10,7 +10,7 @@
 // Seçim sırası (tur başına en çok 1): kurtarma (koşullu, çağ başına bir) → vadesi gelen zincir (kesin) →
 // diğer koşullu olaylar (ağırlıklı) → rastgele (çağ olasılığıyla, ağırlıklı havuz).
 import {
-  ILK_OLAY_TUR, SARMAL_KOTU_CARPAN, SARMAL_HUZUR_ESIK, TICARET_CARPAN_MAX, TEHDIT_IZ_GERGINLIK, TEHDIT_DOGUM_ESIK,
+  ILK_OLAY_TUR, SARMAL_KOTU_CARPAN, ZORLUK, SARMAL_HUZUR_ESIK, TICARET_CARPAN_MAX, TEHDIT_IZ_GERGINLIK, TEHDIT_DOGUM_ESIK,
 } from '../data/denge.js';
 import { OLAYLAR } from '../data/olaylar.js';
 import { takvim } from './takvim.js';
@@ -28,6 +28,9 @@ export function kosulSaglanir(d, k = {}, zaman = null) {
   if (k.turMin !== undefined && z.gun < k.turMin) return false;
   if (k.nufusMin !== undefined && d.nufus < k.nufusMin) return false;
   if (k.nufusMax !== undefined && d.nufus > k.nufusMax) return false;
+  // binaSayisiMin (R11): merkez dışı kurulu bina sayısı.
+  if (k.binaSayisiMin !== undefined
+    && d.binalar.filter((b) => BINA[b.id].tur !== 'merkez' && binaKurulu(d, b)).length < k.binaSayisiMin) return false;
   if (k.kaynakMin && Object.entries(k.kaynakMin).some(([id, m]) => r(id) + 1e-9 < m)) return false;
   if (k.kaynakMax && Object.entries(k.kaynakMax).some(([id, m]) => r(id) > m)) return false;
   if (k.mevsim && !k.mevsim.includes(z.mevsim)) return false;
@@ -52,10 +55,14 @@ export function kosulSaglanir(d, k = {}, zaman = null) {
 const beklemede = (d, o, gosterimTuru) => (d.olay.bekleme[o.id] ?? -Infinity) > gosterimTuru;
 const cagaUygun = (d, o) => o.cag.includes(d.cag);
 const kurtarmaKullanildi = (d, o) => o.cagBasinaBir && d.olay.kurtarmaKullanildi[d.cag];
+const zorlukAyari = (d) => ZORLUK[d.zorluk] || ZORLUK.normal;
+// Kurtarma olayı (Komşu Kabile Yardımı) yalnız zorluğu `kurtarma: true` olan kipte (Kolay) çıkar (R11).
+const kurtarmaKapali = (d, o) => o.tur === 'kurtarma' && !zorlukAyari(d).kurtarma;
 
 // §6.2 ağırlık: sarmal koruması, ticaret/göçmen bina çarpanları, hastalık riski, ticaretKapali.
 export function olayAgirligi(d, o) {
   let w = o.agirlik;
+  if (o.kotu) w *= zorlukAyari(d).kotuOlay;
   if (o.kotu && (d.acTur > 0 || d.huzur < SARMAL_HUZUR_ESIK)) w *= SARMAL_KOTU_CARPAN;
   const binaCarpani = calisanBinalar(d).reduce((a, b) => a * (BINA[b.id].olayAgirlik?.[o.tur] ?? 1), 1);
   w *= o.tur === 'ticaret' ? Math.min(binaCarpani, TICARET_CARPAN_MAX) : binaCarpani;
@@ -66,13 +73,15 @@ export function olayAgirligi(d, o) {
 
 // Gösterileceği an için uygun olaylar (tetik türüne göre).
 // Tehdit motoru açıkken (durumda `tehdit` var) `tur:'saldiri'` olayları havuz dışı (çifte saldırı yok; kayıtları silinmez).
-// Tehdit varış turunda kötü olay seçilmez (TEHDIT.md §3.6).
+// Tehdit varış turunda kötü olay seçilmez (TEHDIT.md §3.6). Tek-kriz temposu (R11): aktif tehdit sürerken de kötü olay
+// seçilmez (vadesi gelen zincir olayları bundan bağımsız gelir).
 export const tehditMotoru = (d) => !!d.tehdit;
-const havuzDisi = (d, o) => (tehditMotoru(d) && o.tur === 'saldiri') || (o.kotu && !!d.istatistik?.sonTur?.tehditVaris);
+const havuzDisi = (d, o) => (tehditMotoru(d) && o.tur === 'saldiri')
+  || (o.kotu && (!!d.istatistik?.sonTur?.tehditVaris || !!d.tehdit?.aktif));
 export function uygunOlaylar(d, tetik, zaman) {
   const gosterimTuru = d.tur + 1;
   return OLAYLAR.filter((o) => o.tetik === tetik && !havuzDisi(d, o) && cagaUygun(d, o) && !beklemede(d, o, gosterimTuru)
-    && !kurtarmaKullanildi(d, o) && kosulSaglanir(d, o.kosul, zaman));
+    && !kurtarmaKullanildi(d, o) && !kurtarmaKapali(d, o) && kosulSaglanir(d, o.kosul, zaman));
 }
 
 function olayGoster(d, o, bildirimler) {

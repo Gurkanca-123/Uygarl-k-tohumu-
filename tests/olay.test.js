@@ -10,7 +10,7 @@ import { durum, binaEkle, K } from './yardimci/durum.js';
 const aktifOlay = (id, ek = {}) => durum({ olay: { aktif: { id }, bekleme: {}, zincir: [], kurtarmaKullanildi: {} }, ...ek });
 
 test(`ILK_OLAY_TUR (${ILK_OLAY_TUR}): gün 1–5 olaysız; ilk olay en erken 6. günde (tur 5) gösterilir`, () => {
-  const ac = { acTur: 2 };
+  const ac = { acTur: 2, zorluk: 'kolay' }; // kurtarma yalnız Kolay'da (R11)
   for (let tur = 0; tur <= 3; tur++) assert.equal(adimOlay(durum({ ...ac, tur })).olay.aktif, null, `tur ${tur}`);
   const d = adimOlay(durum({ ...ac, tur: 4 }));
   assert.deepEqual(d.olay.aktif, { id: 'komsu_yardimi' });
@@ -19,7 +19,7 @@ test(`ILK_OLAY_TUR (${ILK_OLAY_TUR}): gün 1–5 olaysız; ilk olay en erken 6. 
 });
 
 test('kurtarma olayı: acTur ≥ 2 iken önceliklidir, çağ başına bir kez; sonraki çağda yeniden', () => {
-  const d = adimOlay(durum({ tur: 10, acTur: 2, kaynaklar: { yiyecek: 0 } }));
+  const d = adimOlay(durum({ tur: 10, acTur: 2, zorluk: 'kolay', kaynaklar: { yiyecek: 0 } }));
   assert.equal(d.olay.aktif.id, 'komsu_yardimi');
   assert.equal(d.olay.kurtarmaKullanildi.gocebe, true);
   const r = olayCoz(d, 0);
