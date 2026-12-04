@@ -72,3 +72,14 @@ export function rakipKasabaPlani(rakip, d) {
   }
   return plan;
 }
+
+// S2: keşfedilmiş rakip kasabalarının kapladığı karolar (ayak izi + `pay` karo halka) → Set("x,y").
+// Arazi süsü (ağaç/çalı) bu karolarda çıkmaz.
+export function rakipKaroKumesi(rakipler = [], d, pay = 1) {
+  const k = new Set();
+  for (const r of rakipler || []) for (const p of rakipKasabaPlani(r, d)) {
+    const [g, h] = BINA[p.id].boyut;
+    for (let y = p.y - pay; y < p.y + h + pay; y++) for (let x = p.x - pay; x < p.x + g + pay; x++) k.add(`${x},${y}`);
+  }
+  return k;
+}

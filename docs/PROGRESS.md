@@ -75,3 +75,33 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - `src/render/sprite.js` + binaModeli: tamam/hasarlı/kapalı binalar THREE.Sprite (alfa testli, kameraya doğru kaydırılmış, döndürülmez); inşaat/iş/hayalet eski yoldan. `?sprite=0` / `ut_sprite=0` → GLB/prosedürel. GLB kodu duruyor. Ölçekler elle ayarlandı (kulube 1.4, tas_ocagi 0.95, ocak_meydani 0.72); parlaklık ×1.15 (son geçiş karartıyor).
 - Önce/sonra: ut-report/sprite/karsilastirma-{genel,merkez,tasocagi,kulube}-{tel,masa}.png (betik ut-report/sprite-shot.mjs).
 - Test: 341 (340 geçti, 1 todo).
+
+## S2 — Göçebe + Taş Devri sprite köyü (4 Ara 2026, Claude $0.83)
+- 17 bina sprite (S1'in 3'ü yeniden kesildi + 14 yeni): `public/sprites/gocebe/*` (8), `public/sprites/tasdevri/*` (9). Kesici: tools/sprite/kes.py (A = cag-yapi-seti.png, büyük çizim → 3x; B = cag-yapi-seti-genis.png, küçük → 4x; LANCZOS + UnsharpMask).
+- Kaide: alt bantta çim tonlu (ton ≥54°, doygun) pikseller saydamlaşır, siluet kenarı yumuşak solar → bina oyunun kendi zeminine (köy toprağı/çim) oturur; yeşil "çim halısı" uyumsuzluğu giderildi. Malzeme alphaTest 0.3 (0.02'de üst üste binen sprite'larda kesik kenar izi çıkıyordu).
+- Rakip kasabaları aynı sprite'ları kullanır (binaModeli ortak). Rakip ayak izi + 1 karo ağaçsız (rakip_plan.rakipKaroKumesi; stil_d/stil_bd süzer).
+- 3D kalanlar: totem (referansta karşılık yok), cit + nobet_citi (çevre zinciri parçaları).
+
+| Bina (çağ) | Kaynak | Referans yapı | Eşleme |
+|---|---|---|---|
+| kulube (taş) | A | Barınak (Kulübe) | iyi |
+| tas_ocagi (taş) | A | Taş Ocağı | iyi |
+| ocak_meydani (taş) | A | Ateş Alanı | iyi |
+| tahil_bahcesi (taş) | A | Tarla (Tunç) | iyi |
+| agil (taş) | A | Ahır (Tunç) | orta (ahır ≠ açık ağıl) |
+| erzak_cukuru (taş) | B | İlkel Depo (Erzak) | iyi |
+| balikci_siginagi (taş) | B | Balıkçı Barınağı | iyi |
+| alet_yapimcisi (taş) | B | Seramik Atölyesi (Tunç) | orta |
+| magara_resmi (taş) | B | Maden Ocağı (Demir) | ZAYIF (mağara ağzı; resim yok) |
+| oduncu_kampi (göçebe) | A | Odun Toplama Kulübesi | iyi |
+| avci_kulubesi (göçebe) | A | Avcı Kulübesi | iyi |
+| toplayici_barinagi (göçebe) | A | Toplayıcı Kulübesi | iyi |
+| kamp_atesi (göçebe) | B | Ateş Alanı | iyi (ocak_meydani ile aynı yapı, küçük çizim) |
+| cadir (göçebe) | B | Barınak (Kulübe) | orta (kulube ile aynı yapı, küçük çizim) |
+| kurutma_rafi (göçebe) | B | Deri İşleme | iyi |
+| sifaci_cadiri (göçebe) | B | İlkel Ocak (Pişirme) | ZAYIF (çadır değil, kil ocak) |
+| gozcu_diregi (göçebe) | B | Gözetleme Platformu | iyi |
+
+- Görüntüler: ut-report/sprite/koy-{gocebe,tasdevri}-sonra-{genel,yakin}-{tel,masa}.png, önce/sonra once-sonra-{gocebe,tasdevri}-yakin-masa.png, rakipler ut-report/sprite/rakip/ (betik ut-report/koy-shot.mjs; tests/e2e/rakipler.mjs).
+- Kalan kusurlar: kaide kenarında yer yer noktalı koyu kırıntı; B kaynaklılar (küçük çizim, 4x) A'lılardan yumuşak; sprite'larda mevsim ışığı/animasyon yok; inşaat hâli hâlâ 3D.
+- Test: 342 geçti.

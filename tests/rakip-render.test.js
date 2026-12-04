@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { yeniOyun } from '../src/core/oyun_durumu.js';
 import { CAGLAR } from '../src/data/caglar.js';
 import { BINALAR } from '../src/data/binalar.js';
-import { rakipKasabaPlani, konutSayisi, RAKIP_KONUT_TAVAN } from '../src/render/rakip_plan.js';
+import { rakipKasabaPlani, rakipKaroKumesi, konutSayisi, RAKIP_KONUT_TAVAN } from '../src/render/rakip_plan.js';
 import { RakipCizim } from '../src/render/rakip.js';
 
 const BINA = Object.fromEntries(BINALAR.map((b) => [b.id, b]));
@@ -77,4 +77,18 @@ test('anahtar değişince yeniden kurar, değişmezse kurmaz', () => {
   assert.equal(c.guncelle(d2), true);
   assert.ok(kurulan > ilk);
   assert.equal(grup.children.length, d.rakipler.length);
+});
+
+test('S2: rakip karo kümesi = keşfedilmiş kasaba ayak izi + 1 karo pay; keşfedilmemişte boş', () => {
+  assert.equal(rakipKaroKumesi(d0.rakipler, d0).size, 0);
+  const d = kesifli(d0);
+  const k0 = rakipKaroKumesi(d.rakipler, d, 0), k1 = rakipKaroKumesi(d.rakipler, d);
+  let bina = 0;
+  for (const r of d.rakipler) for (const p of rakipKasabaPlani(r, d)) {
+    const [g, h] = BINA[p.id].boyut;
+    for (let y = p.y; y < p.y + h; y++) for (let x = p.x; x < p.x + g; x++) { assert.ok(k0.has(`${x},${y}`)); bina++; }
+    assert.ok(k1.has(`${p.x - 1},${p.y - 1}`) && k1.has(`${p.x + g},${p.y + h}`));
+  }
+  assert.equal(k0.size, bina); // plan çakışmasız → pay 0'da yalnız ayak izi
+  assert.ok(k1.size > k0.size);
 });

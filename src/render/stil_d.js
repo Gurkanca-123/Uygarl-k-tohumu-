@@ -9,6 +9,7 @@ import { BINALAR } from '../data/binalar.js';
 import { gorunurKaro } from '../world/kesif.js';
 import { izgara } from '../world/izgara.js';
 import { merkezNokta } from '../world/harita.js';
+import { rakipKaroKumesi, rakipAnahtar } from './rakip_plan.js';
 import { MEVSIM_STIL } from './harita.js';
 import { ORTAK, yamala } from './malzeme.js';
 
@@ -334,7 +335,7 @@ export class StilD {
     const s = this.s, h = s.harita;
     if (!h || !s.durum) return;
     if (this.mevsimId !== s.mevsimId) { this.mevsimId = s.mevsimId; this.isik(); }
-    const anahtar = `${h.anahtar}|${h.mevsim}|${s.anahtarlar.bina}`;
+    const anahtar = `${h.anahtar}|${h.mevsim}|${s.anahtarlar.bina}|${rakipAnahtar(s.durum?.rakipler)}`;
     if (anahtar !== this.anahtar) { this.anahtar = anahtar; this.kur(s.durum); s.renderer.shadowMap.needsUpdate = true; }
     for (const [k, m] of Object.entries(h.mesh)) if (m && !KORU.has(k)) m.visible = false;
     const yakin = s.kamera.zoom > 1.25;
@@ -471,6 +472,7 @@ export class StilD {
   binaBilgi(A) {
     const d = A.d;
     A.iz = izgara(d);
+    A.rk = rakipKaroKumesi(d.rakipler, d); // S2: rakip kasabaları ağaç/çalı altında kalmasın
     A.rect = d.binalar.map((b) => { const [g, hh] = BINA[b.id].boyut; return [b.x, b.y, b.x + g, b.y + hh]; });
     A.mz = merkezNokta(d);
     A.merkez = d.binalar.find((b) => BINA[b.id].tur === 'merkez');
@@ -672,10 +674,11 @@ export class StilD {
     const agac = { yaprak: [], igne: [], kavak: [] }, cali = [], ot = [], cicek = [], kaya = [], kule = [], hayvan = { inek: [], koyun: [] };
     for (let y = z0; y < z1; y++) for (let x = x0; x < x1; x++) {
       const t = at(x, y);
-      if (t === 'sis') continue;
+      if (t === 'sis' || A.rk?.has(`${x},${y}`)) continue;
       const dolu = !!iz[y * n + x];
       const hv = hash(x, y, 5);
       if (t === 'orman') {
+        if (dolu) continue;
         const adet = 3 + (hash(x, y, 6) > 0.8 ? 1 : 0);
         for (let q = 0; q < adet; q++) {
           const r = hash(x, y, 20 + q), tur = r < 0.42 ? 'igne' : r < 0.86 ? 'yaprak' : 'kavak';

@@ -1,13 +1,32 @@
 // Bina SPRITE'ları (el boyaması referanstan kesilmiş şeffaf PNG). 3D harita/kamera aynen; yalnız tamam/hasarlı/kapalı
 // binalar sprite ile çizilir (binalar.js binaModeli). Dosya: public/sprites/<cag>/<id>.png. Yoksa eski modele düşülür.
 import * as THREE from 'three';
+import { CAGLAR } from '../data/caglar.js';
 
 // genislik: ayak izinin ekran genişliğine (g·√2) göre çarpan; taban: Sprite.center.y (kaide elipsi merkezi)
+// totem, cit, nobet_citi bilerek yok (referansta karşılık yok / çevre zinciri) → 3D model kalır.
+// magara_resmi: zayıf eşleme (Demir Çağı Maden Ocağı'nın mağara ağzı).
+const S = (cag, genislik, taban) => ({ cag, genislik, taban });
 export const SPRITE_LISTE = {
-  kulube: { cag: 'tasdevri', genislik: 1.4, taban: 0.15 },
-  tas_ocagi: { cag: 'tasdevri', genislik: 0.95, taban: 0.13 },
-  ocak_meydani: { cag: 'tasdevri', genislik: 0.72, taban: 0.2 },
+  kulube: S('tasdevri', 1.4, 0.15),
+  tas_ocagi: S('tasdevri', 0.95, 0.13),
+  ocak_meydani: S('tasdevri', 0.72, 0.2),
+  alet_yapimcisi: S('tasdevri', 1.3, 0.15),
+  erzak_cukuru: S('tasdevri', 1.3, 0.15),
+  balikci_siginagi: S('tasdevri', 1.3, 0.15),
+  tahil_bahcesi: S('tasdevri', 0.98, 0.4),
+  agil: S('tasdevri', 0.9, 0.17),
+  magara_resmi: S('tasdevri', 0.85, 0.15),
+  kamp_atesi: S('gocebe', 0.8, 0.2),
+  cadir: S('gocebe', 1.3, 0.15),
+  avci_kulubesi: S('gocebe', 1.25, 0.15),
+  toplayici_barinagi: S('gocebe', 1.35, 0.15),
+  oduncu_kampi: S('gocebe', 1.3, 0.15),
+  kurutma_rafi: S('gocebe', 1.25, 0.15),
+  gozcu_diregi: S('gocebe', 1.15, 0.13),
+  sifaci_cadiri: S('gocebe', 1.3, 0.15),
 };
+const CAG_SIRA = Object.fromEntries(CAGLAR.map((c) => [c.id, c.sira]));
 
 const dokular = new Map();    // id → Texture | null (yüklenemedi)
 const bekleyen = new Map();   // id → Promise
@@ -67,8 +86,13 @@ export function spriteYukle(id) {
   return p;
 }
 
+// Verilen çağ ve sırası daha düşük tüm çağlar (Taş Devri'nde Göçebe binaları da durur).
+export function spriteOnyukleListesi(cag) {
+  const ust = CAG_SIRA[cag] ?? 0;
+  return Object.keys(SPRITE_LISTE).filter((id) => (CAG_SIRA[SPRITE_LISTE[id].cag] ?? Infinity) <= ust);
+}
 export function spriteOnyukle(cag) {
-  return Promise.all(Object.keys(SPRITE_LISTE).filter((id) => SPRITE_LISTE[id].cag === cag).map((id) => spriteYukle(id)));
+  return Promise.all(spriteOnyukleListesi(cag).map((id) => spriteYukle(id)));
 }
 
 // Paylaşılan malzeme (bina başına yeni malzeme yok → modeliTemizle'de atılması gerekmez).
@@ -77,7 +101,8 @@ export function spriteMalzeme(id, doku, renk = 0xffffff) {
   let m = malzemeler.get(k);
   if (!m || m.map !== doku) {
     m?.dispose();
-    m = new THREE.SpriteMaterial({ map: doku, alphaTest: 0.5, depthWrite: true, toneMapped: false, color: renk });
+    // yumuşak alfa: kaide kenarındaki solma görünsün; sıralama three'nin saydam sıralamasıyla (renderOrder yok)
+    m = new THREE.SpriteMaterial({ map: doku, transparent: true, alphaTest: 0.3, depthWrite: true, toneMapped: false, color: renk });
     m.color.multiplyScalar(SPRITE_PARLAKLIK); // son geçişin serin gölge tonu el boyamasını karartıyor; hafif telafi
     malzemeler.set(k, m);
   }

@@ -1,52 +1,91 @@
-# Gurkan referansından (docs/referans/cag-yapi-seti.png) bina sprite'ı keser: kenara bağlı koyu panel arka planı -> şeffaf,
-# renk arındırma (hale yok), 3x LANCZOS. Çalıştırma (numpy+scipy+pillow gerekir): python tools/sprite/kes.py
-# Çıktı m-<id>.png çalışma dizinine; public/sprites/<cag>/<id>.png olarak kopyalanır.
-from PIL import Image
+# Bina sprite kesici: kenara bağlı koyu panel -> şeffaf, renk arındırma, 3x LANCZOS + hafif keskinleştirme, kaide alt kenarında yumuşak solma.
+import os, sys
+from PIL import Image, ImageFilter
 import numpy as np
 from scipy import ndimage as nd
-im=Image.open('/workspace/projects/uygarlik-tohumu/docs/referans/cag-yapi-seti.png').convert('RGB')
-s=1672/819
-K={'kulube':(186,294,4,71.5),'tas_ocagi':(378,482,4,71.5),'ocak_meydani':(722,793,14,71.5)}
-ESIK={'ocak_meydani':(34,70)}
-T0,T1=float(__import__('os').environ.get('T0',18)),float(__import__('os').environ.get('T1',42))
-for n,(x0,x1,y0,y1) in K.items():
-  c=np.asarray(im.crop((int(x0*s),int(y0*s),int(x1*s),int(y1*s)))).astype(np.float32)
-  h,w,_=c.shape
-  # arka plan: her satır için sol+sağ kenar 6 px ortalaması, sütun yönünde doğrusal karışım
-  L=c[:,:6].mean(1); R=c[:,-6:].mean(1)
-  t=np.linspace(0,1,w)[None,:,None]
-  bg=L[:,None,:]*(1-t)+R[:,None,:]*t
-  top=c[:4].mean((0,1))
-  d=np.sqrt(((c-bg)**2).sum(2))
-  t0,t1=ESIK.get(n,(T0,T1))
-  a=np.clip((d-t0)/(t1-t0),0,1)
-  # yalnız kenara bağlı arka planı sil: a<0.5 bölgelerinin kenara bağlı bileşenleri
-  arka=a<0.5
-  lab,_=nd.label(arka)
-  kenar=set(np.unique(np.concatenate([lab[0],lab[-1],lab[:,0],lab[:,-1]])))-{0}
-  bagli=np.isin(lab,list(kenar))
-  alpha=np.where(bagli,a,1.0)
-  # en büyük ön plan bileşeni (+ ona yakın parçalar) dışındakileri at (etiket kırıntıları)
-  on=alpha>0.5
-  lab2,k=nd.label(on)
-  if k>1:
-    boy=nd.sum(on,lab2,range(1,k+1)); keep=np.isin(lab2,[i+1 for i,b in enumerate(boy) if b>=boy.max()*(0.999 if n=='ocak_meydani' else 0.02)])
-    keep=nd.binary_dilation(keep,iterations=3)
-    alpha=alpha*keep
-  alpha=nd.gaussian_filter(alpha,0.6)
-  # renk arındırma (koyu hale önleme)
-  aa=np.clip(alpha,1e-3,1)[...,None]
-  col=np.clip((c-(1-aa)*bg)/aa,0,255)
-  col=np.where(alpha[...,None]>0.02,col,0)
-  out=np.dstack([col,alpha*255]).astype(np.uint8)
-  o=Image.fromarray(out,'RGBA'); bb=o.getchannel('A').point(lambda v:255 if v>8 else 0).getbbox(); o=o.crop(bb)
-  o=o.resize((o.width*3,o.height*3),Image.LANCZOS)
-  o.save(f'm-{n}.png'); print(n,o.size)
-  for ad,cc in [('acik',(120,170,80)),('koyu',(40,40,40))]:
-    z=Image.new('RGBA',o.size,cc+(255,));z.alpha_composite(o);z.convert('RGB').save(f'pv-{n}-{ad}.jpg')
-ims=[Image.open(f'pv-{n}-{a}.jpg') for n in K for a in ['acik','koyu']]
-W=sum(i.width for i in ims[::2]);H=max(i.height for i in ims)*2
-cv=Image.new('RGB',(W,H),'white');x=0
-for k in range(3):
-  cv.paste(ims[2*k],(x,0));cv.paste(ims[2*k+1],(x,H//2));x+=ims[2*k].width
-cv.thumbnail((1600,1600));cv.save('/tmp/sprite-onizleme.jpg')
+REF = os.environ.get('REF', '/workspace/projects/uygarlik-tohumu/docs/referans')
+A = Image.open(f'{REF}/cag-yapi-seti.png').convert('RGB')
+B = Image.open(f'{REF}/cag-yapi-seti-genis.png').convert('RGB')
+S = 1672 / 819
+# id: (kaynak, x0, x1, y0, y1 [gösterim koord. 819 gen.], esik(t0,t1), tutma oranı)
+H = {
+ 'kulube':            ('A', 186, 294, 6, 71.5, (18, 42), 0.02),
+ 'tas_ocagi':         ('A', 378, 482, 6, 71.5, (18, 42), 0.02),
+ 'ocak_meydani':      ('A', 722, 793, 14, 71.5, (34, 70), 0.999),
+ 'oduncu_kampi':      ('A', 290, 378, 4, 71.5, (18, 42), 0.05),
+ 'avci_kulubesi':     ('A', 494, 584, 4, 71.5, (18, 42), 0.05),
+ 'toplayici_barinagi':('A', 612, 708, 4, 71.5, (18, 42), 0.05),
+ 'tahil_bahcesi':     ('A', 298, 394, 96, 156, (18, 42), 0.05),
+ 'agil':              ('A', 404, 494, 96, 156, (18, 42), 0.05),
+ 'kamp_atesi':        ('B', 460, 520, 30, 76.5, (30, 62), 0.3),
+ 'cadir':             ('B', 161, 220, 30, 76.5, (18, 42), 0.3),
+ 'erzak_cukuru':      ('B', 520, 580, 30, 76.5, (18, 42), 0.05),
+ 'balikci_siginagi':  ('B', 580, 640, 30, 76.5, (18, 42), 0.05),
+ 'kurutma_rafi':      ('B', 640, 700, 30, 76.5, (18, 42), 0.05),
+ 'sifaci_cadiri':     ('B', 700, 760, 30, 76.5, (18, 42), 0.05),
+ 'gozcu_diregi':      ('B', 760, 818, 30, 76.5, (18, 42), 0.05),
+ 'alet_yapimcisi':    ('B', 640, 700, 103, 150, (18, 42), 0.05),
+ 'magara_resmi':      ('B', 700, 760, 176, 219, (18, 42), 0.05),   # zayıf eşleme: Demir Çağı Maden Ocağı (mağara ağzı)
+}
+OLCEK = {'A': 3, 'B': 4}
+TON0 = float(os.environ.get('TON0', 54))   # bu tondan (derece) yeşile doğru = çim   # genis katalogda bina küçük: daha çok büyüt
+def kes(n, k, x0, x1, y0, y1, esik, tut):
+  im = A if k == 'A' else B
+  c = np.asarray(im.crop((int(x0*S), int(y0*S), int(x1*S), int(y1*S)))).astype(np.float32)
+  h, w, _ = c.shape
+  # arka plan: kenar şeritlerindeki koyu piksellerin satır bazlı medyanı (komşu bina kırıntıları dışarıda), dikeyde yumuşatılmış
+  kenarlar = np.concatenate([c[:, :4], c[:, -4:]], 1)
+  lum = kenarlar.mean(2)
+  genel = np.median(kenarlar[lum < 70].reshape(-1, 3), 0) if (lum < 70).any() else np.array([25, 32, 36.])
+  satir = np.array([np.median(r[l < 70], 0) if (l < 70).sum() >= 3 else genel for r, l in zip(kenarlar, lum)])
+  satir = nd.gaussian_filter1d(satir, 6, axis=0)
+  bg = np.broadcast_to(satir[:, None, :], c.shape)
+  d = np.sqrt(((c - bg) ** 2).sum(2))
+  a = np.clip((d - esik[0]) / (esik[1] - esik[0]), 0, 1)
+  lab, _ = nd.label(a < 0.5)
+  kenar = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+  alpha = np.where(np.isin(lab, list(kenar)), a, 1.0)
+  # kapalı boşluklar (ör. asılı deriler arası): arka plana çok yakın ve yeterince büyükse onlar da şeffaf
+  lab3, k3 = nd.label(a < 0.12)
+  if k3:
+    boy3 = nd.sum(np.ones_like(a), lab3, range(1, k3 + 1))
+    bos = np.isin(lab3, [i + 1 for i, b in enumerate(boy3) if b >= 120])
+    alpha = np.where(bos, a, alpha)
+  on = alpha > 0.5
+  lab2, kk = nd.label(on)
+  if kk > 1:
+    boy = nd.sum(on, lab2, range(1, kk + 1))
+    keep = np.isin(lab2, [i + 1 for i, b in enumerate(boy) if b >= boy.max() * tut])
+    alpha = alpha * nd.binary_dilation(keep, iterations=2)
+  alpha = nd.gaussian_filter(alpha, 0.6)
+  aa = np.clip(alpha, 1e-3, 1)[..., None]
+  col = np.clip((c - (1 - aa) * bg) / aa, 0, 255)
+  col = np.where(alpha[..., None] > 0.02, col, 0)
+  o = Image.fromarray(np.dstack([col, alpha * 255]).astype(np.uint8), 'RGBA')
+  bb = o.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox(); o = o.crop(bb)
+  f = OLCEK[k]
+  rgb = o.convert('RGB').resize((o.width * f, o.height * f), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=2.2, percent=70, threshold=2))
+  al = np.asarray(o.getchannel('A').resize(rgb.size, Image.LANCZOS)).astype(np.float32) / 255
+  # kaide solması: alt %40'ta siluet kenarına uzaklıkla alfa yumuşar (zemine karışır)
+  ic = nd.distance_transform_edt(al > 0.5)
+  H_ = al.shape[0]; yy = np.arange(H_)[:, None] / H_
+  bant = np.clip((yy - 0.6) / 0.25, 0, 1)
+  sol = np.clip(ic / (6 * f), 0, 1)
+  al = al * (1 - bant * (1 - sol))
+  # çim kaidesi: alt bantta yeşil (çim) pikseller saydamlaşır → bina oyunun kendi zeminine (toprak/çim) oturur
+  rr = np.asarray(rgb).astype(np.float32)
+  mx = rr.max(2); mn = rr.min(2); r_, g_, b_ = rr[..., 0], rr[..., 1], rr[..., 2]
+  doy = (mx - mn) / np.maximum(mx, 1)
+  ton = np.where(mx == r_, 60 * (g_ - b_) / np.maximum(mx - mn, 1), np.where(mx == g_, 120 + 60 * (b_ - r_) / np.maximum(mx - mn, 1), 0))
+  yesil = np.clip((ton - TON0) / 8, 0, 1) * np.clip((ton < 170), 0, 1) * np.clip((doy - 0.3) / 0.15, 0, 1)
+  yesil = nd.gaussian_filter(yesil, 1.2)
+  bant2 = np.clip((yy - 0.45) / 0.2, 0, 1)
+  al = al * (1 - 0.95 * yesil * bant2)
+  al = nd.gaussian_filter(al, 0.7) * (al > 0.02)
+  al[al < 0.06] = 0   # sönük artık alfa yok (dikdörtgen kenar çizgisi/derinlik izi oluşmasın)
+  return Image.fromarray(np.dstack([np.asarray(rgb), (al * 255).astype(np.uint8)]), 'RGBA')
+if __name__ == '__main__':
+  cikti = sys.argv[1] if len(sys.argv) > 1 else '.'
+  sec = sys.argv[2].split(',') if len(sys.argv) > 2 else list(H)
+  for n in sec:
+    o = kes(n, *H[n]); o.save(f'{cikti}/{n}.png', optimize=True); print(n, o.size)

@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import {
   StilD, araziMat, suMat, birlestir, bozuk, govde, hash, gurultu, fbm, ss, ZEMIN, SU_Y, yesil,
 } from './stil_d.js';
+import { rakipAnahtar } from './rakip_plan.js';
 import { MEVSIM_STIL } from './harita.js';
 import { yamala } from './malzeme.js';
 import { atmosferAl } from './cag_atmosfer.js';
@@ -357,13 +358,14 @@ export class StilBD extends StilD {
     }
     const anahtar = `${h.anahtar}|${h.mevsim}|${s.durum.cag}|${this.kalite}`;
     const t0 = performance.now();
+    const binaA = `${s.anahtarlar.bina}|${rakipAnahtar(s.durum.rakipler)}`; // S2: rakip kasabası değişince süs yeniden
     if (anahtar !== this.anahtar) {
-      this.anahtar = anahtar; this.binaAnahtar = s.anahtarlar.bina;
+      this.anahtar = anahtar; this.binaAnahtar = binaA;
       this.kur(s.durum);
       this.sure.tam = performance.now() - t0;
       s.renderer.shadowMap.needsUpdate = true;
-    } else if (this.binaAnahtar !== s.anahtarlar.bina) {
-      this.binaAnahtar = s.anahtarlar.bina;
+    } else if (this.binaAnahtar !== binaA) {
+      this.binaAnahtar = binaA;
       this.binaGuncelle(s.durum);
       this.sure.bina = performance.now() - t0;
       s.renderer.shadowMap.needsUpdate = true;
@@ -683,6 +685,9 @@ export class StilBD extends StilD {
         if (!ormanYakin && rectD(px, pz) > 3 && this.koyOrnek(px, pz)[1] > 0.4) agac.genis.push({ x: px, z: pz, s: 1.55 + hash(x, y, 251) * 0.45, ry: hash(x, y, 252) * 6.28, v: hash(x, y, 253), sy: 0.9, yasli: true });
       }
     }
+    // S2: keşfedilmiş rakip kasabaları üstünde ağaç yok (ek korular/dağ eteği dahil)
+    const rkDisi = (e) => !A.rk?.has(`${Math.floor(e.x)},${Math.floor(e.z)}`);
+    for (const t of Object.keys(agac)) agac[t] = agac[t].filter(rkDisi);
     L.agac = agac;
     // süs: avlu / patika üstünde ot, çalı, çiçek, kaya yok
     const disari = (m, mp) => (e) => { const [a, p] = this.koyOrnek(e.x, e.z); return a > m && p > mp; };

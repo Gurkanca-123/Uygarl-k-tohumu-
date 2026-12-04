@@ -1,5 +1,11 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — S2 Göçebe + Taş Devri sprite köyü (Opus 5.5)
+- `sprite.js`: `SPRITE_LISTE` 17 giriş (8 Göçebe + 9 Taş Devri; totem/cit/nobet_citi bilerek 3D; magara_resmi zayıf eşlemeyle eklendi). `spriteOnyukleListesi(cag)`: çağ + sırası düşük çağlar. Malzeme: `transparent, alphaTest 0.3, depthWrite` (0.02'de üst üste binen sprite'larda kesik kenar/çizgi izi çıktı).
+- `tools/sprite/kes.py`: kaide alt bandında çim tonlu pikseller saydamlaşır (bina oyunun toprağına oturur), 3x/4x LANCZOS + UnsharpMask.
+- Rakip kasabası ağaç altında kalmasın: `rakip_plan.js rakipKaroKumesi` (ayak izi + 1 pay); `stil_d sacilim` bu karoları ve oyuncu `dolu` orman karolarını atlar, `stil_bd` ek ağaçları süzer; arazi/süs yeniden kurma anahtarına `rakipAnahtar` eklendi.
+- Test: sprite.test.js (PNG var, önyükleme, malzeme), rakip-render.test.js (karo kümesi). Oyunda görüntü denenmedi.
+
 ## 2026-12-04 — S1 bina sprite'ları (Opus 5.5)
 - Yeni `src/render/sprite.js`: `SPRITE_LISTE` (kulube/tas_ocagi/ocak_meydani, Taş Devri), `spriteAcik` (varsayılan açık; `?sprite=0`/`ut_sprite=0`), tembel TextureLoader + önbellek, `spriteDoku/Onyukle/Dinle/TestAyarla`, paylaşılan SpriteMaterial.
 - `binalar.js binaModeli`: tamam/hasarlı/kapalı + doku varsa Sprite grubu (alphaTest 0.5, kameraya doğru g·0.9 kaydırma, `userData.sprite`); inşaat/iş/hayalet eski yoldan (GLB kodu duruyor). `sahne.js` + `rakip.js`: sprite döndürülmez; sahne çağ değişiminde önyükler, dinleyiciyle yeniden kurar. Seçim zemin düzlemine ışın — değişmedi.

@@ -5,7 +5,8 @@ import * as THREE from 'three';
 // Eski model yolu atlas tuvali ister (DOM): no-op sahte tuval
 const hic = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : hic), apply: () => hic, set: () => true });
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => hic }) };
-import { spriteAcik, spriteTestAyarla, SPRITE_LISTE, SPRITE_PARLAKLIK } from '../src/render/sprite.js';
+import fs from 'node:fs';
+import { spriteAcik, spriteTestAyarla, SPRITE_LISTE, SPRITE_PARLAKLIK, spriteOnyukleListesi } from '../src/render/sprite.js';
 import { binaModeli, ZEMIN_Y } from '../src/render/binalar.js';
 import { BINALAR } from '../src/data/binalar.js';
 
@@ -14,9 +15,23 @@ const sahteDoku = () => { const d = new THREE.Texture(); d.image = { width: 200,
 const spriteBul = (grup) => { let s = null; grup.traverse((o) => { if (o.isSprite) s = o; }); return s; };
 const bina = { id: 'kulube', uid: 1, x: 4, y: 4, seviye: 1 };
 
-test('sprite: varsayılan açık, pilot listesi Taş Devri', () => {
+test('sprite: varsayılan açık; Göçebe + Taş Devri listesi, her girişin PNG dosyası var', () => {
   assert.equal(spriteAcik(), true);
-  assert.deepEqual(Object.keys(SPRITE_LISTE), ['kulube', 'tas_ocagi', 'ocak_meydani']);
+  assert.equal(Object.keys(SPRITE_LISTE).length, 17);
+  for (const [id, b] of Object.entries(SPRITE_LISTE)) {
+    assert.ok(BINALAR.find((x) => x.id === id && x.cag === b.cag), id);
+    assert.ok(fs.existsSync(new URL(`../public/sprites/${b.cag}/${id}.png`, import.meta.url)), id);
+    assert.ok(b.genislik > 0 && b.taban > 0 && b.taban < 1, id);
+  }
+  for (const id of ['totem', 'cit', 'nobet_citi']) assert.ok(!SPRITE_LISTE[id], id);
+});
+
+test('sprite: önyükleme verilen çağı ve alt çağları kapsar', () => {
+  const g = spriteOnyukleListesi('gocebe');
+  assert.ok(g.length === 8 && g.every((id) => SPRITE_LISTE[id].cag === 'gocebe'));
+  const hepsi = new Set(Object.keys(SPRITE_LISTE));
+  assert.deepEqual(new Set(spriteOnyukleListesi('tasdevri')), hepsi);
+  assert.deepEqual(new Set(spriteOnyukleListesi('ortacag')), hepsi);
 });
 
 test('sprite: doku yokken eski model', () => {
@@ -45,6 +60,9 @@ test('sprite: doku varken tamam/hasarlı/kapalı durumda Sprite grubu', () => {
   assert.deepEqual([m.userData.duman, m.userData.ates, m.userData.pervane], [[], [], null]);
   const ton = (x) => new THREE.Color(x).multiplyScalar(SPRITE_PARLAKLIK);
   assert.ok(s.material.color.equals(ton(0xffffff)));
+  // yumuşak alfa: kaide solması görünür, three saydam sıralaması (renderOrder elle verilmez)
+  assert.deepEqual([s.material.transparent, s.material.alphaTest, s.material.depthWrite], [true, 0.3, true]);
+  assert.equal(s.renderOrder, 0);
   const h = spriteBul(binaModeli(bina, { hasarli: true }));
   assert.ok(h.material.color.equals(ton(0x8c8070)));
   const kp = spriteBul(binaModeli(bina, { kapali: true }));
