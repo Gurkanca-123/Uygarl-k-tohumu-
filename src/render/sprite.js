@@ -4,19 +4,19 @@ import * as THREE from 'three';
 import { CAGLAR } from '../data/caglar.js';
 
 // genislik: ayak izinin ekran genişliğine (g·√2) göre çarpan; taban: Sprite.center.y (kaide elipsi merkezi)
-// totem, cit, nobet_citi bilerek yok (referansta karşılık yok / çevre zinciri) → 3D model kalır.
-// magara_resmi: zayıf eşleme (Demir Çağı Maden Ocağı'nın mağara ağzı).
+// Yalnız cit ve nobet_citi bilerek yok (çevre zinciri) → 3D model kalır.
+// Bazı PNG'ler kesilmedi, üretildi: kaynakları docs/referans/uretilen/ (GenerateImage).
 const S = (cag, genislik, taban) => ({ cag, genislik, taban });
 export const SPRITE_LISTE = {
   kulube: S('tasdevri', 1.4, 0.15),
   tas_ocagi: S('tasdevri', 0.95, 0.13),
   ocak_meydani: S('tasdevri', 0.72, 0.2),
-  alet_yapimcisi: S('tasdevri', 1.3, 0.15),
+  alet_yapimcisi: S('tasdevri', 1.4, 0.22),
   erzak_cukuru: S('tasdevri', 1.3, 0.15),
   balikci_siginagi: S('tasdevri', 1.3, 0.15),
   tahil_bahcesi: S('tasdevri', 0.98, 0.4),
   agil: S('tasdevri', 0.9, 0.17),
-  magara_resmi: S('tasdevri', 0.85, 0.15),
+  magara_resmi: S('tasdevri', 0.85, 0.22),
   kamp_atesi: S('gocebe', 0.8, 0.2),
   cadir: S('gocebe', 1.3, 0.15),
   avci_kulubesi: S('gocebe', 1.25, 0.15),
@@ -24,7 +24,20 @@ export const SPRITE_LISTE = {
   oduncu_kampi: S('gocebe', 1.3, 0.15),
   kurutma_rafi: S('gocebe', 1.25, 0.15),
   gozcu_diregi: S('gocebe', 1.15, 0.13),
-  sifaci_cadiri: S('gocebe', 1.3, 0.15),
+  sifaci_cadiri: S('gocebe', 1.4, 0.22),
+  totem: S('gocebe', 0.9, 0.12),
+  koy_meydani: S('bronz', 1.0, 0.22),
+  kerpic_ev: S('bronz', 1.4, 0.22),
+  kil_ocagi: S('bronz', 1.3, 0.15),
+  maden_ocagi: S('bronz', 0.9, 0.15),
+  eritme_firini: S('bronz', 1.35, 0.15),
+  demirci: S('bronz', 1.35, 0.15),
+  sulanan_tarla: S('bronz', 0.98, 0.4),
+  ambar: S('bronz', 0.95, 0.13),
+  pazar_yeri: S('bronz', 1.0, 0.22),
+  kuyu: S('bronz', 0.8, 0.15),
+  muhafiz_kulesi: S('bronz', 1.1, 0.13),
+  mabet: S('bronz', 1.0, 0.2),
 };
 const CAG_SIRA = Object.fromEntries(CAGLAR.map((c) => [c.id, c.sira]));
 

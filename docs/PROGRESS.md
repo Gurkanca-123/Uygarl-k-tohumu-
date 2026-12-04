@@ -105,3 +105,31 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - Görüntüler: ut-report/sprite/koy-{gocebe,tasdevri}-sonra-{genel,yakin}-{tel,masa}.png, önce/sonra once-sonra-{gocebe,tasdevri}-yakin-masa.png, rakipler ut-report/sprite/rakip/ (betik ut-report/koy-shot.mjs; tests/e2e/rakipler.mjs).
 - Kalan kusurlar: kaide kenarında yer yer noktalı koyu kırıntı; B kaynaklılar (küçük çizim, 4x) A'lılardan yumuşak; sprite'larda mevsim ışığı/animasyon yok; inşaat hâli hâlâ 3D.
 - Test: 342 geçti.
+
+## S3 — Üretilen görseller + Bronz sprite'ları (4 Ara 2026, Claude $0.26)
+- Gurkan: "sen hallet" → referansta karşılığı olmayan/zayıf binalar GenerateImage ile aynı tarzda üretildi (stil referansı: kesilmiş kulube/çadır/ocak_meydani sprite'ları, Bronz için katalogdan Depo/Tunç Atölyesi kesimi). 10 deneme, 8 seçildi; kaynaklar docs/referans/uretilen/<id>.jpg (1024 px). Aynı hattan geçer: tools/sprite/kes.py ('G' kaynağı, 0.6x küçültme, çim diski tümüyle saydamlaşır).
+- Sprite listesi 30 giriş (9 Göçebe, 9 Taş Devri, 12 Bronz). Yalnız cit + nobet_citi 3D (çevre zinciri).
+- Claude S3 (liste + test) 5 saatlik sınıra takıldı ama işi bitirmişti (test geçti). Claude kotası sıfırlanma: 21:40 (İstanbul). magara_resmi ölçeğini (0.85) ben ayarladım.
+
+| Bina | Çağ | Kaynak | Not |
+|---|---|---|---|
+| sifaci_cadiri | göçebe | ÜRETİLDİ | süslü deri yurt + şifalı ot rafı (eski İlkel Ocak eşlemesi kalktı) |
+| totem | göçebe | ÜRETİLDİ | kurt başlı direk, bez çaputlar, T dikilitaş (2. deneme; 1.si Kuzey Amerika totemiydi, elendi) |
+| magara_resmi | taş | ÜRETİLDİ | kaya sığınağı, avcı/geyik/el izi resmi (eski Maden Ocağı eşlemesi kalktı) |
+| alet_yapimcisi | taş | ÜRETİLDİ | çakmaktaşı atölyesi (Seramik Atölyesi artık kil_ocagi'nın) |
+| koy_meydani | bronz | ÜRETİLDİ | taş döşeli meydan, ocak, sancak direği, sundurma |
+| kerpic_ev | bronz | ÜRETİLDİ | kerpiç ev, düz dam, merdiven (katalog Konut ahşap ev → zayıftı) |
+| pazar_yeri | bronz | ÜRETİLDİ | tezgâhlar, bronz külçe, araba (katalogdaki Orta Çağ pazarı uymuyordu) |
+| mabet | bronz | ÜRETİLDİ | basamaklı kerpiç tapınak, boynuz süsleri (katalog Tapınak Orta Çağ kilisesi) |
+| eritme_firini | bronz | A Tunç Atölyesi (Ergitme) | iyi |
+| ambar | bronz | A Depo (Ambar) | iyi |
+| muhafiz_kulesi | bronz | A Nöbet Kulesi | iyi |
+| sulanan_tarla | bronz | A Tarla | iyi ama tahil_bahcesi ile aynı çizim |
+| demirci | bronz | A Demir Atölyesi (3. Çağ) | iyi; eritme_firini'ne çok benziyor |
+| kuyu | bronz | B Kuyu | iyi (küçük çizim, 4x) |
+| kil_ocagi | bronz | B Seramik Atölyesi | iyi (köy görüntüsünde yer bulunamadı, oyunda denenmedi) |
+| maden_ocagi | bronz | B Maden Ocağı (3. Çağ) | iyi (köy görüntüsünde yer bulunamadı, oyunda denenmedi) |
+
+- Görüntüler: ut-report/sprite/koy-bronz-sonra-{genel,yakin}-{tel,masa}.png, once-sonra-bronz-yakin-masa.png, bina-{sifaci_cadiri,totem,magara_resmi,alet_yapimcisi}-sonra-{tel,masa}.png, duzeltilen-3-bina-masa.png.
+- Kalan: üretilenler biraz daha "detaylı/gerçekçi", kesilenler daha düz boyalı — yan yana fark ediliyor; Bronz'da çim yerine hafif tozlu kaide izi; inşaat hâli 3D; mevsim ışığı yok.
+- Test: 344 (343 geçti, 1 todo).

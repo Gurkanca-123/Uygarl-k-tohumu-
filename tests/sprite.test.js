@@ -15,23 +15,31 @@ const sahteDoku = () => { const d = new THREE.Texture(); d.image = { width: 200,
 const spriteBul = (grup) => { let s = null; grup.traverse((o) => { if (o.isSprite) s = o; }); return s; };
 const bina = { id: 'kulube', uid: 1, x: 4, y: 4, seviye: 1 };
 
-test('sprite: varsayılan açık; Göçebe + Taş Devri listesi, her girişin PNG dosyası var', () => {
+test('sprite: varsayılan açık; Göçebe + Taş Devri + Bronz listesi, her girişin PNG dosyası var', () => {
   assert.equal(spriteAcik(), true);
-  assert.equal(Object.keys(SPRITE_LISTE).length, 17);
+  assert.equal(Object.keys(SPRITE_LISTE).length, 30);
   for (const [id, b] of Object.entries(SPRITE_LISTE)) {
     assert.ok(BINALAR.find((x) => x.id === id && x.cag === b.cag), id);
     assert.ok(fs.existsSync(new URL(`../public/sprites/${b.cag}/${id}.png`, import.meta.url)), id);
     assert.ok(b.genislik > 0 && b.taban > 0 && b.taban < 1, id);
   }
-  for (const id of ['totem', 'cit', 'nobet_citi']) assert.ok(!SPRITE_LISTE[id], id);
+  for (const id of ['cit', 'nobet_citi']) assert.ok(!SPRITE_LISTE[id], id);
 });
 
 test('sprite: önyükleme verilen çağı ve alt çağları kapsar', () => {
   const g = spriteOnyukleListesi('gocebe');
-  assert.ok(g.length === 8 && g.every((id) => SPRITE_LISTE[id].cag === 'gocebe'));
+  assert.ok(g.length === 9 && g.every((id) => SPRITE_LISTE[id].cag === 'gocebe'));
+  const td = spriteOnyukleListesi('tasdevri');
+  assert.ok(td.length === 18 && td.every((id) => SPRITE_LISTE[id].cag !== 'bronz'));
   const hepsi = new Set(Object.keys(SPRITE_LISTE));
-  assert.deepEqual(new Set(spriteOnyukleListesi('tasdevri')), hepsi);
   assert.deepEqual(new Set(spriteOnyukleListesi('ortacag')), hepsi);
+});
+
+test('sprite: bronz önyüklemesi bronz + taş devri + göçebe içerir; göçebe bronz içermez', () => {
+  const b = spriteOnyukleListesi('bronz');
+  assert.deepEqual(new Set(b), new Set(Object.keys(SPRITE_LISTE)));
+  for (const cag of ['bronz', 'tasdevri', 'gocebe']) assert.ok(b.some((id) => SPRITE_LISTE[id].cag === cag), cag);
+  assert.ok(!spriteOnyukleListesi('gocebe').some((id) => SPRITE_LISTE[id].cag === 'bronz'));
 });
 
 test('sprite: doku yokken eski model', () => {

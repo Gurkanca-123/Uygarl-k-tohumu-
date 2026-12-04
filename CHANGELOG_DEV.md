@@ -1,5 +1,9 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — S3 Bronz sprite'ları + totem (Opus 5.5)
+- `sprite.js`: `SPRITE_LISTE` 30 giriş (+totem, +12 Bronz); alet_yapimcisi/magara_resmi/sifaci_cadiri yeni PNG ölçüleri. Yalnız cit/nobet_citi 3D; üretilen görsellerin kaynağı `docs/referans/uretilen/`.
+- Test: sprite.test.js (30 giriş, bronz önyüklemesi). PNG'ler tools/sprite/kes.py çıktısı (8'i GenerateImage üretimi); ölçekler oyunda görüntüyle ayarlandı.
+
 ## 2026-12-04 — S2 Göçebe + Taş Devri sprite köyü (Opus 5.5)
 - `sprite.js`: `SPRITE_LISTE` 17 giriş (8 Göçebe + 9 Taş Devri; totem/cit/nobet_citi bilerek 3D; magara_resmi zayıf eşlemeyle eklendi). `spriteOnyukleListesi(cag)`: çağ + sırası düşük çağlar. Malzeme: `transparent, alphaTest 0.3, depthWrite` (0.02'de üst üste binen sprite'larda kesik kenar/çizgi izi çıktı).
 - `tools/sprite/kes.py`: kaide alt bandında çim tonlu pikseller saydamlaşır (bina oyunun toprağına oturur), 3x/4x LANCZOS + UnsharpMask.
