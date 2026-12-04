@@ -330,7 +330,7 @@ export function adimInsaat(durum, bildirimler = []) {
       // Görüş: gözcü yapıları tamamlanınca çevrelerini açar (aşama 3).
       const t = BINA[b.id];
       if (t.gorus) {
-        const r = kesifUygula(d, { x: b.x + t.boyut[0] / 2, y: b.y + t.boyut[1] / 2 }, t.gorus);
+        const r = kesifUygula(d, { x: b.x + t.boyut[0] / 2, y: b.y + t.boyut[1] / 2 }, t.gorus, bildirimler);
         for (const bul of r.bulgular) bildir(bildirimler, 'kesif_bulgu', bul.metin, 'iyi', { karo: bul.karo, x: bul.x, y: bul.y });
       }
     }

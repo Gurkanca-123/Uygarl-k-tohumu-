@@ -8,6 +8,7 @@ import { BULUSLAR } from '../data/buluslar.js';
 import { KESIF_YARICAP } from '../data/denge.js';
 import { karoAt, merkezNokta } from './harita.js';
 import { icinde } from './izgara.js';
+import { rakipKesfiUygula } from '../core/rakip.js';
 
 const KARO = Object.fromEntries(KAROLAR.map((k) => [k.id, k]));
 const CAG_SIRA = Object.fromEntries(CAGLAR.map((c) => [c.id, c.sira]));
@@ -93,7 +94,8 @@ export function yonAdi(dx, dy) {
 // Kopya üstünde: merkez (sürekli koordinat {x,y}) çevresinde, hücre ortası uzaklığı ≤ yaricap olanları açar.
 // Dönüş: { acilan, bulgular:[{ karo, x, y, yon, metin }] } — bulgular yalnız yeni açılan, `kesifBildir`li ve çağında
 // görünür karo türleri için, türün merkeze en yakın yeni karosu.
-export function kesifUygula(d, merkez, yaricap) {
+// R08a: yeni açılan hücre bir rakibin merkezi/toprağıysa rakip keşfedilir (`rakipler`: yeni id'ler; bildirimler isteğe bağlı).
+export function kesifUygula(d, merkez, yaricap, bildirimler = null) {
   const n = d.harita.boyut;
   const u8 = new Uint8Array(bitler(d));
   const yeni = [];
@@ -106,9 +108,10 @@ export function kesifUygula(d, merkez, yaricap) {
       yeni.push([x, y]);
     }
   }
-  if (!yeni.length) return { acilan: 0, bulgular: [] };
+  if (!yeni.length) return { acilan: 0, bulgular: [], rakipler: [] };
   d.harita = { ...d.harita, kesif: bitKodla(u8) };
-  return { acilan: yeni.length, bulgular: bulgulariBul(d, yeni) };
+  const rakipler = rakipKesfiUygula(d, yeni, bildirimler);
+  return { acilan: yeni.length, bulgular: bulgulariBul(d, yeni), rakipler };
 }
 
 function bulgulariBul(d, hucreler) {
@@ -174,13 +177,13 @@ export function kesifHedefi(d) {
 
 // Kopya üstünde: Keşfet eyleminin harita keşfi. Hedef hücre merkezden dışa doğru (yarıçap − 1) kaydırılarak açılır.
 // Dönüş: kesifUygula sonucu + hedef.
-export function haritaKesfiUygula(d, yaricap) {
+export function haritaKesfiUygula(d, yaricap, bildirimler = null) {
   const h = kesifHedefi(d);
-  if (!h) return { acilan: 0, bulgular: [], hedef: null };
+  if (!h) return { acilan: 0, bulgular: [], rakipler: [], hedef: null };
   const m = merkezNokta(d);
   const vx = h.x + 0.5 - m.x, vy = h.y + 0.5 - m.y;
   const l = Math.hypot(vx, vy) || 1;
   const kay = Math.max(0, yaricap - 1);
   const merkez = { x: h.x + 0.5 + (vx / l) * kay, y: h.y + 0.5 + (vy / l) * kay };
-  return { ...kesifUygula(d, merkez, yaricap), hedef: h };
+  return { ...kesifUygula(d, merkez, yaricap, bildirimler), hedef: h };
 }

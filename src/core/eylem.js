@@ -62,7 +62,7 @@ export function onderEylemiSec(durum, id, secim = null) {
 
 // Kopya üstünde: sisin merkeze en yakın kenarına doğru kesifYaricapi kadar açar; bulgular bildirime yazılır.
 export function haritaKesfi(d, bildirimler) {
-  const r = haritaKesfiUygula(d, kesifYaricapi(d, calisanBinalar(d)));
+  const r = haritaKesfiUygula(d, kesifYaricapi(d, calisanBinalar(d)), bildirimler);
   if (!r.hedef) { bildir(bildirimler, 'kesif', 'Haritanın tamamı keşfedildi.'); return r; }
   if (!r.bulgular.length) bildir(bildirimler, 'kesif', `Keşif: ${r.acilan} yeni karo görüldü.`);
   for (const b of r.bulgular) bildir(bildirimler, 'kesif_bulgu', b.metin, 'iyi', { karo: b.karo, x: b.x, y: b.y });

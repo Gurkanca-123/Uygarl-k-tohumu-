@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R08a rakip keşfi + toprak inşa yasağı (Opus 5.5)
+- `rakipKaroSahibi` (Öklid, eşitlikte yakın merkez→küçük id), `kesifUygula` yeni açılan karo rakip merkezi/toprağına değince `kesfedildi`+'rakip_kesif' bildirimi, `yerUygunMu`/`uygunYerler` rakip toprağını reddeder, toprak büyümesi oyuncu merkezine ≥8 karo pay bırakır; `tests/rakip-harita.test.js` (6 test).
+
 ## 2026-12-04 — R07b rakip YZ adımı (Opus 5.5)
 - `src/core/rakip.js` `adimRakip` (ADIMLAR `o2`, yalnız `rakipRng`), `RAKIP_ZORLUK`/`RAKIP_NIYETLER`/`RAKIP_TAKAS` tabloları, 7 test; AÇIK: şema `niyet` metin → nesne niyet kayıtta null'a düşüyor, 3 kayıt testi kırık (şema+göç v5 gerekli).
 

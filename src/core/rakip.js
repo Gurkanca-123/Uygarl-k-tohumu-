@@ -5,6 +5,7 @@ import { kopya, bildir } from './yardimci.js';
 import { rngSonraki } from './rng.js';
 import { CAGLAR } from '../data/caglar.js';
 import { MEVSIM_TUR, VARSAYILAN_ZORLUK } from '../data/denge.js';
+import { merkezNokta } from '../world/harita.js';
 import {
   RAKIP_KISILIKLERI, RAKIP_ZORLUK, RAKIP_NUFUS_ARALIK, RAKIP_NUFUS_TAVAN, RAKIP_TOPRAK_TAVAN, RAKIP_TOPRAK_NUFUS,
   RAKIP_CAG_ARALIK, RAKIP_CAG_GUC, RAKIP_NIYET_SURE, RAKIP_ILISKI_KAYMA, RAKIP_NIYETLER, RAKIP_TAKAS,
@@ -17,6 +18,40 @@ const SON_SIRA = Math.max(...CAGLAR.map((c) => c.sira));
 const EPS = 1e-9;
 
 export const iliskiKirp = (v) => Math.max(-RAKIP_ILISKI_SINIR, Math.min(RAKIP_ILISKI_SINIR, Math.round(v)));
+// R08a: rakip toprağı Öklid diski (dx²+dy² ≤ toprak², tamsayı karo). Oyuncu merkezinin bu kadar karo yakınına taşmaz.
+export const RAKIP_OYUNCU_PAYI = 8;
+const RAKIP_KESIF_METIN = 'AD ile karşılaştınız! Komşu bir halk.';
+const topraktaMi = (r, x, y) => {
+  const dx = x - r.merkez.x, dy = y - r.merkez.y, t = r.toprak || 0;
+  return dx * dx + dy * dy <= t * t;
+};
+
+// Saf: (x,y) karosunu kaplayan rakip ya da null. Çakışmada merkeze en yakın, eşitlikte küçük id kazanır.
+export function rakipKaroSahibi(d, x, y) {
+  let en = null, enA = Infinity;
+  for (const r of d.rakipler || []) {
+    if (!r || !r.merkez || !topraktaMi(r, x, y)) continue;
+    const a = (x - r.merkez.x) ** 2 + (y - r.merkez.y) ** 2;
+    if (a < enA || (a === enA && String(r.id) < String(en.id))) { en = r; enA = a; }
+  }
+  return en;
+}
+
+// Kopya üstünde: yeni açılan hücreler [[x,y]] bir rakibin merkezine/toprağına değiyorsa `kesfedildi` olur.
+// Dönüş: yeni keşfedilen rakip id'leri. `bildirimler` verilirse 'rakip_kesif' yazılır.
+export function rakipKesfiUygula(d, hucreler, bildirimler = null) {
+  if (!Array.isArray(d.rakipler) || !d.rakipler.some((r) => r && !r.kesfedildi)) return [];
+  const yeni = [];
+  d.rakipler = d.rakipler.map((r) => {
+    if (!r || r.kesfedildi || !r.merkez) return r;
+    if (!hucreler.some(([x, y]) => (x === r.merkez.x && y === r.merkez.y) || topraktaMi(r, x, y))) return r;
+    yeni.push(r.id);
+    if (bildirimler) bildir(bildirimler, 'rakip_kesif', RAKIP_KESIF_METIN.replace('AD', r.ad), 'uyari', { rakip: r.id });
+    return { ...r, kesfedildi: true };
+  });
+  return yeni;
+}
+
 export const rakipGuc = (nufus, cagSira) => Math.round(nufus * (1 + cagSira * RAKIP_CAG_GUC));
 
 // m. büyüme anındaki artış: floor(k·m) − floor(k·(m−1)) → kesirli hız ek durum tutmadan deterministik birikir.
@@ -51,6 +86,7 @@ export function adimRakip(durum, bildirimler = []) {
   const oyuncuSira = CAG_SIRA[d.cag] ?? 0;
   const cagTavan = Math.max(0, Math.min(SON_SIRA, oyuncuSira + zorluk.cagFark));
   const mevsim = tur > 0 && tur % MEVSIM_TUR === 0;
+  const oyuncu = merkezNokta(d);
   let rng = d.rakipRng;
   const cek = () => { const r = rngSonraki(rng); rng = r.rng; return r.deger; };
 
@@ -75,8 +111,9 @@ export function adimRakip(durum, bildirimler = []) {
 
     if (!mevsim) return r;
 
-    // Toprak: mevsimde en çok +1, nüfusa bağlı hedef, tavan 12.
-    const hedef = Math.min(RAKIP_TOPRAK_TAVAN, 2 + Math.floor(r.nufus / RAKIP_TOPRAK_NUFUS));
+    // Toprak: mevsimde en çok +1, nüfusa bağlı hedef, tavan 12; oyuncu merkezine RAKIP_OYUNCU_PAYI karodan yakın büyümez.
+    const pay = Math.floor(Math.hypot(r.merkez.x + 0.5 - oyuncu.x, r.merkez.y + 0.5 - oyuncu.y) - RAKIP_OYUNCU_PAYI);
+    const hedef = Math.min(RAKIP_TOPRAK_TAVAN, 2 + Math.floor(r.nufus / RAKIP_TOPRAK_NUFUS), pay);
     if (r.toprak < hedef) r.toprak += 1;
 
     // İlişki kayması (kırpılır).

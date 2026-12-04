@@ -3,6 +3,7 @@
 import { BINALAR } from '../data/binalar.js';
 import { izgara, yerDenetle, kenarKomsulari, icinde } from './izgara.js';
 import { gorunurKaro } from './kesif.js';
+import { rakipKaroSahibi } from '../core/rakip.js';
 import { sinirIcinde, merkezNokta, sinirYaricapi } from './harita.js';
 
 const BINA = Object.fromEntries(BINALAR.map((b) => [b.id, b]));
@@ -18,9 +19,18 @@ export function yerBaglami(d, hucre = izgara(d)) {
   };
 }
 
-// Dönüş: Türkçe hata ya da null.
+// Dönüş: Türkçe hata ya da null. R08a: binanın kapladığı her karo rakip toprağı dışında olmalı.
 export function yerUygunMu(d, binaId, x, y, baglam = yerBaglami(d)) {
-  return yerDenetle(baglam, binaId, x, y);
+  const h = yerDenetle(baglam, binaId, x, y);
+  if (h || !BINA[binaId] || !d.rakipler?.length) return h;
+  const [g, yk] = BINA[binaId].boyut;
+  for (let j = 0; j < yk; j++) {
+    for (let i = 0; i < g; i++) {
+      const r = rakipKaroSahibi(d, x + i, y + j);
+      if (r) return `Burası ${r.ad} toprağı; buraya inşa edemezsiniz.`;
+    }
+  }
+  return null;
 }
 
 // Sınır içindeki tüm geçerli yerler [[x, y]], merkeze uzaklığa göre sıralı (arayüz ve bot için).
@@ -35,7 +45,7 @@ export function uygunYerler(d, binaId) {
   const yerler = [];
   for (let y = Math.max(0, Math.floor(m.y - r - 1)); y <= Math.min(n - h, Math.ceil(m.y + r)); y++) {
     for (let x = Math.max(0, Math.floor(m.x - r - 1)); x <= Math.min(n - g, Math.ceil(m.x + r)); x++) {
-      if (!yerDenetle(baglam, binaId, x, y)) yerler.push([x, y, Math.hypot(x + g / 2 - m.x, y + h / 2 - m.y)]);
+      if (!yerUygunMu(d, binaId, x, y, baglam)) yerler.push([x, y, Math.hypot(x + g / 2 - m.x, y + h / 2 - m.y)]);
     }
   }
   yerler.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
