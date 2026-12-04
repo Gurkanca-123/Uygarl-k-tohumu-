@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R08b rakip kasabası çizimi (Opus 5.5)
+- `render/rakip_plan.js` (saf deterministik plan: çağ merkezi + min(12,3+⌊nüfus/6⌋) konut + 2–3 savunma, su/dağ atlanır), `render/rakip.js` `RakipCizim` (binaModeli, renkli sancak, LineLoop toprak; yalnız anahtar değişince kurar), `sahne.js` ayrı `rakipGrup`. Test `tests/rakip-render.test.js`.
+
 ## 2026-12-04 — R08a rakip keşfi + toprak inşa yasağı (Opus 5.5)
 - `rakipKaroSahibi` (Öklid, eşitlikte yakın merkez→küçük id), `kesifUygula` yeni açılan karo rakip merkezi/toprağına değince `kesfedildi`+'rakip_kesif' bildirimi, `yerUygunMu`/`uygunYerler` rakip toprağını reddeder, toprak büyümesi oyuncu merkezine ≥8 karo pay bırakır; `tests/rakip-harita.test.js` (6 test).
 

@@ -17,3 +17,4 @@ Bilinen: GitHub Pages iş akışı push'ta başarısız (depo özel; gh belirtec
 Sıradaki: R07b (rakip YZ turu) → R08a (keşif + toprak engeli) → R08b (rakip köy çizimi) → R09 (diplomasi + panel) → R10 (rakip akınları) → R11 → R12. İstemler: ut-report/codex/R07_out.md, R08_out.md.
 | R07b rakip YZ turu | (bu) | 276+1 todo | 0,94 | niyet şeması nesneye Mühendis'çe çevrildi (v4 içinde; yayındaki v4 kayıtlarında niyet hep null) |
 | R08a keşif + rakip toprağına inşa yasağı | (bu) | 282+1 todo | 0,84 | |
+| R08b rakip kasabaları haritada | (bu) | 286+1 todo | 0,68 | + tests/e2e/rakipler.mjs; not: rakip konutları orman karolarında ağaçların altında kalıyor (cila) |

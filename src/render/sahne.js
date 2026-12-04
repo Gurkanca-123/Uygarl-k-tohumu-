@@ -10,6 +10,7 @@ import { HaritaCizim, MEVSIM_STIL } from './harita.js';
 import { binaModeli, modeliTemizle } from './binalar.js';
 import { mimariLod } from './mimari/index.js';
 import { KoyCizim } from './koy.js';
+import { RakipCizim } from './rakip.js';
 import { ORTAK } from './malzeme.js';
 import { stilKur } from './stil.js';
 import { baglantiMaskeleri } from '../world/cevre.js';
@@ -76,6 +77,10 @@ export class Sahne {
     this.koyGrup = new THREE.Group();
     this.sahne.add(this.koyGrup);
     this.koy = new KoyCizim(this.koyGrup);
+    // R08b: rakip kasabaları ayrı grup (seçim zemin düzlemiyle yapılır; bu grup ışına girmez)
+    this.rakipGrup = new THREE.Group();
+    this.sahne.add(this.rakipGrup);
+    this.rakip = new RakipCizim(this.rakipGrup, { lodAl: () => this.lod });
     this.binaModelleri = [];
 
     this.isaretleriKur();
@@ -278,6 +283,7 @@ export class Sahne {
       this.anahtarlar.koy = kAnahtar;
       this.koy.figurKur(d);
     }
+    this.rakip.guncelle(d); // yalnız rakip anahtarı değişince yeniden kurar
     const sAnahtar = `${d.cag}|${d.binalar.find((b) => BINA[b.id].tur === 'merkez')?.x}`;
     if (sAnahtar !== this.anahtarlar.sinir) {
       this.anahtarlar.sinir = sAnahtar;
@@ -348,7 +354,7 @@ export class Sahne {
     const lod = mimariLod(this.kamera.zoom, this.lod);
     if (lod !== this.lod) {
       this.lod = lod;
-      if (this.durum) { this.anahtarlar.bina = null; this.guncelle(this.durum); }
+      if (this.durum) { this.anahtarlar.bina = null; this.rakip.gecersizKil(); this.guncelle(this.durum); }
     }
   }
 
