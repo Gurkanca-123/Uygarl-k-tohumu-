@@ -92,3 +92,6 @@ değişen arazi öbeği (2/16) yeniden boyanır ≈ 30–50 ms (tam kurulum ≈ 
 
 ## Ana stil referansı (Gurkan, 2026-12-04)
 `docs/referans/cag-yapi-seti.png`: 5 çağ x 6 yapı, stilize low-poly/hand-painted, sıcak ışık, çim kaideli diorama. Blender modelleri bu tarzı izler; görselde olmayan yapılar da aynı stil ve paletle yapılır. Ayrı referans üretmeye gerek yok.
+
+## Genişletilmiş yapı kataloğu (Gurkan, 2026-12-04)
+`docs/referans/cag-yapi-seti-genis.png`: 5 çağ x 11 yapı + ek yapı kategorileri (enerji, su, gıda, üretim, ekonomi, savunma, bilgi, sağlık, toplumsal). Bina listesi ve model sırası için birincil katalog bu.
