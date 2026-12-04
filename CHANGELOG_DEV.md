@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R01 kayıt güvenliği + boşta kare tasarrufu (Opus 5.5)
+- `kayit.js`: `oku` bozuk-yedek yazımı ve `turIlerletVeKaydet` yazımı fırlatmaz (`kayitHatasi: true`). `oyun.js`: `kayitSonucu` ile 'hata' yalnız false→true geçişinde; `mevsimSonu` artık YENİ durumu kaydediyor (hata düzeltmesi). `sahne.js`: `document.hidden` iken çizim yok; performans kalitesinde ortam ~15 fps. Test: `tests/oyun_kayit.test.js`.
+
 ## 2026-10-30 — Çocuklar çalışmaz + halk defteri (kullanıcı kararı) (Sonnet 5.5)
 - `denge.js`: `COCUK_SURE = 5` (1 mevsim), `YETISKIN_YAS`. `yardimci.js`: `halkEkle/halkCikar/cocukSayisi/calismaGucu`; `kisiEkle(d, n, cocuk)`; işçi hesapları (`yaraliSayisi`, `etkinAtama`, `issizSayisi`, `atamaDuzelt`) ve `isAta` çalışma gücüne bağlandı.
 - Doğum: çocuk doğar, atanmaz, işsiz sayılmaz, yiyecek tüketir. Kayıp: önce çocuklar. Göçmen/başlangıç: yetişkin. Şema: `halk[{id,dogum}]`, `halkSayac` (kayıt sürümü 3 AYNI; eski kayıt açılır, herkes yetişkin).

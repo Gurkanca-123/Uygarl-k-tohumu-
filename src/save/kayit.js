@@ -99,14 +99,17 @@ export function oku(depo, anahtar, yeniTohum) {
     return { durum: yukle(metin), hata: null };
   } catch (e) {
     if (!(e instanceof KayitHatasi)) throw e;
-    depo.setItem(anahtar + KAYIT_BOZUK_EKI, metin);
-    return { durum: yeniOyun(yeniTohum), hata: e.message };
+    let ek = '';
+    try { depo.setItem(anahtar + KAYIT_BOZUK_EKI, metin); } catch { ek = ' (bozuk kayıt yedeklenemedi)'; }
+    return { durum: yeniOyun(yeniTohum), hata: e.message + ek };
   }
 }
 
 // §1.2 p: otomatik kayıt çekirdeğin dışında, çağıran katmanda yapılır. Tur ilerler, hata yoksa otomatik yuvaya yazılır.
+// Yazma başarısızsa (ör. depo dolu) fırlatmaz; ilerlemiş durum `kayitHatasi: true` ile döner.
 export function turIlerletVeKaydet(depo, durum) {
   const sonuc = turIlerlet(durum);
-  if (!sonuc.hata) kaydet(depo, ANAHTARLAR.otomatik, sonuc.durum);
+  if (sonuc.hata) return sonuc;
+  try { kaydet(depo, ANAHTARLAR.otomatik, sonuc.durum); } catch { return { ...sonuc, kayitHatasi: true }; }
   return sonuc;
 }

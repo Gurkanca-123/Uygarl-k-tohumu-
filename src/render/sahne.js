@@ -424,15 +424,18 @@ export class Sahne {
     c.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  // Döngü: etkileşimde hemen çizer; ortam animasyonu (duman, ateş, işçi, rüzgâr, su) ~30 fps ile sınırlı.
+  // Döngü: etkileşimde hemen çizer; ortam animasyonu (duman, ateş, işçi, rüzgâr, su) ~30 fps (performans: ~15) ile sınırlı;
+  // sekme gizliyken çizilmez (kirli bayrağı korunur, görünür olunca çizilir).
   baslat() {
     this.saat = new THREE.Clock();
     this.son = 0;
     this.kareSureleri = [];
     const dongu = () => {
       requestAnimationFrame(dongu);
+      if (typeof document !== 'undefined' && document.hidden) return;
       const t = this.saat.getElapsedTime();
-      if (!this.kirli && t - this.son < 1 / 31) return;
+      const sinir = this.kalite === 'performans' ? 1 / 15 : 1 / 31;
+      if (!this.kirli && t - this.son < sinir) return;
       const dt = Math.min(0.1, t - this.son);
       this.son = t;
       if (this.kirli) this.renderer.shadowMap.needsUpdate = true;

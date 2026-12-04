@@ -30,6 +30,7 @@ export class Oyun {
     this.degisim = {};      // son turda kaynak başına ortalama değişim
     this.sonBildirimler = [];
     this.dinleyiciler = [];
+    this.kayitHatasi = false; // son otomatik kayıt yazılamadıysa true; 'hata' yalnız false→true geçişinde yayılır
   }
 
   dinle(fn) { this.dinleyiciler.push(fn); }
@@ -69,8 +70,17 @@ export class Oyun {
     this.yay('durum', null);
   }
 
+  // Dönüş: yazma başarılıysa true.
   kaydetSessiz() {
-    try { kaydet(this.depo, ANAHTARLAR.otomatik, this.durum); } catch (e) { this.yay('hata', 'Kayıt yazılamadı.'); }
+    let ok = true;
+    try { kaydet(this.depo, ANAHTARLAR.otomatik, this.durum); } catch { ok = false; }
+    return this.kayitSonucu(ok);
+  }
+
+  kayitSonucu(ok) {
+    if (!ok && !this.kayitHatasi) this.yay('hata', 'Kayıt yazılamadı.');
+    this.kayitHatasi = !ok;
+    return ok;
   }
 
   bildirimEkle(liste, gun) {
@@ -108,6 +118,7 @@ export class Oyun {
     const onceki = this.durum;
     const r = turIlerletVeKaydet(this.depo, this.durum);
     if (r.hata) { this.yay('hata', r.hata); return r; }
+    this.kayitSonucu(!r.kayitHatasi);
     this.turSonrasi(onceki, r, 1);
     return r;
   }
@@ -116,9 +127,9 @@ export class Oyun {
     const onceki = this.durum;
     const r = mevsimSonunaIlerlet(this.durum);
     if (r.hata) { this.yay('hata', r.hata); return r; }
-    this.kaydetSessiz();
     const bildirimler = [...r.bildirimler, { kod: 'ilerleme', seviye: 'bilgi', metin: `${r.turSayisi} gün ilerledi. ${NEDEN[r.neden] || ''}`.trim() }];
     this.turSonrasi(onceki, { durum: r.durum, bildirimler, neden: r.neden }, r.turSayisi);
+    this.kaydetSessiz(); // turSonrasi this.durum'u günceller; YENİ durum kaydedilir
     return r;
   }
 }
