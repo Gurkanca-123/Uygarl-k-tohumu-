@@ -4,6 +4,7 @@
 **Değişen karar:** Onaylı karar 8 ("savaştan önce başarımlar") GEÇERSİZ: rakipler/çatışma artık erken. Yalnız temel kayıt güvenliği (R01) önce gelir. Eski P02–P16 aşağıdaki R tablosuna katlandı; yapılmış: P01 (`1566ae5`).
 **Ek (Mühendis):** Yeni mimari motor bugün yalnız `?mimari=yeni` ile açık; R05 sonunda Gurkan görsel onayıyla varsayılan yapılır (eski motor `?mimari=eski` ile kalır, silinmez).
 
+**Gurkan kararı (2026-12-04 13:37, t78u):** YENİLGİ VAR — şehir düşüşü/yenilgi Normal ve üstü zorluklarda; Kolay'da yenilgi yok. Barındırma: Netlify rozeti oynanışı engelliyor, Netlify'dan çıkılacak (Cloudflare Pages, Gurkan girişiyle, koordinatör ayrıca yürütecek; şimdilik taşıma yok, rozet için arayüz kaydırılmayacak). Görsel yaklaşım (ışık/gölge + CC0 low-poly paketler: Kenney/Quaternius) Gurkan onayı BEKLİYOR — başlanmaz.
 **Mühendis kararı (2026-12-04 13:30):** Antik ve Orta Çağ binaları yeni motorda zaten güçlü (ekran görüntüleriyle doğrulandı); token tasarrufu için R04b (Antik) ve R05 (Orta Çağ) tam yeniden yazımı ERTELENDİ, yerine yeni motor varsayılan yapıldı (`80b3bb1`) ve rakip medeniyetlere (R07+) geçildi. Antik/Orta Çağ cilası R06 ile birlikte küçük bir koşuda yapılabilir.
 
 ## Bulgular (Codex)
