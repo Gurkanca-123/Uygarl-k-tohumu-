@@ -106,3 +106,10 @@ Keep each Claude run narrow. Every phase should be a reviewable change, typicall
 ## Tahmin
 
 Estimated Claude implementation runs: **16 total** — S: 2, M: 11, L: 3. P01–P16 each fit one narrow run if kept to their listed scope; P06 and P15 may need a second run if profiling or design review rejects the first approach. Overall token-cost class: **Medium-high**, concentrated in renderer profiling/refactoring and content design; the context file and Codex-prepared traces should reduce exploration.
+
+# GÖRSEL PROGRAM V2 (Gurkan onayı 2026-12-04 t79u–t81u; rakip/yenilgi kilometre taşından SONRA)
+Onaylanan 6 fikir: 1) gerçek ışık, yumuşak gölge, zemine oturma (AO/temas gölgesi) · 2) daha iyi modeller · 3) doku/malzeme · 4) yaşam/animasyon (yürüyen halk, duman, ağaç, su, atölye hareketi) · 5) çağ geçişi sinematiği · 6) zengin arazi.
+Model yolu (ANA YOL): kendi modellerimiz — kutuda başsız Blender; Claude her bina için Blender Python betiği yazar → glTF/GLB (sıkıştırılmış), çağ başına tembel yükleme. İnsan/hayvan gibi zor şeyler için CC0 paketler (Kenney/Quaternius) tamamlayıcı; `docs/LISANSLAR.md` tutulur.
+Referans: her bina için çağa özgü referans görsel ChatGPT/Codex görüntü üretimiyle (kutuda varsa) `ut-report/refs/<çağ>/<bina>.png`; Claude Blender modelini bu referanslardan kurar.
+Pilot (ilk adım): 2–3 Göçebe binası (ör. çadır/yurt, kamp ateşi, totem) Blender'da → GLB → oyunda yükleme + önce/sonra ekran görüntüleri; Gurkan onayından sonra ölçeklenir.
+Fazlar (taslak): V1 Blender kurulum + betik iskeleti + GLB yükleyici (render/glb.js, tembel, önbellek) · V2 Göçebe pilotu · V3 ışık/gölge/zemin · V4 çağ başına model setleri (çağ başına 1–2 koşu) · V5 yaşam/animasyon · V6 arazi · V7 çağ geçişi sinematiği.
