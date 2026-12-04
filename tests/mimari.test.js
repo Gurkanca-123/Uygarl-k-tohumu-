@@ -61,14 +61,14 @@ test('mimari: eski model yolu değişmedi', () => {
   assert.notEqual(eski, modelVerisi('yari_ahsap_ev', 1, '', 0, true));
 });
 
-test('mimari: altı çağ stil paketi tanımlı, oyun çağları eşleşir', () => {
-  assert.deepEqual(MIMARI_CAGLAR, ['ilkel', 'antik', 'ortacag', 'ronesans', 'sanayi', 'modern']);
+test('mimari: yedi çağ stil paketi tanımlı, oyun çağları eşleşir', () => {
+  assert.deepEqual(MIMARI_CAGLAR, ['ilkel', 'bronz', 'antik', 'ortacag', 'ronesans', 'sanayi', 'modern']);
   for (const c of MIMARI_CAGLAR) {
     const s = CAG_STILLERI[c];
     assert.ok(s && s.siva.length && s.kiremit.length && s.panjur.length && s.catiDoku, c);
   }
   assert.equal(CAG_STILLERI.ortacag.hazir, true);
-  assert.deepEqual(['gocebe', 'tasdevri', 'bronz', 'antik', 'ortacag'].map(mimariCag), ['ilkel', 'ilkel', 'antik', 'antik', 'ortacag']);
+  assert.deepEqual(['gocebe', 'tasdevri', 'bronz', 'antik', 'ortacag'].map(mimariCag), ['ilkel', 'ilkel', 'bronz', 'antik', 'ortacag']);
 });
 
 test('mimari: oyun verisine dokunulmadı (beş çağ)', () => {
@@ -241,4 +241,39 @@ test('mimari R03a: merkezler en yüksek; Ocak Meydanı Kamp Ateşi\'nden yüksek
   const kamp = tepeler('kamp_atesi'), ocak = tepeler('ocak_meydani');
   assert.ok(Math.min(...kamp) > diger, `kamp ateşi ${Math.min(...kamp).toFixed(2)} ≤ diğer ${diger.toFixed(2)}`);
   assert.ok(Math.min(...ocak) > Math.max(...kamp), `ocak meydanı ${Math.min(...ocak).toFixed(2)} ≤ kamp ${Math.max(...kamp).toFixed(2)}`);
+});
+
+// ---------- R04a: Bronz Çağı kerpiç kenti (12 bina, `bronz` stil paketi) ----------
+const R04A = {
+  koy_meydani: 3600, mabet: 3600, kerpic_ev: 2400, kil_ocagi: 2400, maden_ocagi: 2400, eritme_firini: 2400,
+  demirci: 2400, sulanan_tarla: 2400, ambar: 2400, pazar_yeri: 2400, kuyu: 2400, muhafiz_kulesi: 2400,
+};
+
+test('mimari R04a: bronz 12 bina kayıtlı, geçerli, üçgen tavanı içinde; varyantlar belirleyici ve farklı', () => {
+  for (const [id, tavan] of Object.entries(R04A)) {
+    assert.ok(mimariKayitli(id), `${id} kayıtlı değil`);
+    assert.equal(mimariVaryantAdet(id), 3, id);
+    const imza = new Set(), diziler = [];
+    for (let vr = 0; vr < 3; vr++) {
+      const v = modelVerisi(id, 1, '', vr, true, 0), n = ucgen(v.ana);
+      assert.ok(n > 300 && gecerli(v.ana) && (!v.isil || gecerli(v.isil)), `${id} v${vr} geçersiz/boş (${n})`);
+      assert.ok(n <= tavan, `${id} v${vr} üçgen ${n} > tavan ${tavan}`);
+      const yeniden = modelVerisi(id, 1, '#0', vr, true, 0);
+      assert.notEqual(yeniden, v);
+      assert.deepEqual(yeniden.ana.getAttribute('position').array, v.ana.getAttribute('position').array, `${id} v${vr} belirleyici değil`);
+      imza.add(`${n}|${tepeY(v.ana).toFixed(3)}`);
+      diziler.push(v.ana.getAttribute('position').array);
+    }
+    assert.equal(imza.size, 3, `${id}: varyant imzaları özdeş`);
+    for (let a = 0; a < 3; a++) for (let b = a + 1; b < 3; b++) assert.notDeepEqual(diziler[a], diziler[b], `${id}: v${a}=v${b}`);
+  }
+});
+
+test('mimari R04a: Köy Meydanı çağın en yüksek yapısı, Mabet ikinci', () => {
+  const tepeler = (id) => [0, 1, 2].map((vr) => tepeY(modelVerisi(id, 1, '', vr, true, 0).ana));
+  const digerleri = Object.keys(R04A).filter((id) => id !== 'koy_meydani' && id !== 'mabet').map((id) => [id, Math.max(...tepeler(id))]);
+  const [enId, diger] = digerleri.reduce((a, b) => (b[1] > a[1] ? b : a));
+  const mabet = tepeler('mabet'), koy = tepeler('koy_meydani');
+  assert.ok(Math.min(...mabet) > diger, `mabet ${mabet.map((y) => y.toFixed(2))} ≤ ${enId} ${diger.toFixed(2)}; köy ${koy.map((y) => y.toFixed(2))}`);
+  assert.ok(Math.min(...koy) > Math.max(...mabet), `köy meydanı ${Math.min(...koy).toFixed(2)} ≤ mabet ${Math.max(...mabet).toFixed(2)}`);
 });

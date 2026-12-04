@@ -14,6 +14,7 @@ import { tabelaDirek } from '../parcalar_han.js';
 import { saatKulesi, flama, kademeliAlin, kemerSirasi } from '../parcalar_lonca.js';
 import { portal } from '../parcalar_anit.js';
 import { pencere } from '../parcalar.js';
+import { kerpicKutle, kapiK, mazgalK, hasirTente, hurmaK, merdivenK, payandalar, BRZ, ciniRenk, carp } from './bronz.js';
 
 export const VARYANT_ADET = 3;
 const PI = Math.PI;
@@ -154,23 +155,48 @@ export function ocakMeydani(k, c, vr = 0) {
 
 // ===================== KÖY MEYDANI =====================
 export function koyMeydani(k, c, vr = 0) {
-  const { Y } = ctx(k), Z = k.kaide(2, 'tas'), s = c.s, S = c.stil;
-  const siva = S.siva[vr % S.siva.length];
-  const salon = (x, z, w, d, h, ry = 0) => { const A = Y.alt(x, z, ry); A.kutu(w, h, d, 0, Z, 0, 'kerpic', siva); A.kutu(w + 0.04, 0.035, d + 0.04, 0, Z + h, 0, 'kerpic', 0xb0906a); for (let i = 0; i < Math.round(w / 0.12); i++) A.silindir(0.016, 0.016, 0.08, 6, -w / 2 + 0.06 + i * 0.12, Z + h - 0.06, d / 2, 'kutuk', S.kirisAcik, { rx: PI / 2 }); A.prizma(kemerProfil(0.16, 0.24, 5), 0, 0.02, 'z', 0, Z, d / 2, 'tahta', 0x4a2e1c); A.kutu(0.22, 0.03, 0.05, 0, Z + 0.26, d / 2, 'kutuk', S.kiris); };
+  // R04a: SURLU KERPİÇ MEYDAN — çağın en yüksek yapısı. Mazgallı sur, çinili kapı kulesi + sancak, saray salonu, sunak, hurma.
+  const { Y } = ctx(k), Z = k.kaide(2, 'tas'), s = c.s, S = c.stil, L = k.lod;
+  const siva = S.siva[vr % S.siva.length], cn = ciniRenk(S);
+  const sur = (x, z, w, d, h = 0.2 * s) => {
+    Y.kutu(w, h, d, x, Z, z, 'kerpic', siva);
+    const uz = Math.max(w, d), n = Math.max(2, Math.round(uz / 0.12));
+    for (let i = 0; i <= n; i++) { const f = -uz / 2 + (i * uz) / n; Y.kutu(0.05, 0.05, 0.05, x + (w > d ? f : 0), Z + h, z + (w > d ? 0 : f), 'kerpic', carp(siva, 1.06)); }
+  };
+  const kule = (x, z, w, h, sancakli, renk2) => {
+    const yt = kerpicKutle(Y, S, { x, z, y: Z, w, d: w, h, renk: carp(siva, 1.03), par: 0, kiris: 1 });
+    mazgalK(Y, S, { x, z, y: yt, w: w - 0.02, d: w - 0.02, renk: siva, ara: 0.07 });
+    if (!L) for (let i = 0; i < 3; i++) Y.kure(0.022, x, Z + h * (0.35 + i * 0.2), z + w / 2 + 0.008, 'duz', BRZ.altin);
+    Y.kutu(w * 0.7, h * 0.85, 0.01, x, Z + 0.06, z + w / 2 + 0.002, 'duz', cn, { arka: true });
+    if (sancakli) sancak(Y, x, z, yt + 0.05, 0.5, BRZ.kirmizi, renk2);
+    return yt;
+  };
+  const kapiKemeri = (x, z, w, h) => { Y.kutu(w, 0.12, 0.2, x, Z + h, z, 'kerpic', siva); Y.prizma(kemerProfil(w * 0.8, h, 5), 0, 0.02, 'z', x, Z, z + 0.1, 'duz', BRZ.koyu); Y.kutu(w + 0.02, 0.025, 0.21, x, Z + h + 0.12, z, 'duz', cn); };
+  const sunak = (x, z) => { Y.kutu(0.3, 0.08, 0.3, x, Z, z, 'tasBlok', S.tasAcik); Y.kutu(0.2, 0.06, 0.2, x, Z + 0.08, z, 'kerpic', BRZ.terra); alev(Y, x, Z + 0.14, z, 0.8, !L); };
   if (vr === 0) {
-    salon(-0.1, -0.55, 1.2, 0.5, 0.3 * s); kuyu(Y, S, 0.3, 0.3, Z); for (let i = 0; i < (k.lod ? 2 : 4); i++) kup(Y, S, -0.6 + i * 0.09, 0.45, Z, 0.9);
-    Y.kutu(0.3, 0.1, 0.3, -0.35, Z, 0.2, 'tasBlok', S.tasAcik); Y.kutu(0.22, 0.04, 0.22, -0.35, Z + 0.1, 0.2, 'tasBlok', S.tas); Y.silindir(0.045, 0.05, 0.05, 8, -0.35, Z + 0.14, 0.2, 'duz', 0x3a3632); Y.koni(0.035, 0.05, 6, -0.35, Z + 0.19, 0.2, 'duz', 0xff5a1a, { isil: true }); atesNokta(Y, -0.35, Z + 0.21, 0.2, 0.9);
-    cuvalYigini(Y, S, 0.7, -0.3, Z, 0.3); agac(Y, 0.75, 0.6, Z, 'zeytin', 1.0);
+    sur(0, -0.86, 1.76, 0.08); for (const sx of [-1, 1]) sur(sx * 0.86, 0, 0.08, 1.64); for (const sx of [-1, 1]) sur(sx * 0.58, 0.86, 0.56, 0.08);
+    for (const sx of [-1, 1]) kule(sx * 0.2, 0.86, 0.22, 0.66 * s, sx < 0, cn); kapiKemeri(0, 0.86, 0.2, 0.3 * s);
+    const yt = kerpicKutle(Y, S, { z: -0.52, y: Z, w: 1.0, d: 0.42, h: 0.34 * s }); kapiK(Y, S, 0, -0.31, Z + 0.03, 0.16, 0.24, 0, true);
+    payandalar(Y, S, 0, -0.31, Z + 0.03, 1.0, 0.31 * s, 6); hasirTente(Y, S, { x: 0.25, z: -0.55, y: yt, w: 0.36, d: 0.26, h: 0.12 });
+    sunak(0, 0.1); hurmaK(Y, -0.55, 0.45, Z, 1.0); hurmaK(Y, 0.6, 0.35, Z, 0.9, 1); kuyu(Y, S, 0.4, 0.55, Z);
+    for (let i = 0; i < (L ? 2 : 4); i++) kup(Y, S, -0.65 + i * 0.08, -0.15, Z, 1.0, [BRZ.terra, cn, BRZ.okr, BRZ.terra][i]);
   } else if (vr === 1) {
-    salon(-0.05, -0.6, 0.9, 0.46, 0.28 * s); salon(0.7, -0.15, 0.55, 0.4, 0.24 * s, -PI / 2);
-    for (const [x, z, ry] of [[-0.5, 0.35, 0.2], [0.0, 0.55, -0.1], [0.5, 0.45, 0.3]]) { const A = Y.alt(x, z, ry); for (const sx of [-1, 1]) A.kutu(0.02, 0.2, 0.02, sx * 0.12, Z, 0, 'kutuk', S.kiris); if (!k.lod) A.kutu(0.26, 0.07, 0.07, 0, Z, 0.06, 'tahta', 0x8a6a44); A.prizma([[0, 0.22], [0.2, 0.0], [0.2, -0.04], [0, 0.18]], -0.14, 0.14, 'x', 0.0, Z, 0.0, 'kumas', [0xb03a2e, 0x2f5f8a, 0xe0b04a][Math.round(x * 5 + 3) % 3]); }
-    kuyu(Y, S, -0.1, 0.1, Z); kup(Y, S, -0.7, 0.2, Z); kup(Y, S, -0.8, 0.28, Z, 0.8);
+    sur(0, -0.86, 1.76, 0.08); sur(0.86, 0, 0.08, 1.64); sur(-0.86, -0.3, 0.08, 1.04); sur(0.25, 0.86, 1.2, 0.08);
+    kule(-0.62, 0.62, 0.36, 0.82 * s, true, BRZ.altin); kapiKemeri(-0.62, 0.86, 0.22, 0.28 * s);
+    const yt = kerpicKutle(Y, S, { x: 0.45, z: -0.35, y: Z, w: 0.6, d: 0.8, h: 0.32 * s }); kapiK(Y, S, 0.45, 0.05, Z + 0.03, 0.15, 0.22, 0, true);
+    merdivenK(Y, 0.1, -0.5, Z, yt - Z + 0.04, -PI / 2); hasirTente(Y, S, { x: 0.45, z: -0.55, y: yt, w: 0.3, d: 0.3, h: 0.12 });
+    for (const [x, z, ry] of [[-0.45, -0.3, 0.2], [-0.05, -0.55, -0.1]]) { const A = Y.alt(x, z, ry); for (const sx of [-1, 1]) A.kutu(0.02, 0.2, 0.02, sx * 0.12, Z, 0, 'kutuk', S.kiris); if (!L) A.kutu(0.26, 0.07, 0.07, 0, Z, 0.06, 'kerpic', S.siva[1 % S.siva.length]); A.kutu(0.3, 0.014, 0.2, 0, Z + 0.2, 0.05, 'saman', BRZ.hasir, { rx: 0.2 }); }
+    sunak(-0.1, 0.25); kuyu(Y, S, 0.3, 0.5, Z); hurmaK(Y, -0.6, -0.6, Z, 0.95); cuvalYigini(Y, S, 0.6, 0.55, Z, 0.3);
   } else {
-    // MEYDAN: ortada sunak platformu (mabet işareti) + çevrede kerpiç ev sırası + sütunlu direk
-    for (let i = 0; i < 3; i++) Y.kutu(0.7 - i * 0.14, 0.05, 0.7 - i * 0.14, 0.0, Z + i * 0.05, 0.0, 'tasBlok', i % 2 ? S.tas : S.tasAcik);
-    Y.silindir(0.05, 0.06, 0.32 * s, 7, 0.0, Z + 0.15, 0.0, 'tasBlok', S.tasAcik); Y.kure(0.04, 0.0, Z + 0.15 + 0.32 * s + 0.03, 0.0, 'duz', S.altin);
-    for (const [x, z, ry] of [[-0.75, -0.6, 0.0], [0.7, -0.65, 0.1], [-0.75, 0.65, 0.1]]) { const A = Y.alt(x, z, ry); A.kutu(0.4, 0.22 * s, 0.34, 0, Z, 0, 'kerpic', siva); A.kutu(0.44, 0.03, 0.38, 0, Z + 0.22 * s, 0, 'kerpic', 0xb0906a); A.prizma(kemerProfil(0.1, 0.15, 4), 0, 0.02, 'z', 0, Z, 0.17, 'tahta', 0x4a2e1c); }
-    kuyu(Y, S, 0.6, 0.65, Z); cuvalYigini(Y, S, -0.3, 0.8, Z, 0.4); kup(Y, S, 0.2, 0.85, Z);
+    // KALE HÖYÜĞÜ: arkada yükseltilmiş teras üstünde kuleli saray; önde kapı kuleleri
+    const t = kerpicKutle(Y, S, { z: -0.45, y: Z, w: 1.5, d: 0.8, h: 0.14 * s, renk: carp(siva, 0.97), par: 0.04, kiris: 0 });
+    const yt = kerpicKutle(Y, S, { x: -0.15, z: -0.5, y: t, w: 0.9, d: 0.5, h: 0.3 * s, kaide: false, par: 0.04 });
+    const yk = kerpicKutle(Y, S, { x: 0.45, z: -0.5, y: t, w: 0.3, d: 0.3, h: 0.6 * s, kaide: false, par: 0, kiris: 1, renk: carp(siva, 1.04) });
+    mazgalK(Y, S, { x: 0.45, z: -0.5, y: yk, w: 0.28, d: 0.28, renk: siva }); sancak(Y, 0.45, -0.5, yk + 0.05, 0.45, BRZ.kirmizi, cn);
+    kapiK(Y, S, -0.15, -0.25, t, 0.15, 0.22, 0, true); Y.kiris([-0.15, Z, 0.2], [-0.15, t, -0.05], 0.22, 0.03, 'kerpic', siva);
+    for (const sx of [-1, 1]) { sur(sx * 0.86, 0.3, 0.08, 1.1); sur(sx * 0.58, 0.86, 0.5, 0.08); kule(sx * 0.2, 0.86, 0.2, 0.5 * s, false); }
+    kapiKemeri(0, 0.86, 0.2, 0.26 * s); hasirTente(Y, S, { x: -0.35, z: -0.5, y: yt, w: 0.3, d: 0.26, h: 0.12 });
+    sunak(0.35, 0.3); hurmaK(Y, -0.55, 0.45, Z, 0.95); kup(Y, S, 0.6, 0.6, Z, 1.0, BRZ.terra); kup(Y, S, 0.68, 0.55, Z, 0.9, cn);
   }
 }
 

@@ -10,3 +10,4 @@ Claude komutu: `/workspace/projects/ut-report/run-claude.sh <ID> code` (istemler
 | R03a Göçebe/Taş 12 bina | cd61ce4 | 259+1 todo | 5,30 | taş tonları Mühendis'çe açıldı |
 Bilinen: GitHub Pages iş akışı push'ta başarısız (depo özel; gh belirtecinde `workflow` izni yok) — Gurkan izni olmadan dokunulmuyor.
 | R03b 8 bina (tarım/savunma/alet) | (bu) | 259+1 todo | 3,11 | Göçebe güneşi yükseltildi |
+| R04a Bronz 12 bina + bronz stili | (bu) | 261+1 todo | 4,06 | Mezopotamya/Hitit kerpiç kenti |

@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R04a Bronz Çağı kerpiç kenti, 12 bina (Opus 5.5)
+- Yeni `bronz` stil paketi (`MIMARI_CAGLAR`'a eklendi, oyun çağı bronz→bronz); `bronz.js` 6 tarif + ortak kerpiç parçaları (kerpicKutle, kapiK, mazgalK, hasirTente, sadufK, hurmaK, kulce…), koyMeydani/demirci/eritmeFirini/ambar/sulananTarla/muhafizKulesi yeniden; test R04A (tavan 2400/3600, köy meydanı > mabet > diğerleri). Ekran görüntüsü incelemesi yapılmadı.
+
 ## 2026-12-04 — R03b ilkel dil 8 binaya (Opus 5.5)
 - `ciftlik.js` agil/tahilBahcesi/erzakCukuru/kurutmaRafi, `savunma.js` cit/nobetCiti/gozcuDiregi, `atolyeler.js` aletYapimcisi yeniden (3 varyant; açık kuru taş `tasSira`, kafatası/boynuz, keçe/kırmızı-mavi aksan, merdiven, tuğ); test R03B listesi (tavan 2400, cit/nobet_citi 1200; merkez testine girmez). Ekran görüntüsü incelemesi yapılmadı.
 

@@ -10,6 +10,7 @@ import { arabaKasa, cuvalYigini, suKanali, havuz } from '../parcalar_su.js';
 import { yalak } from '../parcalar_han.js';
 import { sepet, kutukTomruk, boynuz, dikiliTas, desenHalka, flama, alev, ILK_RENK } from '../parcalar_ilkel.js';
 import { deriBarinak, cakmakTasi, ogutmeTasi, atesNokta, dumanNokta } from '../parcalar_atolye.js';
+import { kerpicKutle, kapiK, pencK, hasirTente, merdivenK, sadufK, hurmaK, payandalar, BRZ, ciniRenk, carp as bCarp } from './bronz.js';
 
 export const VARYANT_ADET = 3;
 const PI = Math.PI;
@@ -62,25 +63,36 @@ export function ciftlik(k, c, vr = 0) {
 
 // ===================== AMBAR (bronz 2×2) =====================
 export function ambar(k, c, vr = 0) {
-  const S = c.stil, Z = k.kaide(2, 'tas'), Y = new Yerel(k, 0, 0, 0, 0), s = c.s;
+  // R04a: bronz tahıl ambarı — kubbeli kerpiç siloları, payandalı depo, gömülü küpler (pithos)
+  const S = c.stil, Z = k.kaide(2, 'tas'), Y = new Yerel(k, 0, 0, 0, 0), s = c.s, L = k.lod, cn = ciniRenk(S);
+  const kubbe = (x, z, r, h, renk = S.siva[0]) => {
+    Y.silindir(r, r * 1.06, h, 10, x, Z, z, 'kerpic', renk);
+    Y.ekle(new THREE.SphereGeometry(r, 10, 4, 0, PI * 2, 0, PI / 2), x, Z + h, z, 'kerpic', bCarp(renk, 1.06), { yumusak: true, sy: 1.15 });
+    Y.silindir(r * 0.25, r * 0.28, 0.04, 6, x, Z + h + r * 1.1, z, 'tahta', S.kirisAcik);
+    if (!L) Y.kutu(r * 0.5, r * 0.5, 0.012, x, Z + 0.04, z + r * 1.04, 'tahta', S.kapi, { arka: true });
+    return Z + h + r * 1.15 + 0.04;
+  };
+  const kupGomu = (x, z, b = 1) => { Y.silindir(0.07 * b, 0.05 * b, 0.12 * b, 8, x, Z, z, 'kerpic', BRZ.terra); Y.silindir(0.04 * b, 0.07 * b, 0.03 * b, 8, x, Z + 0.12 * b, z, 'kerpic', bCarp(BRZ.terra, 1.08)); };
   if (vr === 0) {
-    yuksekAmbar(Y, S, { x: -0.1, z: -0.2, y: Z, w: 0.86, d: 0.62, h: 0.3 * s, H: 0.22 * s });
-    yuksekAmbar(Y, S, { x: 0.6, z: 0.35, y: Z, w: 0.4, d: 0.34, h: 0.2, H: 0.16 });
-    for (let i = 0; i < 3; i++) kup(Y, S, -0.5 + i * 0.12, 0.5, Z, 1);
-    cuvalYigini(Y, S, 0.2, 0.55, Z, 0.3); arabaKasa(Y, S, -0.6, 0.15, Z, 0.5);
+    // KUBBE SIRASI: üç kubbeli silo, önde merdivenli kerpiç depo
+    for (let i = 0; i < 3; i++) { const yt = kubbe(-0.55 + i * 0.5, -0.45, 0.22, (0.3 + (i % 2) * 0.06) * s, S.siva[i % S.siva.length]); if (i === 1) merdivenK(Y, 0.09, -0.2, Z, yt - Z - 0.04, 0); }
+    const yt = kerpicKutle(Y, S, { x: -0.3, z: 0.35, y: Z, w: 0.6, d: 0.36, h: 0.24 * s }); kapiK(Y, S, -0.3, 0.53, Z + 0.03, 0.14, 0.18, 0, true);
+    hasirTente(Y, S, { x: -0.42, z: 0.35, y: yt, w: 0.26, d: 0.24, h: 0.1 });
+    cuvalYigini(Y, S, 0.3, 0.45, Z, 0.3); arabaKasa(Y, S, 0.62, 0.15, Z, 0.5); for (let i = 0; i < (L ? 2 : 4); i++) kupGomu(0.2 + i * 0.13, 0.8, 0.9);
   } else if (vr === 1) {
-    Y.kutu(0.92, 0.32 * s, 0.6, 0, Z, -0.18, 'kerpic', S.siva[0]);
-    catiBesik(Y, { x0: 0, z0: -0.18, w: 0.92, d: 0.6, y: Z + 0.32 * s, H: 0.13 * s, oh: 0.06, rake: 0.05, kal: 0.024, kivrim: 0, renk: S.kiremit, doku: S.catiDoku, kabukRenk: S.kiris, th: 0.01, alin: false });
-    Y.prizma(kemerProfil(0.18, 0.24, 6), 0, 0.03, 'z', -0.25, Z, 0.123, 'tahta', 0x4a2e1c);
-    for (const x of [0.05, 0.3, 0.5]) Y.kutu(0.05, 0.03, 0.02, x, Z + 0.22, 0.123, 'duz', 0x2a2018, { arka: true });
-    for (let i = 0; i < 5; i++) kup(Y, S, -0.6 + i * 0.28, 0.45 + (i % 2) * 0.1, Z, 1.15, [0xa86a44, 0x9a5c3a][i % 2]);
-    Y.kiris([0.4, Z, 0.5], [0.5, Z + 0.1, 0.12], 0.14, 0.02, 'tahta', 0x8a6238);
+    // BÜYÜK DEPO: payandalı uzun kerpiç blok, dama merdiven, damda hasır, önde küp sırası
+    const yt = kerpicKutle(Y, S, { z: -0.25, y: Z, w: 1.3, d: 0.62, h: 0.36 * s });
+    payandalar(Y, S, 0, 0.06, Z + 0.03, 1.3, 0.33 * s, 8); kapiK(Y, S, -0.3, 0.075, Z + 0.03, 0.16, 0.24, 0, true); pencK(Y, S, 0.25, Z + 0.22, 0.075);
+    merdivenK(Y, 0.5, 0.08, Z, yt - Z + 0.04, 0); hasirTente(Y, S, { x: -0.3, z: -0.3, y: yt, w: 0.5, d: 0.36, h: 0.12 });
+    for (let i = 0; i < (L ? 3 : 6); i++) kupGomu(-0.6 + i * 0.16, 0.45 + (i % 2) * 0.12, 1.1);
+    cuvalYigini(Y, S, 0.55, 0.6, Z, 0.4); kup(Y, S, 0.7, 0.4, Z, 1.0, cn);
   } else {
-    silo(Y, S, { x: -0.38, z: -0.1, y: Z, r: 0.3, h: 0.6 * s, doku: 'kerpic', renk: S.siva[0], kulah: 'kiremit' });
-    silo(Y, S, { x: 0.4, z: -0.2, y: Z, r: 0.26, h: 0.52 * s, doku: 'kerpic', renk: S.siva[1], kulah: 'saman' });
-    Y.silindir(0.17, 0.2, 0.025, 10, 0.1, Z, 0.5, 'toprak', 0x6a5a40);
-    Y.silindir(0.14, 0.14, 0.02, 10, 0.1, Z + 0.025, 0.5, 'tahta', 0x7a5a38);
-    cuvalYigini(Y, S, -0.5, 0.55, Z, 0.5); kup(Y, S, 0.5, 0.45, Z); kup(Y, S, 0.62, 0.52, Z, 0.9);
+    // AVLULU AMBAR: alçak kerpiç avlu duvarı, iki yüksek kubbe, kâtip odası
+    for (const sz of [-1, 1]) Y.kutu(1.6, 0.12, 0.06, 0, Z, sz * 0.8, 'kerpic', S.siva[0]); Y.kutu(0.06, 0.12, 1.6, -0.8, Z, 0, 'kerpic', S.siva[0]);
+    for (const sz of [-1, 1]) Y.kutu(0.06, 0.12, 0.55, 0.8, Z, sz * 0.52, 'kerpic', S.siva[0]);
+    kubbe(-0.4, -0.35, 0.26, 0.42 * s, S.siva[1 % S.siva.length]); kubbe(0.2, -0.4, 0.22, 0.34 * s, S.siva[2 % S.siva.length]);
+    kerpicKutle(Y, S, { x: -0.35, z: 0.4, y: Z, w: 0.4, d: 0.3, h: 0.22 * s, kiris: 1 }); kapiK(Y, S, -0.35, 0.55, Z + 0.03, 0.11, 0.16);
+    cuvalYigini(Y, S, 0.3, 0.35, Z, 0.5); cuvalYigini(Y, S, 0.5, 0.15, Z, 1.2); for (let i = 0; i < (L ? 1 : 3); i++) kupGomu(0.2 + i * 0.14, 0.62);
   }
 }
 
@@ -228,25 +240,30 @@ export function erzakCukuru(k, c, vr = 0) {
 
 // ===================== SULANAN TARLA (bronz 2×2) =====================
 export function sulananTarla(k, c, vr = 0) {
-  const S = c.stil, Z = k.kaide(2, 'tas'), Y = new Yerel(k, 0, 0, 0, 0), s = c.s;
-  const kulube = (x, z, w = 0.34) => { Y.kutu(w, 0.2, 0.28, x, Z, z, 'kerpic', S.siva[0]); catiBesik(Y, { x0: x, z0: z, w, d: 0.28, y: Z + 0.2, H: 0.1, oh: 0.04, rake: 0.03, kal: 0.02, kivrim: 0, renk: S.kiremit, doku: S.catiDoku, kabukRenk: S.kiris, alin: false, sutun: 4 }); Y.prizma(kemerProfil(0.08, 0.13, 4), 0, 0.02, 'z', x, Z, z + 0.14, 'tahta', 0x4a2e1c); };
+  // R04a: Mezopotamya sulaması — kerpiç setli kanal, şaduflar, hurmalık, düz damlı bekçi kulübesi
+  const S = c.stil, Z = k.kaide(2, 'tas'), Y = new Yerel(k, 0, 0, 0, 0), s = c.s, L = k.lod;
+  const kulube = (x, z, w = 0.32) => { kerpicKutle(Y, S, { x, z, y: Z, w, d: 0.26, h: 0.2 * s, kiris: 1 }); kapiK(Y, S, x, z + 0.13, Z + 0.03, 0.09, 0.14); };
   if (vr === 0) {
     suKanali(Y, S, { x: -0.1, z: 0.0, y: Z, w: 0.14, uzun: 1.85, ry: 0, kenarH: 0.05 });
-    for (const sx of [-1, 1]) for (let j = 0; j < 2; j++) tarla(Y, S, { x: -0.1 + sx * 0.52, z: -0.55 + j * 1.0, y: Z, w: 0.62, d: 0.8, tur: j ? 'sebze' : 'bugday', sira: 5, ry: 0 });
-    sadaf(Y, S, 0.18, 0.0, Z, PI / 2); kulube(-0.75, 0.75);
+    for (const sx of [-1, 1]) for (let j = 0; j < 2; j++) tarla(Y, S, { x: -0.1 + sx * 0.5, z: -0.5 + j * 0.9, y: Z, w: 0.6, d: 0.72, tur: j ? 'sebze' : 'bugday', sira: 5, ry: 0 });
+    sadufK(Y, S, 0.06, -0.3, Z, PI, 1.0); sadufK(Y, S, -0.26, 0.45, Z, 0, 0.9);
+    kulube(-0.68, 0.78); hurmaK(Y, 0.75, 0.78, Z, 1.0); hurmaK(Y, 0.55, 0.85, Z, 0.8, 1);
   } else if (vr === 1) {
+    // HAVUZ TARLALARI: kerpiç setli dört havuz, kesişen kanallar, ortada şaduf
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
       const x = -0.42 + i * 0.84, z = -0.4 + j * 0.8;
-      for (const sz of [-1, 1]) Y.kutu(0.76, 0.045, 0.05, x, Z, z + sz * 0.34, 'toprak', 0x6a5a40);
-      for (const sx of [-1, 1]) Y.kutu(0.05, 0.045, 0.72, x + sx * 0.36, Z, z, 'toprak', 0x6a5a40);
-      Y.kutu(0.68, 0.016, 0.62, x, Z, z, 'duz', 0x4a98bc);
-      if (!k.lod) for (let q = 0; q < 6; q++) Y.kutu(0.02, 0.07, 0.02, x - 0.25 + (q % 3) * 0.25, Z + 0.016, z - 0.15 + Math.floor(q / 3) * 0.3, 'ekin', 0x6aa040);
+      for (const sz of [-1, 1]) Y.kutu(0.76, 0.05, 0.05, x, Z, z + sz * 0.34, 'kerpic', S.siva[0]);
+      for (const sx of [-1, 1]) Y.kutu(0.05, 0.05, 0.72, x + sx * 0.36, Z, z, 'kerpic', S.siva[0]);
+      Y.kutu(0.68, 0.016, 0.62, x, Z, z, 'duz', BRZ.su);
+      if (!L) for (let q = 0; q < 6; q++) Y.kutu(0.02, 0.07, 0.02, x - 0.25 + (q % 3) * 0.25, Z + 0.016, z - 0.15 + Math.floor(q / 3) * 0.3, 'ekin', 0x6aa040);
     }
-    suKanali(Y, S, { x: 0.0, z: 0.0, y: Z + 0.03, w: 0.1, uzun: 0.1, ry: 0 }); sadaf(Y, S, 0.0, 0.0, Z, 0);
+    suKanali(Y, S, { x: 0.0, z: 0.0, y: Z + 0.03, w: 0.1, uzun: 0.1, ry: 0 }); sadufK(Y, S, 0.0, 0.0, Z + 0.05, 0.6, 1.1);
+    hurmaK(Y, -0.85, 0.85, Z, 0.95); hurmaK(Y, 0.85, -0.85, Z, 0.9, 2);
   } else {
-    for (let i = 0; i < 3; i++) { tarla(Y, S, { x: 0.0, z: -0.55 + i * 0.55, y: Z + i * 0.04, w: 1.4 - i * 0.12, d: 0.42, tur: i === 1 ? 'sebze' : 'bugday', sira: 4 }); Y.kutu(1.46 - i * 0.12, 0.05 + i * 0.04, 0.05, 0, Z, -0.55 + i * 0.55 + 0.26, 'tasBlok', S.tas); }
-    suKanali(Y, S, { x: 0.8, z: 0.0, y: Z, w: 0.1, uzun: 1.8, ry: 0, kenarH: 0.04 });
-    kulube(-0.6, 0.85, 0.3); agac(Y, 0.55, 0.85, Z, 'mese', 1.1); sadaf(Y, S, 0.65, 0.5, Z, PI / 2);
+    // SEKİ TARLALARI: üç kademe, kerpiç istinat setleri, yan kanal, bekçi kulübesi
+    for (let i = 0; i < 3; i++) { tarla(Y, S, { x: -0.1, z: -0.55 + i * 0.55, y: Z + i * 0.04, w: 1.3 - i * 0.12, d: 0.42, tur: i === 1 ? 'sebze' : 'bugday', sira: 4 }); Y.kutu(1.36 - i * 0.12, 0.05 + i * 0.04, 0.05, -0.1, Z, -0.55 + i * 0.55 + 0.26, 'kerpic', S.siva[i % S.siva.length]); }
+    suKanali(Y, S, { x: 0.72, z: 0.0, y: Z, w: 0.1, uzun: 1.8, ry: 0, kenarH: 0.04 }); sadufK(Y, S, 0.6, -0.3, Z, PI, 1.0);
+    kulube(-0.6, 0.85, 0.3); hurmaK(Y, 0.78, 0.72, Z, 0.95); hurmaK(Y, 0.8, -0.75, Z, 0.85, 1);
   }
 }
 
