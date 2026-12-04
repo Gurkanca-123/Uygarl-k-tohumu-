@@ -29,7 +29,18 @@ Keep each Claude run narrow. Every phase should be a reviewable change, typicall
 
 **Repo history:** Removing `docs/ekran/*.png` from current tracking reduces checkout size going forward but not existing `.git` history. History rewrite is destructive to collaborators’ clones and requires an owner-directed repository migration; decide that separately.
 
-## Karar bekleyenler (yalnız Gurkan)
+
+## ONAYLANAN KARARLAR (Gurkan, 2026-12-04, "Onay veriyorum")
+1. Yapı korunur (zaten modüler Vite; taşıma yok).
+2. Sanayi/Modern çağlar ertelendi; önce Orta Çağ dengesi + içerik derinliği.
+3. Depo özel (private) yapıldı; yayın Netlify'da (`uygarlik-tohumu`). GitHub Pages özel depoda ücretsiz planda çalışmaz.
+4. `docs/ekran` içindeki eski 49 MB görüntülere dokunulmaz; yeni ekran görüntüleri depoya eklenmez.
+5. Ses: önce dosyasız WebAudio sentezi; müzik sonra.
+6. Kayıt: 3 yuva + otomatik kayıt + dosyaya dışa/içe aktarma (içe aktarma etkin oyunu sessizce ezmez).
+7. Performans: orta seviye Android profili + kalite kademeleri.
+8. Geç oyun: savaşı geri getirmeden önce başarımlar ve şehir kilometre taşları.
+
+## Karar listesi (Codex önerileri — yukarıda onaylandı)
 
 1. **Sanayi and Modern eras:** Recommendation: delay; finish Orta Çağ pacing and content depth first, then prototype one era with a full balance/art slice.
 2. **Screenshot history:** Recommendation: keep current files during ordinary cleanup; move future captures to release artifacts or compressed selected references. Rewrite Git history only if the owner explicitly wants the coordination cost.
