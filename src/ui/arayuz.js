@@ -21,7 +21,7 @@ import {
 import { Ogretici } from './ogretici.js';
 import { rakipSekmesi } from './rakip.js';
 import { EYLEMLER } from '../data/eylemler.js';
-import { VARSAYILAN_EYLEM, YORGUNLUK_MAX } from '../data/denge.js';
+import { VARSAYILAN_EYLEM, YORGUNLUK_MAX, ZORLUK, VARSAYILAN_ZORLUK } from '../data/denge.js';
 
 const BINA = Object.fromEntries(BINALAR.map((b) => [b.id, b]));
 const OLAY = Object.fromEntries(OLAYLAR.map((o) => [o.id, o]));
@@ -661,13 +661,21 @@ export class Arayuz {
     const oyunda = !!this.d;
     const kapat = () => { this.menuAcik = false; this.menuSayfa = 'ana'; this.yeniOnay = false; this.yenile(); };
     const devam = () => { const m = this.oyun.devam(); this.menuAcik = false; this.menuSayfa = 'ana'; if (m) this.hata(m); this.sahneOdak(); this.yenile(); this.tamEkranOner(); };
-    const yeniBaslat = () => {
-      this.oyun.yeni(); this.menuAcik = false; this.menuSayfa = 'ana'; this.yeniOnay = false; this.secim = null; this.yerlestirme = null; this.sahne.yerlestirme(null);
+    const yeniBaslat = (zorluk) => {
+      this.oyun.yeni(zorluk); this.menuAcik = false; this.menuSayfa = 'ana'; this.yeniOnay = false; this.secim = null; this.yerlestirme = null; this.sahne.yerlestirme(null);
       this.pencere = 'kapali'; this.kaydetUi(); this.sahneOdak(); this.ogretici.sifirla(); this.yenile(); this.tamEkranOner();
     };
+    const zorlukSec = () => { this.yeniOnay = false; this.menuSayfa = 'zorluk'; this.yenile(); };
     let baslik = 'Uygarlık Tohumu', ikon = '🌱', govde;
     if (this.menuSayfa === 'ayar') { baslik = 'Ayarlar'; ikon = '⚙️'; govde = this.ayarSayfasi(); }
     else if (this.menuSayfa === 'hakkinda') { baslik = 'Hakkında'; ikon = 'ℹ️'; govde = this.hakkindaSayfasi(); }
+    else if (this.menuSayfa === 'zorluk') {
+      baslik = 'Zorluk seç'; ikon = '⚖️';
+      govde = [h('p', { class: 'alt-yazi soluk' }, 'Zorluk sonradan düşürülebilir, yükseltilemez.'),
+        h('div', { class: 'menu-izgara' }, Object.entries(ZORLUK).sort((a, b) => a[1].sira - b[1].sira).map(([id, z]) =>
+          h('button', { class: `genis${id === VARSAYILAN_ZORLUK ? ' vurgu' : ''}`, onclick: () => yeniBaslat(id) },
+            h('b', {}, z.ad), h('div', { class: 'soluk kucuk' }, z.aciklama))))];
+    }
     else {
       govde = [
         h('p', { class: 'alt-yazi soluk' }, 'Çadırdan Orta Çağ\'a şehir kur.'),
@@ -676,8 +684,8 @@ export class Arayuz {
             var_ ? `▶ Devam${ozet ? ` · Gün ${ozet.tur + 1}` : ''}` : '▶ Devam (kayıt yok)'),
           this.yeniOnay
             ? h('div', { class: 'onay genis' }, h('div', {}, 'Mevcut kayıt silinecek. Emin misin?'),
-              h('div', { class: 'dugmeler' }, h('button', { onclick: () => { this.yeniOnay = false; this.yenile(); } }, 'Vazgeç'), h('button', { class: 'kotu', onclick: yeniBaslat }, 'Evet, yeni oyun')))
-            : h('button', { onclick: () => { if (var_) { this.yeniOnay = true; this.yenile(); } else yeniBaslat(); } }, '🌱 Yeni Oyun'),
+              h('div', { class: 'dugmeler' }, h('button', { onclick: () => { this.yeniOnay = false; this.yenile(); } }, 'Vazgeç'), h('button', { class: 'kotu', onclick: zorlukSec }, 'Evet, yeni oyun')))
+            : h('button', { onclick: () => { if (var_) { this.yeniOnay = true; this.yenile(); } else zorlukSec(); } }, '🌱 Yeni Oyun'),
           this.yeniOnay ? null : h('button', { onclick: () => { this.menuSayfa = 'ayar'; this.yenile(); } }, '⚙️ Ayarlar'),
           this.yeniOnay ? null : this.tamEkranDugme('', true),
           this.yeniOnay ? null : h('button', { onclick: () => { this.menuSayfa = 'hakkinda'; this.yenile(); } }, 'ℹ️ Hakkında'),

@@ -6,7 +6,7 @@ import { yeniOyun } from '../src/core/oyun_durumu.js';
 import { turIlerlet } from '../src/core/tur.js';
 import {
   adimTehdit, tehditGucu, TEHDIT, adayTehditler, tehditTavir, haracOde, tahkimatYap, bekciAta, zorlukAyarla,
-  beklenenSonuc, tehditGorunumu, kayipOrani, tehditVarsayilan,
+  beklenenSonuc, tehditGorunumu, kayipOrani, tehditVarsayilan, gerginlikArtisTabani,
 } from '../src/core/tehdit.js';
 import { savunmaHesapla, savunmaDokum } from '../src/core/savunma.js';
 import { uygunOlaylar, olayCoz } from '../src/core/olay.js';
@@ -24,12 +24,13 @@ const aktif = (id, guc, ek = {}) => ({ aktif: { id, guc, aralik: [Math.floor(guc
   tavir: 'savun', bilinen: true, erteleme: 0, tahkimat: false, ...ek } });
 const varis = (d) => { const bl = []; const x = adimTehdit(d, bl); return { d: x, bl, son: x.tehdit.gecmis.at(-1) }; };
 
-test('yeniOyun: tehdit varsayılanı, zorluk Normal; Barışçıl seçilebilir, geçersiz → Normal', () => {
+test('yeniOyun: tehdit varsayılanı, zorluk Normal; Kolay seçilebilir, geçersiz → Normal', () => {
   const d = yeniOyun(3);
   assert.equal(d.zorluk, 'normal');
   assert.equal(d.tehdit.gerginlik, TEHDIT_BASLANGIC);
   assert.equal(d.tehdit.aktif, null);
-  assert.equal(yeniOyun(3, { zorluk: 'barisci' }).zorluk, 'barisci');
+  assert.equal(yeniOyun(3, { zorluk: 'kolay' }).zorluk, 'kolay');
+  assert.equal(yeniOyun(3, { zorluk: 'barisci' }).zorluk, 'normal'); // eski anahtar artık yok
   assert.equal(yeniOyun(3, { zorluk: 'yok' }).zorluk, 'normal');
 });
 
@@ -42,7 +43,8 @@ test('güç formülü §3.4: taban × çekicilik × kademe, gucUst sınırı', (
   const t = tehditli({ cag: 'tasdevri', kaynaklar: { ...bos, alet: 0 }, cagBaslangicTuru: 20 });
   assert.equal(tehditGucu(t, TEHDIT.kurt_surusu), 5);      // 0,8 × 6 = 4,8 × 0,85 → 5 (Taş'ta gucOran 0,8)
   assert.equal(tehditGucu(t, TEHDIT.komsu_baskini), 7);    // 1,2 × 6 = 7,2 × 0,85 → 7
-  assert.equal(tehditGucu({ ...t, zorluk: 'barisci' }, TEHDIT.komsu_baskini), 5);
+  assert.equal(tehditGucu({ ...t, zorluk: 'kolay' }, TEHDIT.komsu_baskini), 5);   // ×0,8 → 4,9 → 5
+  assert.equal(tehditGucu({ ...t, zorluk: 'cokzor' }, TEHDIT.komsu_baskini), 10); // ×1,5 → 9,2 → 10
 });
 
 test('gerginlik: gün 12 öncesi artmaz; sonra artar ve durum.rng değişmez; nefes sürerken doğum yok', () => {
@@ -94,10 +96,15 @@ test('ölüm sarmalı: açlıkta / huzur < 30 iken doğum yok (95 bekler); gelen
   assert.equal(son.guc, 4);
 });
 
-test('Barışçıl: yalnız yırtıcı aday; Normal Taş Devri: üç MVP tehdidi + Aç Ayı', () => {
+test('Kolay: aynı adaylar ama daha seyrek ve zayıf; Normal Taş Devri: üç MVP tehdidi + Aç Ayı', () => {
   const t = tehditli({ cag: 'tasdevri', kaynaklar: { yiyecek: 0, odun: 0, tas: 0, deri: 0, alet: 0 } });
-  assert.deepEqual(adayTehditler(t).map((x) => x.id).sort(), ['avci_cetesi', 'ayi', 'komsu_baskini', 'kurt_surusu']);
-  assert.deepEqual(adayTehditler({ ...t, zorluk: 'barisci' }).map((x) => x.id).sort(), ['ayi', 'kurt_surusu']);
+  const ids = adayTehditler(t).map((x) => x.id).sort();
+  assert.deepEqual(ids, ['avci_cetesi', 'ayi', 'komsu_baskini', 'kurt_surusu']);
+  const k = { ...t, zorluk: 'kolay' };
+  assert.deepEqual(adayTehditler(k).map((x) => x.id).sort(), ids);
+  assert.ok(gerginlikArtisTabani(k) < gerginlikArtisTabani(t));
+  assert.ok(gerginlikArtisTabani(t) < gerginlikArtisTabani({ ...t, zorluk: 'cokzor' }));
+  for (const x of adayTehditler(t)) assert.ok(tehditGucu(k, x) <= tehditGucu(t, x), x.id);
 });
 
 test('varış: püskürtme (ganimet, gerginlik −20) · kısmi (%10 fazladan) · Göçebe yenilgi: ölüm yok, yaralı + toparlanma', () => {
@@ -128,7 +135,8 @@ test('kayıp sınırları: kış azığı korunur, oran ≤ %25 (Zor %30), kapal
   const d = tehditli();
   assert.equal(kayipOrani(d, TEHDIT.komsu_baskini, 'yenilgi'), 0.25);
   assert.equal(kayipOrani({ ...d, zorluk: 'zor' }, TEHDIT.komsu_baskini, 'yenilgi'), 0.3);
-  assert.equal(kayipOrani({ ...d, zorluk: 'barisci' }, TEHDIT.komsu_baskini, 'yenilgi'), 0.125);
+  assert.ok(Math.abs(kayipOrani({ ...d, zorluk: 'kolay' }, TEHDIT.komsu_baskini, 'yenilgi') - 0.15) < 1e-9);
+  assert.equal(kayipOrani({ ...d, zorluk: 'cokzor' }, TEHDIT.komsu_baskini, 'yenilgi'), 0.35);
 });
 
 test('Taş Devri baskın yenilgisi: 1 kişi (kilitli, NUFUS_MIN), konut/merkez hasar dışı; Rahat\'ta ölüm yerine yaralı', () => {
@@ -144,7 +152,7 @@ test('Taş Devri baskın yenilgisi: 1 kişi (kilitli, NUFUS_MIN), konut/merkez h
   assert.deepEqual(hasarli, ['oduncu_kampi']);
   const iki = varis({ ...t, nufus: NUFUS_MIN, atama: { 'serbest:toplayici': 2 } });
   assert.equal(iki.d.nufus, NUFUS_MIN);
-  const rahat = varis({ ...t, zorluk: 'rahat' });
+  const rahat = varis({ ...t, zorluk: 'kolay' });
   assert.equal(rahat.d.nufus, 8);
   assert.ok(rahat.d.degistiriciler.some((m) => m.id === 'yarali'));
 });
@@ -181,9 +189,10 @@ test('komutlar: tavır, haraç, tahkimat, bekçi, zorluk; hatalar Türkçe ve du
   assert.equal(bekciAta(az, 2).durum.atama['serbest:bekci'], 2);
   assert.equal(savunmaHesapla(bekciAta(az, 2).durum) - savunmaHesapla(az), 1);
   assert.match(bekciAta(d, 2).hata, /Yeterli/);
-  assert.equal(zorlukAyarla(d, 'barisci').durum.zorluk, 'barisci');
-  assert.equal(zorlukAyarla(d, 'barisci').durum.tehdit.aktif.id, 'kurt_surusu'); // yırtıcı kalır
-  assert.match(zorlukAyarla({ ...d, zorluk: 'barisci' }, 'normal').hata, /yeni oyunda/);
+  assert.equal(zorlukAyarla(d, 'kolay').durum.zorluk, 'kolay');
+  assert.equal(zorlukAyarla(d, 'kolay').durum.tehdit.aktif.id, 'kurt_surusu'); // aktif tehdit kalır
+  assert.match(zorlukAyarla({ ...d, zorluk: 'kolay' }, 'normal').hata, /yeni oyunda/);
+  assert.match(zorlukAyarla(d, 'barisci').hata, /Geçersiz/);
 });
 
 test('saklan tavrı varışta: Göçebe kampı taşı (kayıp yok, 2 tur üretim ×0,6), gerginlik 0', () => {
@@ -262,7 +271,7 @@ test('(d) kayıt v2 → v3 göçü; v3 gidiş-dönüş sonrası aynı sonraki tu
   delete v2.zorluk;
   delete v2.tehdit;
   const y = yukle(JSON.stringify(v2));
-  assert.equal(y.surum, 4); // R07a: v2→v3→v4 zinciri
+  assert.equal(y.surum, 5); // R12a: v2→v3→v4→v5 zinciri
   assert.equal(y.zorluk, 'normal');
   assert.deepEqual(y.tehdit, tehditVarsayilan(9, { gerginlik: 0, nefesKalan: 10 }));
   // Aktif uyarılı bir oyun ortası

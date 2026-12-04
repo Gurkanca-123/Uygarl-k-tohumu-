@@ -1,7 +1,7 @@
 // Uzun süreli simülasyon botu (tüm çağlar). Yalnız oyuncu komutlarını kullanır; amaç OPTİMİZE etmek değil, sistemin 100/500/1000 gün
 // boyunca KARARLILIĞINI ölçmek: negatif/NaN değer, taşan stok, kilitlenen iş gücü, kopuk kuyruk, nüfus çöküşü, süre/bellek.
 // Evrim de kullanılır (eski konut/üretim binaları kaynak varsa yerinde dönüştürülür).
-// Çalıştırma: `node tests/yardimci/uzun_sim.js [tohumSayisi=5] [gun=1000] [zorluk=barisci]` → özet yazar.
+// Çalıştırma: `node tests/yardimci/uzun_sim.js [tohumSayisi=5] [gun=1000] [zorluk=kolay]` → özet yazar.
 import { yeniOyun } from '../../src/core/oyun_durumu.js';
 import { turIlerlet } from '../../src/core/tur.js';
 import { isAta, insaEt, arastirmaSec, onderEylemiSec, cagAtla, evrimYap, vergiAyarla } from '../../src/core/komutlar.js';
@@ -162,7 +162,7 @@ export function degismezler(d) {
 }
 
 // Dönüş: { tohum, gun, ihlaller[], ornekler[{gun,...}], son, sureMs, evrimSayisi, minNufus, cokus }
-export function uzunOyna(tohum, { gun = 1000, zorluk = 'barisci', tehditStrateji = 'hazirlikli', ornek = [100, 500, 1000], cag = null } = {}) {
+export function uzunOyna(tohum, { gun = 1000, zorluk = 'kolay', tehditStrateji = 'hazirlikli', ornek = [100, 500, 1000], cag = null } = {}) {
   // cag verilirse o çağın tipik başlangıç köyünden başlar (tests/yardimci/durum.js cagBaslangic); yoksa yeni oyun.
   let d = cag ? { ...cagBaslangic(cag, tohum), zorluk } : yeniOyun(tohum, { zorluk });
   d = vergiAyarla(d, 'yok').durum;
@@ -185,7 +185,7 @@ export function uzunOyna(tohum, { gun = 1000, zorluk = 'barisci', tehditStrateji
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const n = Number(process.argv[2]) || 5, gun = Number(process.argv[3]) || 1000, zorluk = process.argv[4] || 'barisci', cag = process.argv[5] || null;
+  const n = Number(process.argv[2]) || 5, gun = Number(process.argv[3]) || 1000, zorluk = process.argv[4] || 'kolay', cag = process.argv[5] || null;
   for (let t = 1; t <= n; t++) {
     const s = uzunOyna(t, { gun, zorluk, cag });
     console.log(`tohum ${t}: ${s.sureMs} ms · min nüfus ${s.minNufus} · evrim ${s.evrimSayisi} · ihlal ${s.ihlaller.length}${s.ihlaller[0] ? ' ' + JSON.stringify(s.ihlaller[0]) : ''}`);

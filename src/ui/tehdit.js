@@ -175,7 +175,7 @@ export function tehditPenceresi(a, d) {
   }
   govde.push(h('div', { class: 'tehdit-blok' }, h('h4', {}, `🛡 Savunma: ${yuvarla(savunmaHesapla(d))}`), savunmaSatiri(d)));
   govde.push(cevreBlogu(a, d));
-  const dus = Object.entries(ZORLUK).filter(([id, z]) => z.mvp && z.sira < ZORLUK[d.zorluk].sira);
+  const dus = Object.entries(ZORLUK).filter(([id, z]) => z.sira < ZORLUK[d.zorluk].sira);
   govde.push(h('div', { class: 'tehdit-blok soluk kucuk' }, `Zorluk: ${ZORLUK[d.zorluk].ad}`,
     dus.map(([id, z]) => h('button', { class: 'kucuk-d', onclick: () => a.oyun.komut(zorlukAyarla, id) }, `${z.ad}'a düşür`))));
   return { baslik: aktif ? (aktif.evre === 'kusatma' && !/Kuşatma/i.test(aktif.ad) ? `${aktif.ad} · kuşatma` : aktif.ad) : 'Tehdit durumu', ikon: aktif ? (aktif.evre === 'kusatma' ? '🏰' : '⚔') : KADEME_SIMGE[g.kademe], govde };

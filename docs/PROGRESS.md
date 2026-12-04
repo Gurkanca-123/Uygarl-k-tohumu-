@@ -28,3 +28,9 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - `src/core/rakip.js`: 5 diplomasi komutu + `durumuIliskiyeGoreAyarla`; `src/ui/rakip.js` Komşular sekmesi (🏳, Çağ'dan önce): ilişki çubuğu, niyet, Kabul/Reddet, Hediye, İttifak, Savaş ilan, Barış iste.
 - Test: 294 (293 geçti, 1 todo). e2e `tests/e2e/rakipler.mjs` artık Komşular sekmesini de çeker.
 - Not: Barış iste → 'gergin' kuralı, ilişki ≥ −20 ise ortak ayar 'baris' yapıyor (bilinçli).
+
+## R12a — Zorluk Kolay/Normal/Zor/Çok Zor (4 Ara 2026, Claude $1.44)
+- `ZORLUK` 4 anahtar (kolay/normal/zor/cokzor) + yenilgi/merhamet/baslangic/uretim/tuketim/kotuOlay/kurtarma alanları; `RAKIP_ZORLUK` yeni anahtarlar + `saldiri`.
+- Ekonomi çarpanları (başlangıç kaynak, üretim, yiyecek tüketimi) bağlandı; merhamet yalnız Kolay'da.
+- Kayıt sürüm 5 (`goc4to5`: barisci/rahat → kolay). Yeni Oyun → "Zorluk seç" adımı (tarayıcıda doğrulandı: Zor seçimi durumda 'zor').
+- Test: 300 (299 geçti, 1 todo). Ekran: ut-report/rakip/zorluk-menu-tel.png

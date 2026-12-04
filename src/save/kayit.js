@@ -73,8 +73,14 @@ export function goc3to4(eski) {
   return { ...eski, rakipler: r.rakipler, rakipRng: r.rng };
 }
 
+// Sürüm 4 → 5 (R12a): dört zorluk düzeyi; eski barisci/rahat → kolay. Diğerleri aynen (geçersizse süzgeç Normal'e düşer).
+export function goc4to5(eski) {
+  const zorluk = eski.zorluk === 'barisci' || eski.zorluk === 'rahat' ? 'kolay' : eski.zorluk;
+  return { ...eski, zorluk };
+}
+
 // GOCLER[n]: sürüm n kaydını sürüm n+1'e çeviren saf fonksiyon.
-export const GOCLER = { 1: goc1to2, 2: goc2to3, 3: goc3to4 };
+export const GOCLER = { 1: goc1to2, 2: goc2to3, 3: goc3to4, 4: goc4to5 };
 
 export class KayitHatasi extends Error {}
 

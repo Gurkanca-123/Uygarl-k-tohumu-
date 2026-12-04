@@ -15,7 +15,7 @@ import { RAKIP_IDLERI, RAKIP_KISILIKLERI, RAKIP_DURUMLARI, RAKIP_NIYET_TURLERI, 
 // Sürüm 2 (aşama 3): harita = { tohum, boyut, kesif, degisim } (zemin yeniden üretilir); sürüm 1 göçü save/kayit.js'de.
 // Sürüm 3 (tehdit MVP): zorluk + tehdit (docs/TEHDIT.md §8.2); göç GOCLER[2].
 // Sürüm 4 (R07a): rakipler + rakipRng; göç GOCLER[3].
-export const DURUM_SURUM = 4;
+export const DURUM_SURUM = 5;
 
 const idler = (t) => t.map((x) => x.id);
 const KAROKOD = new Set(KAROLAR.map((k) => k.kod));

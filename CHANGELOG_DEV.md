@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R12a dört zorluk düzeyi (Opus 5.5)
+- `data/denge.js` `ZORLUK` = kolay/normal/zor/cokzor (+yenilgi, merhamet, baslangic, uretim, tuketim, kotuOlay, kurtarma, aciklama; mvp kalktı), `MERHAMET_ZORLUK='kolay'`; `RAKIP_ZORLUK` +`saldiri` (yalnız veri). Çekirdek: başlangıç kaynağı/üretim (vergi hariç)/yiyecek tüketimi çarpanı, merhamet yalnız `merhamet:true`. Kayıt v5 (`goc4to5`: barisci/rahat→kolay). Menü: Yeni Oyun → zorluk seçimi. `tests/zorluk.test.js` (6 test).
+
 ## 2026-12-04 — R09 rakip diplomasisi + Komşular sekmesi (Opus 5.5)
 - `core/rakip.js`: `rakipTeklifCevapla/HediyeVer/BarisIste/SavasIlan/IttifakTeklif`, `durumuIliskiyeGoreAyarla` (adimRakip mevsiminde de); `ui/rakip.js` `rakipSekmesi` (Çağ'dan önce 🏳); `tests/rakip-diplomasi.test.js` (7 test).
 

@@ -35,7 +35,7 @@ test('veri: 10 tehdit, dogrula kırık başvuru yok; her çağda ≥ 2 aday; boz
   assert.ok(h.some((x) => /altin/.test(x)));
 });
 
-test('her çağ: aday listesi, Barışçıl yalnız yırtıcı, güç çağla artar ve gucUst altında', () => {
+test('her çağ: aday listesi, Kolay aynı adaylar daha zayıf, güç çağla artar ve gucUst altında', () => {
   const beklenen = {
     gocebe: ['ayi', 'kurt_surusu'],
     tasdevri: ['avci_cetesi', 'ayi', 'komsu_baskini', 'kurt_surusu'],
@@ -50,7 +50,9 @@ test('her çağ: aday listesi, Barışçıl yalnız yırtıcı, güç çağla ar
     const ids = adayTehditler(d).map((t) => t.id).sort();
     assert.deepEqual(ids, beklenen[cag], cag);
     assert.ok(ids.length >= 2);
-    assert.ok(adayTehditler({ ...d, zorluk: 'barisci' }).every((t) => t.tur === 'yirtici'));
+    const kolay = { ...d, zorluk: 'kolay' };
+    assert.deepEqual(adayTehditler(kolay).map((t) => t.id).sort(), ids, `${cag} kolay`);
+    for (const t of adayTehditler(d)) assert.ok(tehditGucu(kolay, t) <= tehditGucu(d, t), `${cag} ${t.id}`);
     const guc = adayTehditler(d).map((t) => tehditGucu(d, t));
     const ust = Math.ceil(CAGLAR.find((c) => c.id === cag).saldiriTaban * TEHDIT_GUC_UST);
     assert.ok(Math.max(...guc) <= ust, `${cag} güç ${guc} üst ${ust}`);
@@ -237,7 +239,7 @@ test('kayıt: yeni aktif alanları (evre/karar/elçi/silah) eksik v3 kaydı vars
   const eski = JSON.parse(serialize(tehditle(cagBaslangic('tasdevri', 1), aktif('komsu_baskini', 9))));
   for (const k of ['evre', 'karar', 'elciDenendi', 'silah']) delete eski.tehdit.aktif[k];
   const y = yukle(JSON.stringify(eski));
-  assert.equal(y.surum, 4); // R07a: güncel kayıt sürümü
+  assert.equal(y.surum, 5); // R12a: güncel kayıt sürümü
   assert.deepEqual([y.tehdit.aktif.evre, y.tehdit.aktif.karar, y.tehdit.aktif.elciDenendi, y.tehdit.aktif.silah], ['uyari', false, false, 0]);
 });
 

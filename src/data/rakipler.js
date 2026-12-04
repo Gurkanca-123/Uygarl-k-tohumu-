@@ -78,11 +78,12 @@ export const RAKIP_CAG_GUC = 0.5;      // guc = round(nufus × (1 + cagSira × 0
 export const RAKIP_NIYET_SURE = 10;    // niyet bitişi: doğduğu tur + 10 (iki mevsim)
 
 // Zorluk anahtarları denge.js ZORLUK ile aynı. cagFark: oyuncu çağ sırasına göre rakibin çıkabileceği üst çağ farkı.
+// saldiri: rakip saldırganlık çarpanı (R10 kullanacak; şimdilik yalnız veri).
 export const RAKIP_ZORLUK = {
-  barisci: { buyume: 0.75, cagFark: -1 },
-  rahat: { buyume: 0.9, cagFark: -1 },
-  normal: { buyume: 1, cagFark: 0 },
-  zor: { buyume: 1.3, cagFark: 1 },
+  kolay: { buyume: 0.8, cagFark: -1, saldiri: 0.6 },
+  normal: { buyume: 1, cagFark: 0, saldiri: 1 },
+  zor: { buyume: 1.3, cagFark: 1, saldiri: 1.3 },
+  cokzor: { buyume: 1.6, cagFark: 1, saldiri: 1.6 },
 };
 
 // Kişiliğe göre mevsimlik ilişki kayması (her değişiklik [-100, 100] içine kırpılır).

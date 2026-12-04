@@ -7,7 +7,7 @@
 import { MEVSIMLER } from '../data/mevsimler.js';
 import {
   BITISIKLIK_MAX, HUZUR_CARPAN, KEMER_SIKMA_SERBEST, SERBEST_ISLER, HUZUR_ATOLYE_GURULTU, ATOLYE_GURULTU_CAG,
-  YOL_CEZA, YOL_CAG, VERGI,
+  YOL_CEZA, YOL_CAG, VERGI, ZORLUK,
 } from '../data/denge.js';
 import { takvim } from './takvim.js';
 import { izgara, kenarKomsulari, mesafeHucreleri, binaUzakligi } from '../world/izgara.js';
@@ -204,6 +204,13 @@ export function hamUretimHesapla(d) {
     }
     kaynaklar[serbestAnahtar(is.id)] = parca;
     for (const [r, m] of Object.entries(parca)) ekle(toplam, r, m);
+  }
+
+  // Zorluk üretim çarpanı (R12a): bina/serbest iş parçalarına (vergi hariç) — gösterim ve gerçek üretim tutarlı.
+  const zc = (ZORLUK[d.zorluk] || ZORLUK.normal).uretim ?? 1;
+  if (zc !== 1) {
+    for (const k of Object.keys(toplam)) toplam[k] *= zc;
+    for (const parca of Object.values(kaynaklar)) for (const r of Object.keys(parca)) parca[r] *= zc;
   }
 
   const vergi = VERGI.find((v) => v.id === d.vergi);

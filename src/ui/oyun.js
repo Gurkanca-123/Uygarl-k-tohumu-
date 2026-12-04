@@ -57,8 +57,8 @@ export class Oyun {
     return r.hata ? `Kayıt okunamadı (${r.hata}); yeni oyun başlatıldı.` : null;
   }
 
-  yeni() {
-    this.ata(yeniOyun(rastgeleTohum()));
+  yeni(zorluk) {
+    this.ata(yeniOyun(rastgeleTohum(), { zorluk }));
     this.gecmis = [];
     this.kaydetSessiz();
   }

@@ -18,6 +18,8 @@ export const VARSAYILAN_TOHUM = 1;
 // GORUS_BASLANGIC yarıçapı açık, gerisi sis.
 // secenek.zorluk: ZORLUK anahtarı (varsayılan Normal; TEHDIT.md §6). Geçersizse Normal.
 export function yeniOyun(tohum = VARSAYILAN_TOHUM, { zorluk = VARSAYILAN_ZORLUK } = {}) {
+  if (!ZORLUK[zorluk]) zorluk = VARSAYILAN_ZORLUK;
+  const { baslangic } = ZORLUK[zorluk];
   const ilkCag = CAGLAR[0];
   const merkez = BINALAR.find((b) => b.id === ilkCag.merkez);
   const { x: mx, y: my } = merkezKonumu(HARITA_BOYUT);
@@ -31,7 +33,7 @@ export function yeniOyun(tohum = VARSAYILAN_TOHUM, { zorluk = VARSAYILAN_ZORLUK 
     tur: 0,
     cag: ilkCag.id,
     cagBaslangicTuru: 0,
-    kaynaklar: { ...BASLANGIC_KAYNAK },
+    kaynaklar: Object.fromEntries(Object.entries(BASLANGIC_KAYNAK).map(([k, v]) => [k, Math.round(v * baslangic)])),
     bilgiHavuz: 0,
     arastirma: null,
     buluslar: [],
@@ -54,7 +56,7 @@ export function yeniOyun(tohum = VARSAYILAN_TOHUM, { zorluk = VARSAYILAN_ZORLUK 
     kervanlar: [],
     vergi: 'yok',
     istatistik: {},
-    zorluk: ZORLUK[zorluk] ? zorluk : VARSAYILAN_ZORLUK,
+    zorluk,
     tehdit: tehditVarsayilan(tohum),
     isDagitim: { oto: false, oncelik: 'dengeli' }, // otomatik iş dağıtımı (varsayılan KAPALI)
     rakipler: rakip.rakipler,

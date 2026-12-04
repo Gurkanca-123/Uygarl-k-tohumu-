@@ -76,8 +76,9 @@ export function kademe(d, z = zorlukTanim(d)) {
   const k = 1 + z.haracKademe * (T?.haracSayac || 0) + (T?.sonSonuc === 'yenilgi' ? TEHDIT_YENILGI.kademe : 0);
   return sinirla(k, TEHDIT_KADEME_SINIR[0], TEHDIT_KADEME_SINIR[1]);
 }
-const merhametVar = (d) => (d.tehdit?.artArdaYenilgi || 0) >= MERHAMET_YENILGI;
-// §3.4 güç: min(gucUst, ceil(taban × çekicilik × kademe × zorluk.guc)). Merhamet: Rahat çarpanı (daha düşükse).
+// Merhamet yalnız zorluk tanımı izin veriyorsa (R12a: Kolay).
+const merhametVar = (d) => !!zorlukTanim(d).merhamet && (d.tehdit?.artArdaYenilgi || 0) >= MERHAMET_YENILGI;
+// §3.4 güç: min(gucUst, ceil(taban × çekicilik × kademe × zorluk.guc)). Merhamet: Kolay çarpanı (daha düşükse).
 export function tehditGucu(d, t) {
   const cag = mevcutCag(d);
   const zg = merhametVar(d) ? Math.min(zorlukTanim(d).guc, ZORLUK[MERHAMET_ZORLUK].guc) : zorlukTanim(d).guc;
@@ -523,7 +524,7 @@ export function zorlukAyarla(durum, zorluk) {
   const d = kopya(durum);
   d.zorluk = zorluk;
   if (d.tehdit?.aktif && ZORLUK[zorluk].turler && !ZORLUK[zorluk].turler.includes(TEHDIT[d.tehdit.aktif.id].tur)) {
-    d.tehdit.aktif = null; // Barışçıl'a inince yırtıcı olmayan uyarı (ve kuşatma) düşer
+    d.tehdit.aktif = null; // turler kısıtlı düzeye inince izinsiz uyarı (ve kuşatma) düşer
     d.degistiriciler = d.degistiriciler.filter((m) => m.id !== 'kusatma');
   }
   return { durum: d };

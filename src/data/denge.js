@@ -175,20 +175,24 @@ export const TAHKIMAT = {
   antik: { maliyet: { tas: 20, sikke: 10 }, savunma: 8 },
   ortacag: { maliyet: { tas: 30, sikke: 20 }, savunma: 12 },
 };
-// Zorluk (§6; kullanıcı kararı §11.4: varsayılan Normal, Barışçıl seçilebilir, yalnız yeni oyunda yükselir, her an düşer).
-// turler null = hepsi. Rahat/Zor tanımlı (MVP+1; arayüz şimdilik Barışçıl/Normal sunar).
+// Zorluk (§6; R12a: dört düzey, varsayılan Normal; yalnız yeni oyunda yükselir, her an düşer). turler null = hepsi.
+// yenilgi/kurtarma (R12b), kotuOlay (R11) şimdilik yalnız veri. baslangic/uretim/tuketim: ekonomi çarpanları.
 export const ZORLUK = {
-  barisci: { ad: 'Barışçıl', sira: 0, turler: ['yirtici'], siklik: 0.6, guc: 0.75, uyariEk: 1, kayip: 0.5, kayipTavan: 0.25,
-    olum: false, hasarMax: 0, haracKademe: 0.10, mvp: true },
-  rahat: { ad: 'Rahat', sira: 1, turler: null, siklik: 0.75, guc: 0.8, uyariEk: 1, kayip: 0.6, kayipTavan: 0.25,
-    olum: false, hasarMax: 1, haracKademe: 0.10 },
-  normal: { ad: 'Normal', sira: 2, turler: null, siklik: 1, guc: 1, uyariEk: 0, kayip: 1, kayipTavan: 0.25,
-    olum: true, hasarMax: 1, haracKademe: 0.15, mvp: true },
-  zor: { ad: 'Zor', sira: 3, turler: null, siklik: 1.25, guc: 1.2, uyariEk: 0, kayip: 1.2, kayipTavan: 0.30,
-    olum: true, hasarMax: 2, haracKademe: 0.20 },
+  kolay: { ad: 'Kolay', sira: 0, turler: null, siklik: 0.7, guc: 0.8, uyariEk: 1, kayip: 0.6, kayipTavan: 0.25,
+    olum: false, hasarMax: 1, haracKademe: 0.10, yenilgi: false, merhamet: true, baslangic: 1.5, uretim: 1.15, tuketim: 0.9,
+    kotuOlay: 0.7, kurtarma: true, aciklama: 'Rahat kuruluş; tehditler hafif, şehir düşmez.' },
+  normal: { ad: 'Normal', sira: 1, turler: null, siklik: 1, guc: 1, uyariEk: 0, kayip: 1, kayipTavan: 0.25,
+    olum: true, hasarMax: 1, haracKademe: 0.15, yenilgi: true, merhamet: false, baslangic: 1, uretim: 1, tuketim: 1,
+    kotuOlay: 1, kurtarma: false, aciklama: 'Dengeli; ihmal edilen şehir düşebilir.' },
+  zor: { ad: 'Zor', sira: 2, turler: null, siklik: 1.3, guc: 1.25, uyariEk: 0, kayip: 1.25, kayipTavan: 0.30,
+    olum: true, hasarMax: 2, haracKademe: 0.20, yenilgi: true, merhamet: false, baslangic: 0.8, uretim: 0.9, tuketim: 1.1,
+    kotuOlay: 1.3, kurtarma: false, aciklama: 'Güçlü rakipler, sık akınlar, kıt kaynak.' },
+  cokzor: { ad: 'Çok Zor', sira: 3, turler: null, siklik: 1.6, guc: 1.5, uyariEk: 0, kayip: 1.5, kayipTavan: 0.35,
+    olum: true, hasarMax: 3, haracKademe: 0.25, yenilgi: true, merhamet: false, baslangic: 0.6, uretim: 0.8, tuketim: 1.2,
+    kotuOlay: 1.6, kurtarma: false, aciklama: 'Acımasız: her karar önemli.' },
 };
 export const VARSAYILAN_ZORLUK = 'normal';
-export const MERHAMET_ZORLUK = 'rahat';
+export const MERHAMET_ZORLUK = 'kolay';
 
 // --- Çevre (çit / sur; TEHDIT.md §12). `cevre: true` binalar (cit, sur_parcasi) zincir oluşturur. ---
 // Savunma = min(Σ parça değeri, parcaTavan[çağ]) + (kapalı ? kapaliBonus[çağ] × içerdeki bina oranı : 0).
