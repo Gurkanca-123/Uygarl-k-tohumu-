@@ -17,13 +17,13 @@ const bina = { id: 'kulube', uid: 1, x: 4, y: 4, seviye: 1 };
 
 test('sprite: varsayılan açık; Göçebe + Taş Devri + Bronz + Antik listesi, her girişin PNG dosyası var', () => {
   assert.equal(spriteAcik(), true);
-  assert.equal(Object.keys(SPRITE_LISTE).length, 41);
+  assert.equal(Object.keys(SPRITE_LISTE).length, 52);
   for (const [id, b] of Object.entries(SPRITE_LISTE)) {
     assert.ok(BINALAR.find((x) => x.id === id && x.cag === b.cag), id);
     assert.ok(fs.existsSync(new URL(`../public/sprites/${b.cag}/${id}.png`, import.meta.url)), id);
     assert.ok(b.genislik > 0 && b.taban > 0 && b.taban < 1, id);
   }
-  for (const id of ['cit', 'nobet_citi']) assert.ok(!SPRITE_LISTE[id], id);
+  for (const id of ['cit', 'nobet_citi', 'sur_parcasi']) assert.ok(!SPRITE_LISTE[id], id);
 });
 
 test('sprite: önyükleme verilen çağı ve alt çağları kapsar', () => {
@@ -37,7 +37,7 @@ test('sprite: önyükleme verilen çağı ve alt çağları kapsar', () => {
 
 test('sprite: bronz önyüklemesi bronz + taş devri + göçebe içerir; göçebe bronz içermez', () => {
   const b = spriteOnyukleListesi('bronz');
-  assert.deepEqual(new Set(b), new Set(Object.keys(SPRITE_LISTE).filter((id) => SPRITE_LISTE[id].cag !== 'antik')));
+  assert.deepEqual(new Set(b), new Set(Object.keys(SPRITE_LISTE).filter((id) => !['antik', 'ortacag'].includes(SPRITE_LISTE[id].cag))));
   for (const cag of ['bronz', 'tasdevri', 'gocebe']) assert.ok(b.some((id) => SPRITE_LISTE[id].cag === cag), cag);
   assert.ok(!spriteOnyukleListesi('gocebe').some((id) => SPRITE_LISTE[id].cag === 'bronz'));
 });
@@ -46,6 +46,12 @@ test('sprite: antik önyüklemesi antik + bronz + taş devri + göçebe içerir;
   const a = spriteOnyukleListesi('antik');
   for (const cag of ['antik', 'bronz', 'tasdevri', 'gocebe']) assert.ok(a.some((id) => SPRITE_LISTE[id].cag === cag), cag);
   assert.ok(!spriteOnyukleListesi('bronz').some((id) => SPRITE_LISTE[id].cag === 'antik'));
+});
+
+test('sprite: ortaçağ önyüklemesi ortaçağ + antik içerir; antik ortaçağ içermez', () => {
+  const o = spriteOnyukleListesi('ortacag');
+  for (const cag of ['ortacag', 'antik']) assert.ok(o.some((id) => SPRITE_LISTE[id].cag === cag), cag);
+  assert.ok(!spriteOnyukleListesi('antik').some((id) => SPRITE_LISTE[id].cag === 'ortacag'));
 });
 
 test('sprite: doku yokken eski model', () => {

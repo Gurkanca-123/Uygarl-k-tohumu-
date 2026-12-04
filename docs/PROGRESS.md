@@ -159,3 +159,25 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - Kalan kusurlar: liman vitrinde iç karaya yerleşti (betik yedeği; oyunda kıyıda) — kendi su parçası iç karada tuhaf durabilir; tiyatro diğerlerinden düz/plastik; tiyatro çim diskinden sol altta küçük yeşil iz; kisla Antik için sade; inşaat hâli 3D; mevsim ışığı yok; sprite klasörleri toplam ~12 MB (PNG, sıkıştırma/WebP sonraki iş).
 - Test: 345 (344 geçti, 1 todo). Build temiz.
 - Sırada: Orta Çağ sprite'ları.
+
+## S5 — Orta Çağ sprite'ları (4 Ara 2026, Claude $0.34)
+- 11 Orta Çağ binası sprite (`public/sprites/ortacag/`); liste 52. 3D kalan: cit, nobet_citi, sur_parcasi (çevre zinciri).
+
+| Bina | Kaynak | Not |
+|---|---|---|
+| yari_ahsap_ev | A Şehir Evi | iyi |
+| degirmen | A Değirmen | iyi (katalog çizgisi otomatik silindi) |
+| han | A Han | iyi |
+| lonca_binasi | B Lonca Binası | iyi |
+| darussifa | B Hastalık Evi | iyi (bacadan duman) |
+| kale | B Kale | iyi |
+| sehir_meydani | ÜRETİLDİ | çeşme, tezgâhlar, yarı ahşap köşe evi (ev yari_ahsap_ev'e benziyor) |
+| ciftlik | ÜRETİLDİ | sazdan çatılı çiftlik evi, kırmızı ahır, bostan, ekin, saman |
+| dokuma_atolyesi | ÜRETİLDİ | tezgâh, boyalı kumaşlar, çıkrık |
+| manastir | ÜRETİLDİ | çan kuleli şapel, revaklı avlu, kuyu |
+| katedral | ÜRETİLDİ | iki kuleli Gotik katedral (katalog Tapınak küçük şapeldi) |
+
+- Görüntüler: ut-report/sprite/koy-ortacag-{once,sonra}-{genel,yakin}-{tel,masa}.png, once-sonra-ortacag-genel-masa.png, ortacag-sprite-pafta.png, bina-{katedral,degirmen}-sonra-{tel,masa}.png.
+- Kalan kusurlar: sehir_meydani'ndaki ev yari_ahsap_ev'e benziyor; katedral diğerlerinden biraz daha detaylı; lonca kesiminde sol altta küçük koyu kırıntı.
+- Test: 346 (345 geçti, 1 todo). Build temiz.
+- Sırada: Rönesans ve sonrası (katalogda B Rönesans satırı var: Konak, Akademi, Liman, Büyük Atölye, Hastane, Kütüphane, Banka, Tersane, Matbaa, Gözlemevi, Büyük Bahçe).

@@ -39,14 +39,22 @@ H = {
  'hamam':             ('B', 624, 684, 251, 292, (18, 42), 0.05),
  'kutuphane':         ('B', 478, 546, 323, 366, (18, 42), 0.05),
  'darphane':          ('B', 541, 592, 323, 366, (18, 42), 0.2),
+ # Orta Çağ (A 4. satır: Şehir Evi, Değirmen, Han; B Orta Çağ: Lonca, Hastalık Evi→Darüşşifa, Kale)
+ 'yari_ahsap_ev':     ('A', 204, 310, 271, 334, (18, 42), 0.05),
+ 'degirmen':          ('A', 418, 494, 271, 334, (18, 42), 0.05),
+ 'han':               ('A', 614, 722, 271, 334, (18, 42), 0.05),
+ 'lonca_binasi':      ('B', 519, 572, 249, 292, (18, 42), 0.05),
+ 'darussifa':         ('B', 573, 624, 249, 292, (18, 42), 0.05),
+ 'kale':              ('B', 750, 815, 249, 292, (18, 42), 0.05),
 }
 # Üretilen (GenerateImage, docs/referans/uretilen/<id>.jpg; 1024 px, düz koyu arka plan): tüm kare, küçültülür
 for _n in ['sifaci_cadiri', 'magara_resmi', 'totem', 'alet_yapimcisi', 'kerpic_ev', 'koy_meydani', 'pazar_yeri', 'mabet',
            'agora', 'mermer_ocagi', 'bag_bahce', 'liman', 'su_kemeri', 'tiyatro',
-           'sulanan_tarla', 'demirci']:   # S4: tahil_bahcesi / eritme_firini ile aynı çizimden ayrıldı
+           'sulanan_tarla', 'demirci', 'sehir_meydani', 'ciftlik', 'dokuma_atolyesi', 'manastir', 'katedral']:   # S4: tahil_bahcesi / eritme_firini ile aynı çizimden ayrıldı
   H[_n] = ('G:' + _n, 0, 1024, 0, 1024, (18, 42), 0.05)
 # çim kaidesi silme kapsamı (üretilenler): 'tam' = tüm görüntüde yeşil zemin saydam (ilk 8); 'alt' = kesilenler gibi yalnız alt bant; 'yok'
-CIM = {'agora': 'alt', 'mermer_ocagi': 'alt', 'su_kemeri': 'alt', 'tiyatro': 'alt', 'bag_bahce': 'yok', 'liman': 'yok', 'sulanan_tarla': 'yok', 'demirci': 'yok'}
+CIM = {'agora': 'alt', 'mermer_ocagi': 'alt', 'su_kemeri': 'alt', 'tiyatro': 'alt', 'bag_bahce': 'yok', 'liman': 'yok', 'sulanan_tarla': 'yok', 'demirci': 'yok',
+       'sehir_meydani': 'alt', 'ciftlik': 'alt', 'dokuma_atolyesi': 'alt', 'manastir': 'alt', 'katedral': 'alt'}
 # üretilen görsel önce katalog çözünürlüğüne indirilir (1024 -> G_PX), sonra kesilenler gibi 3x büyütülür:
 # aynı yumuşaklık/fırça izi → kesilen sprite'larla ton ve detay farkı azalır
 G_PX = int(os.environ.get('G_PX', 205))
@@ -111,6 +119,8 @@ def kes(n, k, x0, x1, y0, y1, esik, tut):
   bant2 = np.ones_like(yy) if cim == 'tam' else np.clip((yy - 0.45) / 0.2, 0, 1) * (cim != 'yok')
   al = al * (1 - 0.95 * yesil * bant2)
   al = nd.gaussian_filter(al, 0.7) * (al > 0.02)
+  for i in range(int(0.05 * H_)):   # katalog satır çizgisi (üst kenarda tam genişlik altın çizgi) kalmasın
+    if (al[i] > 0.3).mean() > 0.6: al[i] = 0
   al[al < 0.06] = 0   # sönük artık alfa yok (dikdörtgen kenar çizgisi/derinlik izi oluşmasın)
   return Image.fromarray(np.dstack([np.asarray(rgb), (al * 255).astype(np.uint8)]), 'RGBA')
 if __name__ == '__main__':

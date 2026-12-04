@@ -1,5 +1,10 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — S5 Orta Çağ sprite'ları (Opus 5.5)
+- `sprite.js`: `SPRITE_LISTE` 52 giriş (+11 Orta Çağ, `public/sprites/ortacag/`); sur_parcasi çevre zinciri → 3D kalır.
+- `tools/sprite/kes.py`: 6 katalog kesimi + 5 üretilen; üst kenardaki tam genişlik katalog çizgisi otomatik silinir.
+- Test: sprite.test.js (52 giriş, ortacag önyüklemesi).
+
 ## 2026-12-04 — S4 Antik sprite'ları + üretilenlerde ton eşleme (Opus 5.5)
 - `sprite.js`: `SPRITE_LISTE` 41 giriş (+11 Antik, `public/sprites/antik/`); Antik ölçekleri oyunda görüntüyle ayarlandı (genislik ayak izine göre çarpan; 2x2/3x3 ≈ 1.0).
 - `tools/sprite/kes.py`: üretilen görsel önce 205 px'e (katalog çözünürlüğü) inip kesilenler gibi 3x büyütülür (ton/detay farkı azalır; 8 eski üretilen PNG yeniden üretildi). `CIM` tablosu: üretilende çim silme kapsamı tam/alt/yok (asma, ekin, servi korunur). sulanan_tarla ve demirci yeni üretimle tahil_bahcesi/eritme_firini'nden ayrıldı.

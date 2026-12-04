@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CAGLAR } from '../data/caglar.js';
 
 // genislik: ayak izinin ekran genişliğine (g·√2) göre çarpan; taban: Sprite.center.y (kaide elipsi merkezi)
-// Yalnız cit ve nobet_citi bilerek yok (çevre zinciri) → 3D model kalır.
+// Yalnız cit, nobet_citi ve sur_parcasi bilerek yok (çevre zinciri) → 3D model kalır.
 // Bazı PNG'ler kesilmedi, üretildi: kaynakları docs/referans/uretilen/ (GenerateImage).
 const S = (cag, genislik, taban) => ({ cag, genislik, taban });
 export const SPRITE_LISTE = {
@@ -50,6 +50,18 @@ export const SPRITE_LISTE = {
   kutuphane: S('antik', 1.0, 0.15),
   tiyatro: S('antik', 1.0, 0.2),
   kisla: S('antik', 1.05, 0.15),
+  // Orta Çağ (sur_parcasi çevre zinciri → 3D kalır)
+  sehir_meydani: S('ortacag', 1.0, 0.2),
+  yari_ahsap_ev: S('ortacag', 1.3, 0.15),
+  ciftlik: S('ortacag', 1.0, 0.2),
+  degirmen: S('ortacag', 0.9, 0.15),
+  dokuma_atolyesi: S('ortacag', 1.2, 0.2),
+  manastir: S('ortacag', 1.0, 0.2),
+  lonca_binasi: S('ortacag', 1.0, 0.15),
+  han: S('ortacag', 1.0, 0.15),
+  darussifa: S('ortacag', 1.0, 0.15),
+  kale: S('ortacag', 1.0, 0.15),
+  katedral: S('ortacag', 0.9, 0.2),
 };
 const CAG_SIRA = Object.fromEntries(CAGLAR.map((c) => [c.id, c.sira]));
 
