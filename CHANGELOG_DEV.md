@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R03b ilkel dil 8 binaya (Opus 5.5)
+- `ciftlik.js` agil/tahilBahcesi/erzakCukuru/kurutmaRafi, `savunma.js` cit/nobetCiti/gozcuDiregi, `atolyeler.js` aletYapimcisi yeniden (3 varyant; açık kuru taş `tasSira`, kafatası/boynuz, keçe/kırmızı-mavi aksan, merdiven, tuğ); test R03B listesi (tavan 2400, cit/nobet_citi 1200; merkez testine girmez). Ekran görüntüsü incelemesi yapılmadı.
+
 ## 2026-12-04 — R03a Göçebe/Taş Devri bina seti, dilim 1 (Opus 5.5)
 - `tarifler/ilkel.js` 10 tarif + `merkez.js` `kampAtesi`/`ocakMeydani` yeniden: göçebe = keçe yurt/tündük, sancak, flama, canlı keçe deseni; taş devri = taş temelli kulübe, dik koyu saman, okr boya, menhir/trilit/dolmen. `parcalar_ilkel.js`: `alev, dikiliTas, desenHalka, flama, sancak, keceYurt, ILK_RENK`. Test: `mimari.test.js` R03a (12 kimlik, üçgen tavanı merkez 3600/diğer 2400, belirleyicilik, merkez yüksekliği). Ekran görüntüsü incelemesi yapılmadı (koordinatörde).
 

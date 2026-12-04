@@ -1,6 +1,12 @@
-# PROGRESS (Mühendis)
-| Adım | Commit | Test | Not |
-|---|---|---|---|
-| Keşif + plan | 9f02c4d | 248+1 todo | CONTEXT.md, MASTER_PLAN.md |
-| Kararlar + Netlify | ae137da | 248+1 todo | depo özel, netlify.toml, ilk yayın |
-| P01 bağlam/taban | 1. commit sonrası | 248+1 todo | PROJECT_STATE güncel. Pages iş akışı push'ta hata verir (depo özel); gh belirtecinde `workflow` izni yok, düzeltme Gurkan izniyle |
+# PROGRESS (Mühendis) — revize plan sırası: R01 → R02 → R03a/b → R04 → R05 (+varsayılan motor) → R06 → R07a/b → R08a/b → R09 → R10 → R11 → R12 → R13…
+Claude komutu: `/workspace/projects/ut-report/run-claude.sh <ID> code` (istemler `ut-report/runs/<ID>.txt`, Codex özetleri `ut-report/codex/`).
+| Adım | Commit | Test | Claude $ | Not |
+|---|---|---|---|---|
+| Keşif + plan | 9f02c4d | 248+1 todo | 0 | CONTEXT.md, MASTER_PLAN.md |
+| Kararlar + Netlify | ae137da | 248+1 todo | 0 | depo özel, netlify.toml, ilk yayın |
+| P01 + plan revizyonu | d153fac | 248+1 todo | 0 | Gurkan önceliği: görsel, rakipler, tehdit, zorluk öne |
+| R01 kayıt güvenliği | 69b1351 | 252+1 todo, e2e 163/163 | 0,44 | mevsimSonu eski durumu kaydetme hatası düzeltildi |
+| R02 çağ atmosferi | 7fbc1f2 | 257+1 todo | 1,02 | + tests/e2e/caglar.mjs (çağ vitrini) |
+| R03a Göçebe/Taş 12 bina | cd61ce4 | 259+1 todo | 5,30 | taş tonları Mühendis'çe açıldı |
+Bilinen: GitHub Pages iş akışı push'ta başarısız (depo özel; gh belirtecinde `workflow` izni yok) — Gurkan izni olmadan dokunulmuyor.
+| R03b 8 bina (tarım/savunma/alet) | (bu) | 259+1 todo | 3,11 | Göçebe güneşi yükseltildi |

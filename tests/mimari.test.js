@@ -207,10 +207,15 @@ const R03A = {
   kamp_atesi: 3600, ocak_meydani: 3600, cadir: 2400, kulube: 2400, avci_kulubesi: 2400, toplayici_barinagi: 2400,
   oduncu_kampi: 2400, totem: 2400, sifaci_cadiri: 2400, tas_ocagi: 2400, balikci_siginagi: 2400, magara_resmi: 2400,
 };
+// R03b: aynı dil 8 binaya daha (çevre/duvar parçaları cit, nobet_citi için ayrı tavan 1200). Merkez-yükseklik testine girmez.
+const R03B = {
+  agil: 2400, tahil_bahcesi: 2400, erzak_cukuru: 2400, kurutma_rafi: 2400, gozcu_diregi: 2400, alet_yapimcisi: 2400,
+  cit: 1200, nobet_citi: 1200,
+};
 const tepeY = (g) => { g.computeBoundingBox(); return g.boundingBox.max.y; };
 
-test('mimari R03a: ilkel 12 bina kayıtlı, geçerli, üçgen tavanı içinde; varyantlar belirleyici ve farklı', () => {
-  for (const [id, tavan] of Object.entries(R03A)) {
+test('mimari R03a/R03b: ilkel 20 bina kayıtlı, geçerli, üçgen tavanı içinde; varyantlar belirleyici ve farklı', () => {
+  for (const [id, tavan] of Object.entries({ ...R03A, ...R03B })) {
     assert.ok(mimariKayitli(id), `${id} kayıtlı değil`);
     assert.equal(mimariVaryantAdet(id), 3, id);
     const imza = new Set(), diziler = [];
