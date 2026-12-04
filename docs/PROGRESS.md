@@ -69,3 +69,9 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - İlk sürüm oyunda çok koyu/çizgiliydi (düz normaller cel ışıkta, 'toprak'/'kutuk' atlas çizgileri, AO bandı). V2b: GLB normalleri korunur (Shade Smooth örtü/kütük/alev), zemin 'duz', açık palet. Kaya/taş bloklar 'duz' dokuya alındı (moloz/tasBlok atlası siyah-beyaz benek yapıyordu — "Taş taşları çok koyu" cilası da karşılandı).
 - Önce/sonra: ut-report/rakip/glb-karsilastirma-{genel,merkez,tasocagi,kulube}-{tel,masa}.png (betik ut-report/glb-shot.mjs). Not: e2e'de `npx vite preview` öldürülünce alt süreç kalabiliyor — port çakışmasında eski dist sunulur.
 - Test: 336 (335 geçti, 1 todo).
+
+## S1 — Bina sprite'ları (Gurkan: GLB'ler reddedildi; 4 Ara 2026, Claude $0.69)
+- `public/sprites/tasdevri/{kulube,tas_ocagi,ocak_meydani}.png`: docs/referans/cag-yapi-seti.png'den kesildi (etiketsiz; kenara bağlı koyu panel → şeffaf, renk arındırma ile hale yok, 3x LANCZOS; tools/sprite/kes.py). Ateş Alanı'nın yanındaki ağaç kesimden çıkarıldı.
+- `src/render/sprite.js` + binaModeli: tamam/hasarlı/kapalı binalar THREE.Sprite (alfa testli, kameraya doğru kaydırılmış, döndürülmez); inşaat/iş/hayalet eski yoldan. `?sprite=0` / `ut_sprite=0` → GLB/prosedürel. GLB kodu duruyor. Ölçekler elle ayarlandı (kulube 1.4, tas_ocagi 0.95, ocak_meydani 0.72); parlaklık ×1.15 (son geçiş karartıyor).
+- Önce/sonra: ut-report/sprite/karsilastirma-{genel,merkez,tasocagi,kulube}-{tel,masa}.png (betik ut-report/sprite-shot.mjs).
+- Test: 341 (340 geçti, 1 todo).

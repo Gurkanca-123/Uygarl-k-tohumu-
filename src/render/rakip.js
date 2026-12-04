@@ -48,7 +48,7 @@ export class RakipCizim {
         const model = this.modelKur({ uid: `${r.id}:${p.id}:${p.x},${p.y}`, id: p.id, x: p.x, y: p.y, seviye: 1 },
           { isi: null }, { lod: this.lodAl() });
         model.position.set(p.x + t.boyut[0] / 2, 0, p.y + t.boyut[1] / 2);
-        if (t.tur !== 'merkez' && ((p.x * 7 + p.y * 13) & 1)) model.rotation.y = Math.PI / 2;
+        if (!model.userData?.sprite && t.tur !== 'merkez' && ((p.x * 7 + p.y * 13) & 1)) model.rotation.y = Math.PI / 2;
         model.userData.rakip = r.id;
         kasaba.add(model);
       }

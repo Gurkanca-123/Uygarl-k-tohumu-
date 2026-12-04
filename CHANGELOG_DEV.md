@@ -1,5 +1,10 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — S1 bina sprite'ları (Opus 5.5)
+- Yeni `src/render/sprite.js`: `SPRITE_LISTE` (kulube/tas_ocagi/ocak_meydani, Taş Devri), `spriteAcik` (varsayılan açık; `?sprite=0`/`ut_sprite=0`), tembel TextureLoader + önbellek, `spriteDoku/Onyukle/Dinle/TestAyarla`, paylaşılan SpriteMaterial.
+- `binalar.js binaModeli`: tamam/hasarlı/kapalı + doku varsa Sprite grubu (alphaTest 0.5, kameraya doğru g·0.9 kaydırma, `userData.sprite`); inşaat/iş/hayalet eski yoldan (GLB kodu duruyor). `sahne.js` + `rakip.js`: sprite döndürülmez; sahne çağ değişiminde önyükler, dinleyiciyle yeniden kurar. Seçim zemin düzlemine ışın — değişmedi.
+- Test: `tests/sprite.test.js`, `tests/sprite_kapali.test.js`. Oyunda görüntü denenmedi.
+
 ## 2026-12-04 — V2b GLB koyuluk/çizgi düzeltmesi (Opus 5.5)
 - `glb.js parcalariCikar`: GLB `normal` özniteliği kopyalanır (matrixWorld ile döner), parça `yumusak: !!normal`; `binalar.js` GLB dalı `yumusak: p.yumusak` geçirir (AO/malzeme değişmedi). `docs/GLB.md`: Shade Smooth/Flat aynen kullanılır. Test: normal korunması + dönüşüm + modelVerisi'nde pürüzsüzlük.
 - `ortak.py`: `_nesne/ag(yumusak=bool|f(yüz))`; silindir yan yüzleri ve koni yan yüzleri Shade Smooth (kapak/taban flat), `birlestir` yüz bayrağını korur; kaya/kutu flat. Kulübe örtü şeritleri orta sütunlu + smooth. Toprak disk/yamalar 'duz'; palet aydınlatıldı (saman #d9b766, deri #c9a57a, ahşap #9a6a40, toprak #a8865a, kaya #b9b3a8/#cfc8bc, kesme taş #d6cdbb). Ocak meydanı: disk 0.02 + iç meydan 0.02, halka/kütük/ateş Z0=0.04. Üçgen: 696 / 1013 / 1108. Oyunda görüntü denenmedi.

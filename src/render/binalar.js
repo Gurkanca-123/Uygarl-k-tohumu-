@@ -7,6 +7,7 @@ import { DOKU, ATLAS_HUCRE } from './dokular.js';
 import { binaMat, isilMat, hayaletMat, taslakMat, cizgiMat } from './malzeme.js';
 import { mimariKayitli, mimariYap, mimariVaryant, mimariAcik } from './mimari/index.js';
 import { glbAcik, glbParcalar } from './glb.js';
+import { SPRITE_LISTE, spriteAcik, spriteDoku, spriteMalzeme } from './sprite.js';
 
 const BINA = Object.fromEntries(BINALAR.map((b) => [b.id, b]));
 const CAG_SIRA = Object.fromEntries(CAGLAR.map((c) => [c.id, c.sira]));
@@ -1873,6 +1874,10 @@ export function binaModeli(b, durum = {}, secenek = {}) {
   const t = BINA[b.id];
   const sv = Math.min(3, Math.max(1, b.seviye || 1));
   const kod = secenek.hayalet ? '' : durumKodu(durum);
+  if (!secenek.hayalet && (kod === '' || kod === 'h' || kod === 'k') && spriteAcik()) {
+    const doku = spriteDoku(b.id);
+    if (doku) return spriteModeli(b.id, doku, kod, t.boyut[0]);
+  }
   const bag = t.cevre ? `#${(secenek.bag ?? durum.bag) | 0}` : '';
   const yeni = (secenek.mimari ? secenek.mimari === 'yeni' : mimariAcik()) && mimariKayitli(b.id);
   const vr = yeni ? (secenek.varyant ?? mimariVaryant(b.id, b.uid)) : 0;
@@ -1911,6 +1916,26 @@ export function binaModeli(b, durum = {}, secenek = {}) {
     grup.add(pv);
   }
   grup.userData = { tepe: v.tepe, duman: v.duman, ates: v.ates, pervane: pv, g: t.boyut[0], durum: kod };
+  return grup;
+}
+
+// Sprite bina (sprite.js): ekrana bakan düzlem; kameraya doğru (1,1,1) kaydırılır → ortografik ekranda konum aynı,
+// zemine gömülmez. Grup döndürülmemeli (sahne.js userData.sprite ise döndürmeyi atlar).
+const SPRITE_RENK = { h: 0x8c8070, k: 0xb8b8bc };
+const SPRITE_KAYDIR = new THREE.Vector3(1, 1, 1).normalize();
+function spriteModeli(id, doku, kod, g) {
+  const bilgi = SPRITE_LISTE[id] || { genislik: 1, taban: 0.15 };
+  const sp = new THREE.Sprite(spriteMalzeme(id, doku, SPRITE_RENK[kod] ?? 0xffffff));
+  const W = g * Math.SQRT2 * bilgi.genislik;
+  const img = doku.image;
+  const H = W * (img?.width ? img.height / img.width : 1);
+  sp.center.set(0.5, bilgi.taban);
+  sp.scale.set(W, H, 1);
+  sp.position.set(0, ZEMIN_Y, 0).addScaledVector(SPRITE_KAYDIR, g * 0.9);
+  sp.castShadow = false;
+  const grup = new THREE.Group();
+  grup.add(sp);
+  grup.userData = { sprite: true, tepe: ZEMIN_Y + H * (1 - bilgi.taban) * 0.82, duman: [], ates: [], pervane: null, g, durum: kod };
   return grup;
 }
 

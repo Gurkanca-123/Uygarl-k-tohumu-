@@ -9,6 +9,7 @@ import { binaIsi, binaCalisir } from '../core/yardimci.js';
 import { HaritaCizim, MEVSIM_STIL } from './harita.js';
 import { binaModeli, modeliTemizle, glbGecersiz } from './binalar.js';
 import { glbAcik, glbOnyukle, glbDinle } from './glb.js';
+import { spriteAcik, spriteOnyukle, spriteDinle } from './sprite.js';
 import { mimariLod } from './mimari/index.js';
 import { KoyCizim } from './koy.js';
 import { RakipCizim } from './rakip.js';
@@ -37,6 +38,11 @@ export class Sahne {
     // GLB modeli yüklenince o binanın geometrisini at, binaları yeniden kur (bkz. glb.js)
     glbDinle((id) => {
       glbGecersiz(id);
+      if (this.durum) { this.anahtarlar.bina = null; this.rakip?.gecersizKil(); this.guncelle(this.durum); this.kirli = true; }
+    });
+
+    // sprite dokusu yüklenince binaları yeniden kur (bkz. sprite.js)
+    spriteDinle(() => {
       if (this.durum) { this.anahtarlar.bina = null; this.rakip?.gecersizKil(); this.guncelle(this.durum); this.kirli = true; }
     });
 
@@ -251,7 +257,7 @@ export class Sahne {
       this.harita.mevsimAyarla(ms);
       this.koy.mevsim(ms);
     }
-    if (cagDegisti) { this.cagId = d.cag; this.harita.cagRenkAyarla(d.cag); if (glbAcik()) glbOnyukle(d.cag); }
+    if (cagDegisti) { this.cagId = d.cag; this.harita.cagRenkAyarla(d.cag); if (glbAcik()) glbOnyukle(d.cag); if (spriteAcik()) spriteOnyukle(d.cag); }
     if (msDegisti || cagDegisti) {
       // mevsim ışığı taban; çağ atmosferi üstüne harmanlanır (StilBD kendi isik()'inde aynı işlemi tekrarlar)
       const s = MEVSIM_STIL[ms];
@@ -279,7 +285,7 @@ export class Sahne {
         }, { lod: this.lod });
         model.position.set(b.x + t.boyut[0] / 2, 0, b.y + t.boyut[1] / 2);
         // çeşitlilik: kapı her zaman kameraya bakan iki yüzden birinde (+z / +x); çevre parçaları döndürülmez (kollar eksene hizalı)
-        if (t.tur !== 'merkez' && !t.cevre && ((b.x * 7 + b.y * 13) & 1)) model.rotation.y = Math.PI / 2;
+        if (!model.userData.sprite && t.tur !== 'merkez' && !t.cevre && ((b.x * 7 + b.y * 13) & 1)) model.rotation.y = Math.PI / 2;
         this.binaGrup.add(model);
         this.binaModelleri.push({ b, model });
       }
