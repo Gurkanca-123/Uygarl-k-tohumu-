@@ -50,11 +50,13 @@ def malzeme(doku, hex, isil=False):
     return m
 
 
-def _nesne(bm, mat, grup):
+def _nesne(bm, mat, grup, yumusak=False):
+    """yumusak: False (flat) | True (tüm yüzler Shade Smooth) | f(yuz) -> bool (yüz bazlı)."""
+    bm.normal_update()
+    for f in bm.faces:
+        f.smooth = yumusak(f) if callable(yumusak) else bool(yumusak)
     me = bpy.data.meshes.new(grup)
     bm.to_mesh(me); bm.free()
-    for p in me.polygons:
-        p.use_smooth = False
     me.materials.append(mat)
     ob = bpy.data.objects.new(grup, me)
     bpy.context.scene.collection.objects.link(ob)
@@ -62,16 +64,16 @@ def _nesne(bm, mat, grup):
     return ob
 
 
-def ag(noktalar, yuzler, mat, grup):
+def ag(noktalar, yuzler, mat, grup, yumusak=False):
     bm = bmesh.new()
     vs = [bm.verts.new(Vector(p)) for p in noktalar]
     for f in yuzler:
         bm.faces.new([vs[i] for i in f])
-    return _nesne(bm, mat, grup)
+    return _nesne(bm, mat, grup, yumusak)
 
 
-def silindir(p1, p2, yc, mat, grup, kenar=6, yc2=None):
-    """Kütük/direk: p1→p2 arası 5-6 kenarlı silindir."""
+def silindir(p1, p2, yc, mat, grup, kenar=6, yc2=None, yumusak=True):
+    """Kütük/direk: p1→p2 arası 5-6 kenarlı silindir. yumusak: yan yüzler Shade Smooth, kapaklar flat."""
     p1, p2 = Vector(p1), Vector(p2)
     d = p2 - p1
     q = Vector((0, 0, 1)).rotation_difference(d.normalized())
@@ -79,17 +81,18 @@ def silindir(p1, p2, yc, mat, grup, kenar=6, yc2=None):
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=kenar, radius1=yc,
                           radius2=yc if yc2 is None else yc2, depth=d.length, matrix=M)
-    return _nesne(bm, mat, grup)
+    eks = d.normalized()
+    return _nesne(bm, mat, grup, (lambda f: abs(f.normal.dot(eks)) < 0.7) if yumusak else False)
 
 
-def koni(taban, yc, boy, mat, grup, kenar=6, egim=(0.0, 0.0), don=0.0):
-    """Sivri koni (alev): taban merkezi + tepe."""
+def koni(taban, yc, boy, mat, grup, kenar=6, egim=(0.0, 0.0), don=0.0, yumusak=True):
+    """Sivri koni (alev): taban merkezi + tepe. yumusak: yan yüzler Shade Smooth, taban flat."""
     tx, ty, tz = taban
     nk = [(yc * math.cos(don + 2 * math.pi * i / kenar), yc * math.sin(don + 2 * math.pi * i / kenar), 0) for i in range(kenar)]
     nk += [(egim[0], egim[1], boy)]
     nk = [(x + tx, y + ty, z + tz) for x, y, z in nk]
     yz = [(i, (i + 1) % kenar, kenar) for i in range(kenar)] + [tuple(reversed(range(kenar)))]
-    return ag(nk, yz, mat, grup)
+    return ag(nk, yz, mat, grup, (lambda f: len(f.verts) == 3) if yumusak else False)
 
 
 def kutu(merkez, boyut, mat, grup, don=0.0, egim=(0.0, 0.0), pah=0.0, sars=0.0):
@@ -169,9 +172,7 @@ def birlestir():
             bpy.data.objects.remove(ob, do_unlink=True)
             bpy.data.meshes.remove(me)
         me = bpy.data.meshes.new(grup)
-        bm.to_mesh(me); bm.free()
-        for p in me.polygons:
-            p.use_smooth = False
+        bm.to_mesh(me); bm.free()   # yüz bazlı smooth/flat bayrakları from_mesh ile korunur
         for m in mats:
             me.materials.append(m)
         ob = bpy.data.objects.new(grup, me)

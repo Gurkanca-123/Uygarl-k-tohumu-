@@ -1799,7 +1799,7 @@ export function modelVerisi(id, sv, durumTam, vr = 0, yeni = false, lod = 0) {
   const k = new Kurucu(hash(id) + sv * 31 + (yeni ? vr * 977 : 0));
   const c = { g: t.boyut[0], sv, s: 1 + 0.12 * (sv - 1), cag, bag: Number(bagStr) };
   if (glb) {
-    for (const p of glb.parcalar) k.ekle(p.geo.clone(), { doku: p.doku, renk: p.renk, isil: p.isil, yumusak: false, y: ZEMIN_Y });
+    for (const p of glb.parcalar) k.ekle(p.geo.clone(), { doku: p.doku, renk: p.renk, isil: p.isil, yumusak: p.yumusak, y: ZEMIN_Y });
     k.duman.push(...glb.duman.map((e) => [e[0], e[1] + ZEMIN_Y, ...e.slice(2)]));
     k.ates.push(...glb.ates.map((e) => [e[0], e[1] + ZEMIN_Y, ...e.slice(2)]));
   } else if (yeni) { k.lod = lod; mimariYap(id, k, c, vr, t.cag); }

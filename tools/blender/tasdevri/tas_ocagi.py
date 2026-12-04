@@ -4,13 +4,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from ortak import *
 
 temizle(23)
-KAYA = [malzeme('moloz', '#9a958c'), malzeme('moloz', '#b5afa4'), malzeme('moloz', '#a8a296')]
-BLOK = [malzeme('tasBlok', '#c2bcb0'), malzeme('tasBlok', '#b3ada2')]
-TAHTA = malzeme('tahta', '#8a5a32')
-KUTUK = malzeme('kutuk', '#7d5030')
-KOYU = malzeme('duz', '#2b2119')
-TOPRAK = malzeme('toprak', '#8b6a45')
-TOPRAK2 = malzeme('toprak', '#a3815a')
+KAYA = [malzeme('duz', '#b9b3a8'), malzeme('duz', '#cfc8bc'), malzeme('duz', '#c4bdb1')]
+BLOK = [malzeme('duz', '#d6cdbb'), malzeme('duz', '#cbc2b0')]
+TAHTA = malzeme('tahta', '#9a6a40')
+KUTUK = malzeme('kutuk', '#9a6a40')
+KOYU = malzeme('duz', '#2b2119')   # yalnız küçük ocak ağzı
+TOPRAK = malzeme('duz', '#a8865a')
+TOPRAK2 = malzeme('duz', '#b8966a')
 YESIL = malzeme('duz', '#6e8c3a')
 IP = malzeme('hasir', '#c9a35a')
 

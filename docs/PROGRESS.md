@@ -63,3 +63,9 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 ## V1 — GLB yükleyici (4 Ara 2026, Claude $0.90)
 - `src/render/glb.js`: GLTFLoader tembel, tek fetch, eşzamanlı önbellek, `GLB_LISTE` (kulube, tas_ocagi, ocak_meydani), `?glb=0` / `ut_glb=0` kapatır. `modelVerisi` GLB parçalarını `Kurucu.ekle`'den geçirir (inşaat/hasar/ölçek/AO aynen); sahne çağ değişince önyükler, yükleme bitince yeniden kurar. Sözleşme: docs/GLB.md.
 - Test: 335 (334 geçti, 1 todo).
+
+## V2 / V2b — Blender pilotu (4 Ara 2026, Claude $1.16 + $1.04)
+- `tools/blender/ortak.py` + `tools/blender/tasdevri/{kulube,tas_ocagi,ocak_meydani}.py` → `public/models/tasdevri/*.glb` (696 / 1013 / 1108 üçgen; 41 / 68 / 72 KB). Lisans: docs/LISANSLAR.md.
+- İlk sürüm oyunda çok koyu/çizgiliydi (düz normaller cel ışıkta, 'toprak'/'kutuk' atlas çizgileri, AO bandı). V2b: GLB normalleri korunur (Shade Smooth örtü/kütük/alev), zemin 'duz', açık palet. Kaya/taş bloklar 'duz' dokuya alındı (moloz/tasBlok atlası siyah-beyaz benek yapıyordu — "Taş taşları çok koyu" cilası da karşılandı).
+- Önce/sonra: ut-report/rakip/glb-karsilastirma-{genel,merkez,tasocagi,kulube}-{tel,masa}.png (betik ut-report/glb-shot.mjs). Not: e2e'de `npx vite preview` öldürülünce alt süreç kalabiliyor — port çakışmasında eski dist sunulur.
+- Test: 336 (335 geçti, 1 todo).

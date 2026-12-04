@@ -46,10 +46,12 @@ export function parcalariCikar(kok) {
       if (!kaynak?.getAttribute('position')) return;
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', kaynak.getAttribute('position').clone());
+      const nor = kaynak.getAttribute('normal');
+      if (nor) geo.setAttribute('normal', nor.clone()); // Blender Shade Smooth/Flat korunur
       if (kaynak.index) geo.setIndex(kaynak.index.clone());
-      geo.applyMatrix4(o.matrixWorld);
+      geo.applyMatrix4(o.matrixWorld); // normaller de normal matrisiyle dönüşür
       const mat = Array.isArray(o.material) ? o.material[0] : o.material;
-      parcalar.push({ geo, ...malzemeCoz(mat) });
+      parcalar.push({ geo, ...malzemeCoz(mat), yumusak: !!nor });
       return;
     }
     const ad = (o.name || '').toLowerCase();

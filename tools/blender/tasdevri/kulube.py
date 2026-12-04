@@ -6,13 +6,13 @@ from ortak import *
 temizle(11)
 RX, RY, H, SIRT = 0.33, 0.36, 0.66, 0.13   # örtü taban elipsi, sırt yüksekliği, sırt yarı boyu (Y)
 
-TAHTA = malzeme('tahta', '#8a5a32')
-KUTUK = malzeme('kutuk', '#7d5030')
-DERI = [malzeme('deri', '#7a5236'), malzeme('deri', '#8d6440'), malzeme('deri', '#6a4630')]
-SAMAN = malzeme('saman', '#c9a35a')
-KOYU = malzeme('duz', '#2a1d14')
-TOPRAK = malzeme('toprak', '#8b6a45')
-TAS = [malzeme('moloz', '#9a958c'), malzeme('moloz', '#b5afa4')]
+TAHTA = malzeme('tahta', '#9a6a40')
+KUTUK = malzeme('kutuk', '#9a6a40')
+DERI = [malzeme('deri', '#c9a57a'), malzeme('deri', '#d3b089'), malzeme('deri', '#bd9a70')]
+SAMAN = malzeme('saman', '#d9b766')
+KOYU = malzeme('duz', '#2a1d14')   # yalnız küçük kapı içi
+TOPRAK = malzeme('duz', '#a8865a')
+TAS = [malzeme('duz', '#b9b3a8'), malzeme('duz', '#cfc8bc')]
 
 
 def P(a, t, it=0.0):
@@ -57,12 +57,12 @@ for i in range(N):
     on = abs(math.sin((a0 + a1) / 2) + 1) < 0.12   # kapı şeridi
     ts = [0.46, 0.7, 0.93] if on else [0.0, 0.45, 0.93]
     it = r(0.0, 0.015)
-    nk = []
+    nk, am = [], (a0 + a1) / 2   # orta sütun: şerit içinde eğrilik → Shade Smooth yumuşak geçiş
     for t in ts:
-        nk += [P(a0, t, it + (r(-0.01, 0.01) if 0 < t < 0.9 else 0)), P(a1, t, it)]
-    yz = [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(len(ts) - 1)]
+        nk += [P(a0, t, it + (r(-0.01, 0.01) if 0 < t < 0.9 else 0)), P(am, t, it), P(a1, t, it)]
+    yz = [(3 * k + j, 3 * k + j + 1, 3 * k + j + 4, 3 * k + j + 3) for k in range(len(ts) - 1) for j in (0, 1)]
     mat = SAMAN if i in (3, 9) else DERI[RNG.randrange(3)]
-    ag(nk, yz, mat, 'ortu')
+    ag(nk, yz, mat, 'ortu', yumusak=True)
 # kapı: içe çekik koyu yüzey
 nk, yz = [], []
 for j in range(4):

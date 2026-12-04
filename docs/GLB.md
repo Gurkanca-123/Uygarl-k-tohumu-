@@ -10,7 +10,7 @@ Yükleyici: `src/render/glb.js` · kullanım: `src/render/binalar.js` `modelVeri
 ## Geometri
 - Birim = karo: 1×1 bina ~0.9 genişlik, 2×2 ~1.8. Y yukarı, taban y=0 (yükleyici ZEMIN_Y kadar kaydırır), merkez orijinde. Kapı +Z yönüne.
 - Oyun, prosedürel modellerdeki gibi ek ölçek uygular (konut/üretim ×1.24, merkez ×1.3, seviye başına +0.04); modeli bu ölçek olmadan hazırla.
-- Doku koordinatı (UV), köşe rengi ve normaller yok sayılır: UV atlas üzerinden dünya konumundan üretilir, normaller düz (flat) hesaplanır.
+- Doku koordinatı (UV) ve köşe rengi yok sayılır: UV atlas üzerinden dünya konumundan üretilir. Normaller dışa aktarılır: Blender'daki Shade Smooth/Flat aynen kullanılır (normal yoksa düz hesaplanır).
 - İnşaat aşamaları parçaların yüksekliğine göre gösterilir: binayı birkaç nesneye böl (temel, duvar, çatı) ki inşaat kademeli görünsün.
 - Tek seviye, tek varyant, LOD yok (V1).
 

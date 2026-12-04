@@ -76,3 +76,27 @@ test('glb: modelVerisi GLB varken parçaları kullanır, yokken mimari motora d�
   assert.equal(geri.glb, false);
   assert.equal(ucgen(geri.ana) > 0, true);
 });
+
+test('glb: GLB normalleri korunur, dünya dönüşümüyle döner ve modelVerisi pürüzsüz bırakır', () => {
+  const g = new THREE.ConeGeometry(0.5, 0.6, 6); // pürüzsüz yan normalleri taşır
+  const s = new THREE.Scene();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ name: 'saman' }));
+  m.rotation.y = Math.PI / 2; s.add(m);
+  const r = parcalariCikar(s);
+  const [p] = r.parcalar;
+  assert.equal(p.yumusak, true);
+  const kn = g.getAttribute('normal'), n = p.geo.getAttribute('normal');
+  assert.ok(n && n.count === kn.count);
+  const bek = new THREE.Vector3().fromBufferAttribute(kn, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+  assert.ok(new THREE.Vector3().fromBufferAttribute(n, 0).distanceTo(bek) < 1e-5, 'normal döndürülmeli');
+  // normalsiz parça → yumusak false (düz hesaplanır)
+  const d = new THREE.BufferGeometry(); d.setAttribute('position', g.getAttribute('position').clone());
+  const s2 = new THREE.Scene(); s2.add(new THREE.Mesh(d, new THREE.MeshStandardMaterial()));
+  assert.equal(parcalariCikar(s2).parcalar[0].yumusak, false);
+  // modelVerisi: yan yüz üçgeninin köşe normalleri farklı kalmalı (flat'e çevrilmemeli)
+  glbTestAyarla('kulube', r); glbGecersiz('kulube');
+  const an = modelVerisi('kulube', 1, '', 0, true).ana.getAttribute('normal');
+  const v = (i) => new THREE.Vector3().fromBufferAttribute(an, i);
+  assert.ok(v(0).distanceTo(v(1)) > 1e-3 || v(1).distanceTo(v(2)) > 1e-3, 'pürüzsüz normal korunmalı');
+  glbTestAyarla('kulube', undefined); glbGecersiz('kulube');
+});

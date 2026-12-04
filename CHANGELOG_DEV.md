@@ -1,5 +1,9 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — V2b GLB koyuluk/çizgi düzeltmesi (Opus 5.5)
+- `glb.js parcalariCikar`: GLB `normal` özniteliği kopyalanır (matrixWorld ile döner), parça `yumusak: !!normal`; `binalar.js` GLB dalı `yumusak: p.yumusak` geçirir (AO/malzeme değişmedi). `docs/GLB.md`: Shade Smooth/Flat aynen kullanılır. Test: normal korunması + dönüşüm + modelVerisi'nde pürüzsüzlük.
+- `ortak.py`: `_nesne/ag(yumusak=bool|f(yüz))`; silindir yan yüzleri ve koni yan yüzleri Shade Smooth (kapak/taban flat), `birlestir` yüz bayrağını korur; kaya/kutu flat. Kulübe örtü şeritleri orta sütunlu + smooth. Toprak disk/yamalar 'duz'; palet aydınlatıldı (saman #d9b766, deri #c9a57a, ahşap #9a6a40, toprak #a8865a, kaya #b9b3a8/#cfc8bc, kesme taş #d6cdbb). Ocak meydanı: disk 0.02 + iç meydan 0.02, halka/kütük/ateş Z0=0.04. Üçgen: 696 / 1013 / 1108. Oyunda görüntü denenmedi.
+
 ## 2026-12-04 — V2 Blender pilotu (Opus 5.5)
 - `tools/blender/ortak.py` (temizle, malzeme(doku,hex[,isil]) sRGB→doğrusal, silindir/koni/kutu(pah,sars)/kaya(ikosfer)/yama/ag, bos, grup birleştirme, disari: GLB +Y, Draco/UV yok, üçgen/ayak izi/başlık/boyut yazdırır). `tools/blender/tasdevri/{kulube,tas_ocagi,ocak_meydani}.py` → `public/models/tasdevri/*.glb`: 640 / 1013 / 1102 üçgen, 44.6 / 71.5 / 74.2 KB (düz normal ayrık köşe → 2×2'ler 60 KB üstü). Gruplar: temel/iskelet/ortu, zemin/kaya/iskele/yigin, zemin/halka/ocak. `docs/LISANSLAR.md` açıldı. Oyunda görüntü denenmedi.
 
