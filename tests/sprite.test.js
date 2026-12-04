@@ -15,9 +15,9 @@ const sahteDoku = () => { const d = new THREE.Texture(); d.image = { width: 200,
 const spriteBul = (grup) => { let s = null; grup.traverse((o) => { if (o.isSprite) s = o; }); return s; };
 const bina = { id: 'kulube', uid: 1, x: 4, y: 4, seviye: 1 };
 
-test('sprite: varsayılan açık; Göçebe + Taş Devri + Bronz listesi, her girişin PNG dosyası var', () => {
+test('sprite: varsayılan açık; Göçebe + Taş Devri + Bronz + Antik listesi, her girişin PNG dosyası var', () => {
   assert.equal(spriteAcik(), true);
-  assert.equal(Object.keys(SPRITE_LISTE).length, 30);
+  assert.equal(Object.keys(SPRITE_LISTE).length, 41);
   for (const [id, b] of Object.entries(SPRITE_LISTE)) {
     assert.ok(BINALAR.find((x) => x.id === id && x.cag === b.cag), id);
     assert.ok(fs.existsSync(new URL(`../public/sprites/${b.cag}/${id}.png`, import.meta.url)), id);
@@ -37,9 +37,15 @@ test('sprite: önyükleme verilen çağı ve alt çağları kapsar', () => {
 
 test('sprite: bronz önyüklemesi bronz + taş devri + göçebe içerir; göçebe bronz içermez', () => {
   const b = spriteOnyukleListesi('bronz');
-  assert.deepEqual(new Set(b), new Set(Object.keys(SPRITE_LISTE)));
+  assert.deepEqual(new Set(b), new Set(Object.keys(SPRITE_LISTE).filter((id) => SPRITE_LISTE[id].cag !== 'antik')));
   for (const cag of ['bronz', 'tasdevri', 'gocebe']) assert.ok(b.some((id) => SPRITE_LISTE[id].cag === cag), cag);
   assert.ok(!spriteOnyukleListesi('gocebe').some((id) => SPRITE_LISTE[id].cag === 'bronz'));
+});
+
+test('sprite: antik önyüklemesi antik + bronz + taş devri + göçebe içerir; bronz antik içermez', () => {
+  const a = spriteOnyukleListesi('antik');
+  for (const cag of ['antik', 'bronz', 'tasdevri', 'gocebe']) assert.ok(a.some((id) => SPRITE_LISTE[id].cag === cag), cag);
+  assert.ok(!spriteOnyukleListesi('bronz').some((id) => SPRITE_LISTE[id].cag === 'antik'));
 });
 
 test('sprite: doku yokken eski model', () => {

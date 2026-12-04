@@ -133,3 +133,29 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - Görüntüler: ut-report/sprite/koy-bronz-sonra-{genel,yakin}-{tel,masa}.png, once-sonra-bronz-yakin-masa.png, bina-{sifaci_cadiri,totem,magara_resmi,alet_yapimcisi}-sonra-{tel,masa}.png, duzeltilen-3-bina-masa.png.
 - Kalan: üretilenler biraz daha "detaylı/gerçekçi", kesilenler daha düz boyalı — yan yana fark ediliyor; Bronz'da çim yerine hafif tozlu kaide izi; inşaat hâli 3D; mevsim ışığı yok.
 - Test: 344 (343 geçti, 1 todo).
+
+## S4 — Antik Çağ sprite'ları + ton eşleme + ayrıştırma (4 Ara 2026, Claude $0.30)
+- Antik 11 bina sprite oldu (`public/sprites/antik/`). Liste 41 giriş; 3D kalan yalnız cit + nobet_citi. `?sprite=0` duruyor.
+- Üretilenler bu kez kesilmiş Antik sprite'ları (tas_ev, kutuphane, hamam) stil referansı yapılarak "düşük detay, düz renk alanları" istemiyle üretildi (7 deneme, 6 seçildi; bag_bahce 1. deneme fazla detaylıydı, yenilendi).
+- Ton eşleme: kes.py üretilen görseli önce katalog çözünürlüğüne (205 px) indirip kesilenler gibi 3x büyütüyor → aynı yumuşaklık. Eski 8 üretilen PNG de bu hatla yenilendi (fark hafif ama yönü doğru).
+- Ayrıştırma: sulanan_tarla (yeşil arpa + sulama kanalları + şaduf) ve demirci (arduvaz çatı, örs, silah rafı) yeni üretim; artık tahil_bahcesi / eritme_firini ile aynı çizim değil.
+- kil_ocagi / maden_ocagi: köy vitrini betiğine (ut-report/koy-shot.mjs, ZORLA=1) uygun kaynak karosu yoksa yedek yer eklendi; Bronz ve Antik görüntülerinde görünüyorlar. Oyunda yalnız uygun arazide kurulurlar (değişmedi).
+
+| Bina | Kaynak | Not |
+|---|---|---|
+| tas_ev | A Taş Ev (Demir satırı) | iyi |
+| kisla | A Kışla | iyi (ahşap talim alanı; Antik için biraz sade) |
+| hamam | B Hamam (Orta Çağ) | iyi (kubbeli) |
+| kutuphane | B Kütüphane (Rönesans, sütunlu) | iyi |
+| darphane | B Banka (Rönesans) | iyi; altın arma, darphane gibi duruyor |
+| agora | ÜRETİLDİ | sütunlu stoa, tezgâhlar, heykel |
+| mermer_ocagi | ÜRETİLDİ | basamaklı beyaz ocak, vinç, bloklar |
+| bag_bahce | ÜRETİLDİ | asma sıraları, iki ağaç, taş duvar (2. deneme) |
+| liman | ÜRETİLDİ | taş rıhtım, iskele, kürekli gemi, amforalar |
+| su_kemeri | ÜRETİLDİ | 3 kemer, su kanalı, havuz |
+| tiyatro | ÜRETİLDİ | basamaklı oturma, sahne binası, serviler (en düz/sade olanı) |
+
+- Görüntüler: ut-report/sprite/koy-antik-{once,sonra}-{genel,yakin}-{tel,masa}.png, once-sonra-antik-genel-masa.png, antik-sprite-pafta.png, antik-sprite-yakin.png, ayrim-tarla-demirci.png, koy-bronz-sonra-*.png, bina-{tiyatro,liman,demirci,sulanan_tarla,kil_ocagi,maden_ocagi}-sonra-{tel,masa}.png.
+- Kalan kusurlar: liman vitrinde iç karaya yerleşti (betik yedeği; oyunda kıyıda) — kendi su parçası iç karada tuhaf durabilir; tiyatro diğerlerinden düz/plastik; tiyatro çim diskinden sol altta küçük yeşil iz; kisla Antik için sade; inşaat hâli 3D; mevsim ışığı yok; sprite klasörleri toplam ~12 MB (PNG, sıkıştırma/WebP sonraki iş).
+- Test: 345 (344 geçti, 1 todo). Build temiz.
+- Sırada: Orta Çağ sprite'ları.

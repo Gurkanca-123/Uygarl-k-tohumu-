@@ -1,5 +1,10 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — S4 Antik sprite'ları + üretilenlerde ton eşleme (Opus 5.5)
+- `sprite.js`: `SPRITE_LISTE` 41 giriş (+11 Antik, `public/sprites/antik/`); Antik ölçekleri oyunda görüntüyle ayarlandı (genislik ayak izine göre çarpan; 2x2/3x3 ≈ 1.0).
+- `tools/sprite/kes.py`: üretilen görsel önce 205 px'e (katalog çözünürlüğü) inip kesilenler gibi 3x büyütülür (ton/detay farkı azalır; 8 eski üretilen PNG yeniden üretildi). `CIM` tablosu: üretilende çim silme kapsamı tam/alt/yok (asma, ekin, servi korunur). sulanan_tarla ve demirci yeni üretimle tahil_bahcesi/eritme_firini'nden ayrıldı.
+- Test: sprite.test.js (41 giriş, antik önyüklemesi; bronz testi "antik dışı" olarak daraltıldı).
+
 ## 2026-12-04 — S3 Bronz sprite'ları + totem (Opus 5.5)
 - `sprite.js`: `SPRITE_LISTE` 30 giriş (+totem, +12 Bronz); alet_yapimcisi/magara_resmi/sifaci_cadiri yeni PNG ölçüleri. Yalnız cit/nobet_citi 3D; üretilen görsellerin kaynağı `docs/referans/uretilen/`.
 - Test: sprite.test.js (30 giriş, bronz önyüklemesi). PNG'ler tools/sprite/kes.py çıktısı (8'i GenerateImage üretimi); ölçekler oyunda görüntüyle ayarlandı.

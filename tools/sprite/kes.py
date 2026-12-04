@@ -33,15 +33,30 @@ H = {
  'kuyu':              ('B', 537, 573, 103, 148, (18, 42), 0.05),
  'kil_ocagi':         ('B', 640, 700, 103, 150, (18, 42), 0.05),
  'maden_ocagi':       ('B', 700, 760, 176, 219, (18, 42), 0.05),
+ # Antik (A Demir satırı: Taş Ev, Kışla; B Orta Çağ: Hamam; B Rönesans: Kütüphane, Banka→Darphane)
+ 'tas_ev':            ('A', 212, 296, 181, 244, (18, 42), 0.05),
+ 'kisla':             ('A', 518, 640, 180, 244, (18, 42), 0.05),
+ 'hamam':             ('B', 624, 684, 251, 292, (18, 42), 0.05),
+ 'kutuphane':         ('B', 478, 546, 323, 366, (18, 42), 0.05),
+ 'darphane':          ('B', 541, 592, 323, 366, (18, 42), 0.2),
 }
 # Üretilen (GenerateImage, docs/referans/uretilen/<id>.jpg; 1024 px, düz koyu arka plan): tüm kare, küçültülür
-for _n in ['sifaci_cadiri', 'magara_resmi', 'totem', 'alet_yapimcisi', 'kerpic_ev', 'koy_meydani', 'pazar_yeri', 'mabet']:
+for _n in ['sifaci_cadiri', 'magara_resmi', 'totem', 'alet_yapimcisi', 'kerpic_ev', 'koy_meydani', 'pazar_yeri', 'mabet',
+           'agora', 'mermer_ocagi', 'bag_bahce', 'liman', 'su_kemeri', 'tiyatro',
+           'sulanan_tarla', 'demirci']:   # S4: tahil_bahcesi / eritme_firini ile aynı çizimden ayrıldı
   H[_n] = ('G:' + _n, 0, 1024, 0, 1024, (18, 42), 0.05)
-OLCEK = {'A': 3, 'B': 4, 'G': 0.6}
+# çim kaidesi silme kapsamı (üretilenler): 'tam' = tüm görüntüde yeşil zemin saydam (ilk 8); 'alt' = kesilenler gibi yalnız alt bant; 'yok'
+CIM = {'agora': 'alt', 'mermer_ocagi': 'alt', 'su_kemeri': 'alt', 'tiyatro': 'alt', 'bag_bahce': 'yok', 'liman': 'yok', 'sulanan_tarla': 'yok', 'demirci': 'yok'}
+# üretilen görsel önce katalog çözünürlüğüne indirilir (1024 -> G_PX), sonra kesilenler gibi 3x büyütülür:
+# aynı yumuşaklık/fırça izi → kesilen sprite'larla ton ve detay farkı azalır
+G_PX = int(os.environ.get('G_PX', 205))
+OLCEK = {'A': 3, 'B': 4, 'G': 3}
 TON0 = float(os.environ.get('TON0', 54))   # bu tondan (derece) yeşile doğru = çim   # genis katalogda bina küçük: daha çok büyüt
 def kes(n, k, x0, x1, y0, y1, esik, tut):
   if k.startswith('G:'):
-    c = np.asarray(Image.open(f'{REF}/uretilen/{k[2:]}.jpg').convert('RGB').crop((x0, y0, x1, y1))).astype(np.float32); k = 'G'
+    gi = Image.open(f'{REF}/uretilen/{k[2:]}.jpg').convert('RGB').crop((x0, y0, x1, y1))
+    gi = gi.resize((G_PX, round(G_PX * gi.height / gi.width)), Image.LANCZOS)
+    c = np.asarray(gi).astype(np.float32); k = 'G'
   else:
     im = A if k == 'A' else B
     c = np.asarray(im.crop((int(x0*S), int(y0*S), int(x1*S), int(y1*S)))).astype(np.float32)
@@ -92,7 +107,8 @@ def kes(n, k, x0, x1, y0, y1, esik, tut):
   ton = np.where(mx == r_, 60 * (g_ - b_) / np.maximum(mx - mn, 1), np.where(mx == g_, 120 + 60 * (b_ - r_) / np.maximum(mx - mn, 1), 0))
   yesil = np.clip((ton - (TON0 - 7 if k == 'G' else TON0)) / 8, 0, 1) * np.clip((ton < 170), 0, 1) * np.clip((doy - 0.3) / 0.15, 0, 1)
   yesil = nd.gaussian_filter(yesil, 1.2)
-  bant2 = np.ones_like(yy) if k == 'G' else np.clip((yy - 0.45) / 0.2, 0, 1)   # üretilende çim diski tümüyle zemin
+  cim = CIM.get(n, 'tam') if k == 'G' else 'alt'
+  bant2 = np.ones_like(yy) if cim == 'tam' else np.clip((yy - 0.45) / 0.2, 0, 1) * (cim != 'yok')
   al = al * (1 - 0.95 * yesil * bant2)
   al = nd.gaussian_filter(al, 0.7) * (al > 0.02)
   al[al < 0.06] = 0   # sönük artık alfa yok (dikdörtgen kenar çizgisi/derinlik izi oluşmasın)

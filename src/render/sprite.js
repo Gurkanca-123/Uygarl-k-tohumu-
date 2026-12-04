@@ -38,6 +38,18 @@ export const SPRITE_LISTE = {
   kuyu: S('bronz', 0.8, 0.15),
   muhafiz_kulesi: S('bronz', 1.1, 0.13),
   mabet: S('bronz', 1.0, 0.2),
+  // Antik
+  agora: S('antik', 1.0, 0.2),
+  tas_ev: S('antik', 1.3, 0.15),
+  mermer_ocagi: S('antik', 0.95, 0.2),
+  bag_bahce: S('antik', 1.0, 0.2),
+  darphane: S('antik', 1.2, 0.15),
+  liman: S('antik', 1.0, 0.2),
+  su_kemeri: S('antik', 0.95, 0.2),
+  hamam: S('antik', 1.0, 0.15),
+  kutuphane: S('antik', 1.0, 0.15),
+  tiyatro: S('antik', 1.0, 0.2),
+  kisla: S('antik', 1.05, 0.15),
 };
 const CAG_SIRA = Object.fromEntries(CAGLAR.map((c) => [c.id, c.sira]));
 
