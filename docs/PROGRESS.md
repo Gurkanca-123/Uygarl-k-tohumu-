@@ -34,3 +34,9 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - Ekonomi çarpanları (başlangıç kaynak, üretim, yiyecek tüketimi) bağlandı; merhamet yalnız Kolay'da.
 - Kayıt sürüm 5 (`goc4to5`: barisci/rahat → kolay). Yeni Oyun → "Zorluk seç" adımı (tarayıcıda doğrulandı: Zor seçimi durumda 'zor').
 - Test: 300 (299 geçti, 1 todo). Ekran: ut-report/rakip/zorluk-menu-tel.png
+
+## R10 — Rakip akınları ve savaş (4 Ara 2026, Claude $2.34)
+- `rakip_akini` / `rakip_ordusu` tehditleri (yalnız rakip tetikler, normal havuzda yok); akın niyeti → atıflı uyarı; savaşta 6 günde bir ordu. Güç × nüfus oranı (0,6–1,8) × zorluk `saldiri` × saldırgan 1,15; oyuncu RNG'si çekilmez.
+- Sonuç → kaynak rakibin ilişkisi (püskürtme +5 & rakip nüfus −%10, kısmi −3, yenilgi −8, haraç +6); savaşta 2 püskürtme → 'gergin'.
+- Sapmalar: rakip tehdidi nefes süresi + gerginlik ≥ 60 (`RAKIP_GERGINLIK_MIN`) bekler (antik aralık ölçütü için); şemada `istege` (eksik alan eklenmez).
+- Test: 309 (308 geçti, 1 todo).

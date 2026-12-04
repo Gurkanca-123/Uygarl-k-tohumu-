@@ -20,6 +20,11 @@ import {
   degistiriciEkle, kaynakUygula, kaynakYeter, eksikMetni, olayKilitli, OLAY_KILIDI, hataDon, serbestAnahtar, KAYNAK,
 } from './yardimci.js';
 import { rngBaslat, rngSonraki, rngTamsayi, rngAgirlikli } from './rng.js';
+import {
+  RAKIP_ZORLUK, RAKIP_GUC_ORAN, RAKIP_SALDIRGAN_GUC, RAKIP_TEHDIT_ILISKI, RAKIP_PUSKURTME_NUFUS, RAKIP_YORGUNLUK_PUSKURTME,
+  RAKIP_GERGINLIK_MIN,
+} from '../data/rakipler.js';
+import { durumuIliskiyeGoreAyarla, iliskiKirp } from './rakip.js';
 import { karoAt, merkezNokta, sinirYaricapi } from '../world/harita.js';
 import { kosulSaglanir } from './olay.js';
 import { savunmaHesapla, cevreSavunmasi } from './savunma.js';
@@ -47,7 +52,7 @@ export const tehditCagda = (t, cagId) => (t.cagaGore?.[cagId] ? { ...t, ...t.cag
 export const cagDarbe = (d) => TEHDIT_CAG_DARBE[d.cag] || TEHDIT_CAG_DARBE.gocebe;
 // Aktif tehdit varsayılan alanları (eski kayıt / test durumları için de `?? ` ile okunur).
 export const AKTIF_VARSAYILAN = { tavir: 'savun', bilinen: false, erteleme: 0, tahkimat: false, evre: 'uyari', karar: false,
-  elciDenendi: false, silah: 0 };
+  elciDenendi: false, silah: 0 }; // rakipId (R10) yalnız rakip tehdidinde bulunur
 
 // Kopya üstünde RNG (tehdit akışı).
 function tz(d) {
@@ -95,7 +100,7 @@ export function adayTehditler(d) {
   const s = CAG_SIRA[d.cag];
   const z = zorlukTanim(d);
   const gun = d.tur + 1;
-  return TEHDITLER.filter((t) => CAG_SIRA[t.cagMin] <= s && s <= (t.cagMax ? CAG_SIRA[t.cagMax] : SON_SIRA)
+  return TEHDITLER.filter((t) => !t.yalnizRakip && CAG_SIRA[t.cagMin] <= s && s <= (t.cagMax ? CAG_SIRA[t.cagMax] : SON_SIRA)
     && (!z.turler || z.turler.includes(t.tur)) && !((d.tehdit.bekleme[t.id] ?? -Infinity) > gun)
     && kosulSaglanir(d, t.kosul) && ozelKosulSaglanir(d, t.ozelKosul));
 }
@@ -262,23 +267,71 @@ function artisZar(d) {
 }
 
 // Kopya üstünde: tehdit doğar (uyarı aşaması). Güç doğumda bir kez hesaplanır (öngörülebilirlik).
-export function tehditDogur(d, t, bildirimler) {
+// `rakip` verilirse (R10) güç rakip gücüyle ölçeklenir ve aktif.rakipId atanır.
+export function tehditDogur(d, t, bildirimler, rakip = null) {
   const T = d.tehdit;
   const z = zorlukTanim(d);
-  const guc = tehditGucu(d, t);
+  const guc = rakip ? rakipTehditGucu(d, t, rakip) : tehditGucu(d, t);
   const gozcu = gozcuVar(d);
   const uyari = t.uyari + (gozcu ? 1 : 0) + z.uyariEk + (merhametVar(d) && !z.uyariEk ? 1 : 0);
   const aralik = [Math.floor(guc * TEHDIT_ARALIK[0]), Math.ceil(guc * TEHDIT_ARALIK[1])];
   const bilinen = gozcu || d.istatistik?.sonTur?.eylem === 'kesfet';
-  T.aktif = { id: t.id, guc, aralik, kalan: uyari, ...AKTIF_VARSAYILAN, bilinen };
+  T.aktif = { id: t.id, guc, aralik, kalan: uyari, ...AKTIF_VARSAYILAN, bilinen, ...(rakip ? { rakipId: rakip.id } : {}) };
   T.bekleme = { ...T.bekleme, [t.id]: d.tur + 1 + (t.bekleme ?? TEHDIT_BEKLEME) };
   const c = tehditCagda(t, d.cag);
-  bildir(bildirimler, 'tehdit_uyari', `⚠ ${c.isaret}: ${c.ad} ${uyari} gün içinde gelecek.`, 'uyari',
-    { tehdit: t.id, kalan: uyari, guc: bilinen ? guc : null, aralik });
+  bildir(bildirimler, 'tehdit_uyari', `⚠ ${c.isaret}: ${tehditAdi(d, c, T.aktif)} ${uyari} gün içinde gelecek.`, 'uyari',
+    { tehdit: t.id, kalan: uyari, guc: bilinen ? guc : null, aralik, ...(rakip ? { rakip: rakip.id } : {}) });
 }
 
-function gecmisEkle(d, id, guc, savunma, sonuc) {
-  d.tehdit.gecmis = [...d.tehdit.gecmis, { tur: d.tur, id, guc, savunma: Math.round(savunma * 100) / 100, sonuc }].slice(-TEHDIT_GECMIS);
+// ---------- R10: rakip uygarlık tehditleri ----------
+const rakipBul = (d, id) => (id ? (d.rakipler || []).find((r) => r && r.id === id) : null) || null;
+// Bildirim adı: rakip tehdidinde "Rakip akını (AD)".
+export function tehditAdi(d, t, a) {
+  const r = rakipBul(d, a?.rakipId);
+  return r ? `${t.ad} (${r.ad})` : t.ad;
+}
+// Güç: tehditGucu × kırp(rakip nüfus / oyuncu nüfus) × RAKIP_ZORLUK.saldiri × (saldırgan ×1,15). RNG çekmez.
+export function rakipTehditGucu(d, t, r) {
+  const oran = sinirla((r.nufus || 0) / Math.max(1, d.nufus || 0), RAKIP_GUC_ORAN[0], RAKIP_GUC_ORAN[1]);
+  const saldiri = (RAKIP_ZORLUK[d.zorluk] || RAKIP_ZORLUK[VARSAYILAN_ZORLUK]).saldiri;
+  const kisilik = r.kisilik === 'saldirgan' ? RAKIP_SALDIRGAN_GUC : 1;
+  return Math.max(1, Math.ceil(tehditGucu(d, t) * oran * saldiri * kisilik - 1e-9));
+}
+// Kopya üstünde: rakip `r` için `tehditId` doğar. Yuva doluysa / olay açıksa / zorluk türü yasaklıysa false (bekler).
+export function rakipTehditDogur(d, r, tehditId, bildirimler) {
+  // Tempo: nefes süresine ve gerginlik eşiğine uyar (TEHDIT.md §9 aralık hedefi korunur).
+  if (!d.tehdit || d.tehdit.aktif || d.olay?.aktif || d.tehdit.nefesKalan > 0
+    || (d.tehdit.gerginlik ?? 0) < RAKIP_GERGINLIK_MIN) return false;
+  const t = TEHDIT[tehditId];
+  const z = zorlukTanim(d);
+  if (!t || (z.turler && !z.turler.includes(t.tur))) return false;
+  tehditDogur(d, t, bildirimler, r);
+  return true;
+}
+// Kopya üstünde: sonuç → kaynak rakibin ilişkisi/nüfusu; savaşta ardışık püskürtme sayacı (2'de 'gergin'e döner).
+function rakipSonucUygula(d, rakipId, sonuc, bildirimler) {
+  const i = (d.rakipler || []).findIndex((r) => r && r.id === rakipId);
+  if (i < 0) return;
+  const r = { ...d.rakipler[i] };
+  r.iliski = iliskiKirp((r.iliski || 0) + (RAKIP_TEHDIT_ILISKI[sonuc] || 0));
+  if (sonuc === 'puskurtme') r.nufus = Math.max(0, Math.round((r.nufus || 0) * (1 - RAKIP_PUSKURTME_NUFUS)));
+  if (r.durum === 'savas') {
+    r.savasPuskurtme = sonuc === 'puskurtme' ? (r.savasPuskurtme || 0) + 1 : 0;
+    if (r.savasPuskurtme >= RAKIP_YORGUNLUK_PUSKURTME) {
+      r.durum = 'gergin';
+      r.savasPuskurtme = 0;
+      r.savasSayac = 0;
+      bildir(bildirimler, 'rakip_yorgun', `${r.ad} savaştan yoruldu, barışa yanaşıyor.`, 'iyi', { rakip: r.id });
+    }
+  }
+  durumuIliskiyeGoreAyarla(r);
+  d.rakipler = d.rakipler.map((x, j) => (j === i ? r : x));
+}
+
+function gecmisEkle(d, id, guc, savunma, sonuc, rakipId = null) {
+  d.tehdit.gecmis = [...d.tehdit.gecmis, { tur: d.tur, id, guc, savunma: Math.round(savunma * 100) / 100, sonuc,
+    ...(rakipId ? { rakipId } : {}) }]
+    .slice(-TEHDIT_GECMIS);
 }
 function iliskiEkle(d, kaynak, n) {
   d.tehdit.iliski = { ...d.tehdit.iliski, [kaynak]: sinirla((d.tehdit.iliski[kaynak] || 0) + n, -100, 100) };
@@ -342,7 +395,8 @@ function nufusKaybi(d, t, y, bildirimler) {
 export function tehditVaris(d, bildirimler) {
   const T = d.tehdit;
   const a = T.aktif;
-  const t = tehditCagda(TEHDIT[a.id], d.cag);
+  const t0 = tehditCagda(TEHDIT[a.id], d.cag);
+  const t = a.rakipId ? { ...t0, ad: tehditAdi(d, t0, a) } : t0;
   const guc = varisGucu(d, a);
   const savunma = savunmaHesapla(d);
   sonTur(d).tehditVaris = true;
@@ -369,7 +423,7 @@ export function tehditVaris(d, bildirimler) {
     degistiriciEkle(d, { id: 'saklanma', sure: s.sure, etki: { uretim: { etiket: '*', carpan: s.carpan } } });
     T.gerginlik = TEHDIT_SAKLAN_GERGINLIK;
     T.un = 0;
-    gecmisEkle(d, t.id, guc, savunma, 'saklan');
+    gecmisEkle(d, t.id, guc, savunma, 'saklan', a.rakipId);
     bildir(bildirimler, 'tehdit_varis', `${t.ad} geldi; halk saklandı${kayipMetni(kayip) ? ` (${kayipMetni(kayip)} geride kaldı)` : ''}.`,
       'bilgi', { ...ek, sonuc: 'saklan', kayip });
     return 'saklan';
@@ -384,7 +438,7 @@ export function tehditVaris(d, bildirimler) {
     T.gerginlik = TEHDIT_PUSKURTME.gerginlik;
     T.artArdaYenilgi = 0;
     T.haracSayac = Math.max(0, T.haracSayac - 1);
-    if (t.kaynak === 'komsu') iliskiEkle(d, t.kaynak, TEHDIT_PUSKURTME.iliski);
+    if (t.kaynak === 'komsu' || t.kaynak === 'rakip') iliskiEkle(d, t.kaynak, TEHDIT_PUSKURTME.iliski);
     const km = Object.entries(kazanc).filter(([, m]) => m > 0).map(([r, m]) => `+${Math.round(m)} ${KAYNAK[r].ad}`).join(', ');
     bildir(bildirimler, 'tehdit_varis', `${t.ad} püskürtüldü (🛡 ${fmt(savunma)} / ⚔ ${guc})${km ? `; ganimet: ${km}` : ''}.`, 'iyi',
       { ...ek, sonuc, ganimet: kazanc });
@@ -413,7 +467,8 @@ export function tehditVaris(d, bildirimler) {
       + 'Köy toparlanıyor (5 tur huzur +5, onarım bedava).', 'uyari', { ...ek, sonuc, kayip });
   }
   T.sonSonuc = sonuc;
-  gecmisEkle(d, t.id, guc, savunma, sonuc);
+  gecmisEkle(d, t.id, guc, savunma, sonuc, a.rakipId);
+  if (a.rakipId) rakipSonucUygula(d, a.rakipId, sonuc, bildirimler);
   return sonuc;
 }
 const fmt = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
@@ -480,10 +535,11 @@ export function haracOde(durum) {
   T.haracSayac = Math.min(TEHDIT_HARAC.sayacMax, T.haracSayac + 1);
   T.gerginlik = TEHDIT_HARAC.gerginlik;
   T.un = 0;
-  if (t.kaynak === 'komsu') iliskiEkle(d, t.kaynak, TEHDIT_HARAC.iliski);
-  gecmisEkle(d, t.id, a.guc, savunmaHesapla(d), 'harac');
+  if (t.kaynak === 'komsu' || t.kaynak === 'rakip') iliskiEkle(d, t.kaynak, TEHDIT_HARAC.iliski);
+  gecmisEkle(d, t.id, a.guc, savunmaHesapla(d), 'harac', a.rakipId);
   const bildirimler = [];
-  bildir(bildirimler, 'tehdit_varis', `${tehditAlan(t, d.cag, 'ad')} uzaklaştı (${kayipMetni(m) || 'bedelsiz'} verildi). Sonraki tehditler biraz daha güçlü gelecek.`,
+  if (a.rakipId) rakipSonucUygula(d, a.rakipId, 'harac', bildirimler);
+  bildir(bildirimler, 'tehdit_varis', `${tehditAdi(d, t, a)} uzaklaştı (${kayipMetni(m) || 'bedelsiz'} verildi). Sonraki tehditler biraz daha güçlü gelecek.`,
     'bilgi', { tehdit: t.id, sonuc: 'harac', kayip: m });
   return { durum: d, bildirimler };
 }

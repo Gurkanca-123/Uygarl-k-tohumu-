@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R10 rakip akınları ve savaş (Opus 5.5)
+- Tehdit motoruna bağlı (ayrı simülatör yok). `data/tehditler.js` kaynak `rakip` + `rakip_akini`/`rakip_ordusu` (`yalnizRakip`, agirlik 0; ordu Bronz+ istila benzeri sonuç, sabit tazminat). `data/rakipler.js` R10 sabitleri. `core/tehdit.js` `rakipTehditDogur`/`rakipTehditGucu`/`tehditAdi`, sonuç → rakip ilişkisi/nüfusu, savaşta 2 püskürtme → 'gergin'. `core/rakip.js` `rakipSaldirilari` (akın niyeti; savaşta 6 günde bir; yuva/olay/nefes/gerginlik<60 ise bekler). Şema: `istege` alanı (rakipId, savasPuskurtme, savasSayac; sürüm bump yok). `tests/tehdit_rakip.test.js` (9 test); `tehdit_caglar` sayım testi yalnız-rakip satırları hariç sayar.
+
 ## 2026-12-04 — R12a dört zorluk düzeyi (Opus 5.5)
 - `data/denge.js` `ZORLUK` = kolay/normal/zor/cokzor (+yenilgi, merhamet, baslangic, uretim, tuketim, kotuOlay, kurtarma, aciklama; mvp kalktı), `MERHAMET_ZORLUK='kolay'`; `RAKIP_ZORLUK` +`saldiri` (yalnız veri). Çekirdek: başlangıç kaynağı/üretim (vergi hariç)/yiyecek tüketimi çarpanı, merhamet yalnız `merhamet:true`. Kayıt v5 (`goc4to5`: barisci/rahat→kolay). Menü: Yeni Oyun → zorluk seçimi. `tests/zorluk.test.js` (6 test).
 

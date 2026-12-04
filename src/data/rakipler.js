@@ -86,6 +86,17 @@ export const RAKIP_ZORLUK = {
   cokzor: { buyume: 1.6, cagFark: 1, saldiri: 1.6 },
 };
 
+// R10: rakip tehditleri (tehdit motoruna bağlı). Savaşta ordu her RAKIP_SAVAS_ARALIK günde bir (yuva boşsa; doluysa bekler).
+// Güç = tehditGucu × kırp(rakip nüfus / oyuncu nüfus, RAKIP_GUC_ORAN) × RAKIP_ZORLUK.saldiri × (saldirgan ise ×1,15).
+export const RAKIP_SAVAS_ARALIK = 6;
+export const RAKIP_GUC_ORAN = [0.6, 1.8];
+export const RAKIP_SALDIRGAN_GUC = 1.15;
+export const RAKIP_YORGUNLUK_PUSKURTME = 2; // savaşta ardışık püskürtme → rakip 'gergin'e döner
+export const RAKIP_TEHDIT_ILISKI = { puskurtme: 5, kismi: -3, yenilgi: -8, harac: 6 };
+export const RAKIP_PUSKURTME_NUFUS = 0.1;   // püskürtmede rakip nüfusu −%10
+// Tempo: rakip tehdidi yalnız tehdit gerginliği bu eşiğe ulaşmışsa doğar (yoksa bekler) — TEHDIT.md §9 aralık hedefi korunur.
+export const RAKIP_GERGINLIK_MIN = 60;
+
 // Kişiliğe göre mevsimlik ilişki kayması (her değişiklik [-100, 100] içine kırpılır).
 export const RAKIP_ILISKI_KAYMA = { baris: 2, tuccar: 1, saldirgan: -3 };
 

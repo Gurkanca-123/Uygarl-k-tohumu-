@@ -88,6 +88,8 @@ export const DURUM_SEMASI = S.nesne({
       tavir: S.metin({ izinli: TEHDIT_TAVIRLARI }), bilinen: 'mantik', erteleme: S.sayi(), tahkimat: 'mantik',
       // Tüm çağlar dilimi (sürüm 3 içinde; eksikse varsayılan — göç gerekmez): kuşatma evresi/kararı, elçi, silah.
       evre: S.metin({ izinli: TEHDIT_EVRELERI }), karar: 'mantik', elciDenendi: 'mantik', silah: S.sayi(),
+      // R10: rakip kaynaklı tehdit; isteğe bağlı (yoksa eklenmez → motor `a.rakipId ?? null` okur; göç yok).
+      rakipId: S.metin({ izinli: RAKIP_IDLERI, bos: true, istege: true }),
     }, { bos: true, varsayilan: { tavir: 'savun', bilinen: false, erteleme: 0, tahkimat: false, evre: 'uyari', karar: false,
       elciDenendi: false, silah: 0 },
       kontrol: (a) => a.aralik.length === 2 }),
@@ -95,7 +97,7 @@ export const DURUM_SEMASI = S.nesne({
     iliski: { tur: 'sozlukSayi', anahtarlar: TEHDIT_KAYNAKLARI },
     nefesKalan: S.sayi(),
     gecmis: S.dizi(S.nesne({ tur: S.sayi(), id: S.metin({ izinli: idler(TEHDITLER) }), guc: S.sayi(), savunma: S.sayi(),
-      sonuc: S.metin({ izinli: TEHDIT_SONUCLARI }) })),
+      sonuc: S.metin({ izinli: TEHDIT_SONUCLARI }), rakipId: S.metin({ izinli: RAKIP_IDLERI, bos: true, istege: true }) })),
   }),
   // Sürüm 4: rakip uygarlıklar (src/data/rakipler.js). Sayılar `sinir` ile kırpılır; merkez tamsayı, harita içinde
   // (üst sınır kökte, rakipSuz). Bozuk rakip kaydı atılır.
@@ -108,6 +110,8 @@ export const DURUM_SEMASI = S.nesne({
     iliski: S.sayi({ sinir: [-RAKIP_ILISKI_SINIR, RAKIP_ILISKI_SINIR] }),
     durum: S.metin({ izinli: RAKIP_DURUMLARI }), niyet: S.nesne({ tur: S.metin({ izinli: RAKIP_NIYET_TURLERI }), dogus: S.sayi(), bitis: S.sayi(), ver: S.nesne({ kaynak: S.metin({ izinli: idler(KAYNAKLAR) }), miktar: S.sayi() }, { bos: true }), iste: S.nesne({ kaynak: S.metin({ izinli: idler(KAYNAKLAR) }), miktar: S.sayi() }, { bos: true }) }, { bos: true, varsayilan: { ver: null, iste: null } }),
     kesfedildi: 'mantik',
+    // R10 (eksikse varsayılan; göç yok): savaşta ardışık püskürtme, son ordudan beri geçen gün.
+    savasPuskurtme: S.sayi({ sinir: [0, Infinity], istege: true }), savasSayac: S.sayi({ sinir: [0, Infinity], istege: true }),
   }, { varsayilan: { toprak: 2, iliski: 0, durum: 'baris', niyet: null, kesfedildi: false } })),
   rakipRng: S.sayi(),
 });
@@ -179,6 +183,7 @@ function suzDeger(deger, sema, varsayilan) {
       const sonuc = {};
       for (const [alan, alt] of Object.entries(sema.alanlar)) {
         const vars = duzNesne(varsayilan) ? varsayilan[alan] : sema.varsayilan?.[alan];
+        if (alt.istege && deger[alan] === undefined) continue; // isteğe bağlı alan yoksa eklenmez (R10)
         const x = suzDeger(deger[alan], alt, vars);
         if (x === YOK) return v; // zorunlu alan eksik/bozuk → nesne geçersiz
         sonuc[alan] = x;

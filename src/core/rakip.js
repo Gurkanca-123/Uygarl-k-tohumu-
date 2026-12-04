@@ -9,8 +9,9 @@ import { merkezNokta } from '../world/harita.js';
 import {
   RAKIP_KISILIKLERI, RAKIP_ZORLUK, RAKIP_NUFUS_ARALIK, RAKIP_NUFUS_TAVAN, RAKIP_TOPRAK_TAVAN, RAKIP_TOPRAK_NUFUS,
   RAKIP_CAG_ARALIK, RAKIP_CAG_GUC, RAKIP_NIYET_SURE, RAKIP_ILISKI_KAYMA, RAKIP_NIYETLER, RAKIP_TAKAS,
-  RAKIP_ILISKI_SINIR,
+  RAKIP_ILISKI_SINIR, RAKIP_SAVAS_ARALIK,
 } from '../data/rakipler.js';
+import { rakipTehditDogur } from './tehdit.js';
 
 const CAG_SIRA = Object.fromEntries(CAGLAR.map((c) => [c.id, c.sira]));
 const SIRA_CAG = Object.fromEntries(CAGLAR.map((c) => [c.sira, c]));
@@ -137,7 +138,25 @@ export function adimRakip(durum, bildirimler = []) {
     return r;
   });
   d.rakipRng = rng;
+  rakipSaldirilari(d, bildirimler);
   return d;
+}
+
+// R10 (kopya üstünde): akın niyeti → rakip_akini (niyet tüketilir); savaşta her RAKIP_SAVAS_ARALIK günde rakip_ordusu.
+// Tehdit yuvası doluysa / olay açıksa bekler (niyet süresince ya da sayaç dolu kalır). RNG çekmez.
+function rakipSaldirilari(d, bildirimler) {
+  d.rakipler = d.rakipler.map((onceki) => {
+    const r = { ...onceki };
+    if (r.durum === 'savas') {
+      r.savasSayac = (r.savasSayac || 0) + 1;
+      if (r.savasSayac >= RAKIP_SAVAS_ARALIK && rakipTehditDogur(d, r, 'rakip_ordusu', bildirimler)) r.savasSayac = 0;
+    } else if (r.savasSayac || r.savasPuskurtme) {
+      r.savasSayac = 0;
+      r.savasPuskurtme = 0;
+    }
+    if (r.niyet?.tur === 'akin' && rakipTehditDogur(d, r, 'rakip_akini', bildirimler)) r.niyet = null;
+    return r;
+  });
 }
 
 // ---------- R09: diplomasi komutları (saf; {durum, hata?}; hatada durum değişmez) ----------

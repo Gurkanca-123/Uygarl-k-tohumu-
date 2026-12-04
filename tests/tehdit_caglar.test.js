@@ -25,7 +25,7 @@ const tehditle = (d, a, T = {}) => ({ ...d, tehdit: { ...d.tehdit, aktif: a, ...
 const varis = (d) => { const bl = []; const x = adimTehdit(d, bl); return { d: x, bl }; };
 
 test('veri: 10 tehdit, dogrula kırık başvuru yok; her çağda ≥ 2 aday; bozuk özel koşul yakalanır', () => {
-  assert.equal(VERI.TEHDITLER.length, 10);
+  assert.equal(VERI.TEHDITLER.filter((t) => !t.yalnizRakip).length, 10); // R10: +2 yalnız-rakip satırı ayrı sayılır
   assert.deepEqual(dogrula(VERI), []);
   const v = structuredClone({ ...VERI, DENGE: { ...VERI.DENGE } });
   v.TEHDITLER.find((t) => t.id === 'korsanlar').ozelKosul = 'deniz';

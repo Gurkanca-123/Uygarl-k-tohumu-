@@ -19,8 +19,9 @@
 //     ('savunma': önce savunma binası), huzur (ek anlık huzur; çağ darbesine eklenir);
 //   kusatma: { sure, asinma } (yalnız tur 'kusatma': varışta savunma yetmezse `sure` tur kuşatma evresi, karar noktası),
 //   karar: true → kuşatma başlarken arayüz durduran karar penceresi açar (TEHDIT.md §11.1).
+//   yalnizRakip: true → normal aday havuzunda çıkmaz; yalnız rakip uygarlık tetikler (R10, `rakipTehditDogur`).
 export const TEHDIT_TURLERI = ['yirtici', 'akinci', 'baskin', 'istila', 'kusatma', 'yagma'];
-export const TEHDIT_KAYNAKLARI = ['doga', 'gocebe', 'komsu', 'barbar', 'ordu', 'haydut'];
+export const TEHDIT_KAYNAKLARI = ['doga', 'gocebe', 'komsu', 'barbar', 'ordu', 'haydut', 'rakip'];
 // Uyarı süresince seçilebilenler. 'savun' ve 'saklan' tavırdır (varışta uygulanır); 'harac' anında çözer (komut).
 // 'elci' = önder eylemi `elci_gonder` (Taş+; akıncı/baskın/istila). 'karsi' sefer sistemine bırakıldı (§11.6) — yalnız kimlik.
 export const TEHDIT_SECENEKLERI = ['savun', 'harac', 'saklan', 'elci', 'karsi'];
@@ -168,4 +169,35 @@ export const TEHDITLER = [
     harac: { kaynak: { sikke: 0.8 } },
     ganimet: { sikke: 0.6, metal: 0.4 },
     kusatma: { sure: 3, asinma: 0.06 }, karar: true }),
+
+  // ---------- Rakip uygarlık (R10): yalnız rakip tetikler; normal havuzda YOK (yalnizRakip + agirlik 0) ----------
+  // Bildirim adı motor tarafından rakip adıyla birleşir (aktif.rakipId).
+  tehdit({ id: 'rakip_akini', ad: 'Rakip akını', tur: 'akinci', kaynak: 'rakip', cagMin: 'gocebe', cagMax: null,
+    agirlik: 0, bekleme: 0, yalnizRakip: true,
+    metin: 'Komşu halkın savaşçıları sınırı geçti; ambarlarınıza göz dikmişler.',
+    isaret: 'Sınırda yabancı savaşçılar', uyari: 3, gucOran: 1.0,
+    hedef: 'tasinabilir',
+    sonuc: { kismi: { oran: 0.10 }, yenilgi: { oran: 0.25, nufus: 1, hasar: 0, yarali: { adet: 1, sure: 3 }, yakar: true } },
+    secenekler: ['savun', 'harac', 'saklan'], secenekAd: { harac: 'Haraç ver', saklan: 'Saklan' },
+    harac: { oran: 0.15 },
+    saklan: { oran: 0.10, sure: 3, carpan: 0.5 },
+    ganimet: { yiyecek: 1.5, alet: 0.5 } }),
+  tehdit({ id: 'rakip_ordusu', ad: 'Rakip ordusu', tur: 'baskin', kaynak: 'rakip', cagMin: 'gocebe', cagMax: null,
+    agirlik: 0, bekleme: 0, yalnizRakip: true,
+    metin: 'Savaştığınız komşu halk ordusunu topladı; yerleşiminize yürüyor.',
+    isaret: 'Düşman ordusu yola çıktı', uyari: 4, gucOran: 1.2,
+    hedef: '*',
+    sonuc: { kismi: { oran: 0.10 }, yenilgi: { oran: 0.25, nufus: 1, hasar: 1, yarali: { adet: 1, sure: 3 }, yakar: true } },
+    secenekler: ['savun', 'harac', 'saklan'], secenekAd: { harac: 'Savaş tazminatı öde', saklan: 'Saklan' },
+    harac: { kaynak: { yiyecek: 2 } }, // ordu sabit tazminat ister (yetersizse ödenemez)
+    saklan: { oran: 0.10, sure: 3, carpan: 0.5 },
+    ganimet: { yiyecek: 1.5, alet: 0.5 },
+    // Bronz+: istila benzeri ağır sonuç (tür geçersiz kılınamaz; sonuç kılınır).
+    cagaGore: Object.fromEntries(['bronz', 'antik', 'ortacag'].map((c) => [c, {
+      sonuc: {
+        kismi: { oran: 0.10, hasar: 1 },
+        yenilgi: { oran: 0.25, nufus: 1, hasar: 1, yarali: { adet: 2, sure: 4 }, yakar: true,
+          degistirici: { id: 'istila_yikimi', sure: 4, etki: { uretim: { etiket: '*', carpan: 0.8 } } } },
+      },
+      ganimet: { yiyecek: 1, metal: 0.4, alet: 0.4 } }])) }),
 ];
