@@ -4,13 +4,127 @@ import * as THREE from 'three';
 import { BINALAR } from '../data/binalar.js';
 import { izgara } from '../world/izgara.js';
 import { gorunurKaro } from '../world/kesif.js';
-import { etkinAtama, issizSayisi } from '../core/yardimci.js';
+import { etkinAtama } from '../core/yardimci.js';
 import { ORTAK, binaMat } from './malzeme.js';
 import { susGeo, SUS_TIPLERI, ZEMIN_Y } from './binalar.js';
 
 const BINA = Object.fromEntries(BINALAR.map((b) => [b.id, b]));
-const FIGUR_MAX = 60, KAR_ADET = 700;
+// Figürleri çizimde kameraya çok az kaydır (sprite alt kenarıyla z-çakışması olmasın; ortografik → ekranda yer değişmez).
+// Asıl örtme düzeltmesi sprite.js spriteDerinlikEgimi.
+const FIGUR_KAYDIR = new THREE.Vector3(1, 1, 1).normalize().multiplyScalar(0.15);
+const FIGUR_MAX = 90, KAR_ADET = 700, FIGUR_OLCEK = 1.9;
 const hash = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+
+// Yaya sayısı: nüfus 4..36'ya sıkıştırılır; işçi figürleri binaların dibinde çoğunlukla sprite arkasında kaldığından yalnız yarısı düşülür.
+export function yayaSayisi(nufus, isciSayisi) {
+  const n = Math.min(36, Math.max(4, Math.floor(nufus) || 0));
+  return Math.max(0, n - Math.floor(Math.max(0, isciSayisi | 0) / 2));
+}
+// Yaya hedefleri: görünür karodaki binaların kameraya bakan köşesi; merkez ve konutlar ağırlıklı (daha sık seçilir).
+const KAPI_AGIRLIK = { merkez: 4, konut: 3 };
+export function yayaKapilari(d) {
+  const kapilar = [];
+  for (const b of d.binalar) {
+    const t = BINA[b.id];
+    if (!t || t.cevre || gorunurKaro(d, b.x, b.y) === null) continue;
+    const [g, h] = t.boyut;
+    kapilar.push({ x: b.x + g + 0.15, z: b.y + h + 0.15, w: KAPI_AGIRLIK[t.tur] ?? 1 });
+  }
+  let top = 0;
+  for (const k of kapilar) { top += k.w; k.birikim = top; }
+  return kapilar;
+}
+
+// ---------- S7c görünür yaya ağı ----------
+// Sprite binalar yoğun köyde zeminin çoğunu ekranda örter; yayalar yalnız ekranda GÖRÜNEN zemin noktaları (düğüm) ve
+// aralarındaki görünür doğru parçalarında yürür. Ortografik izometrik eksenler (binalar.js SPRITE_SAG/YUKARI ile aynı).
+const YURUNUR_KARO = new Set(['cimen', 'verimli', 'yol', 'kil', 'tasli']);
+const E_SAG = new THREE.Vector3(1, 0, -1).normalize(), E_YUK = new THREE.Vector3(-1, 2, -1).normalize(), E_N = new THREE.Vector3(1, 1, 1).normalize();
+const DERIN_ALT = 0.28, DERIN_UST = 0.9; // sprite.js SPRITE_DERIN ile aynı
+// modeller → sprite örtü listesi: { sx, sy, dz, W, H, taban, g }
+export function spriteEngelleri(modeller) {
+  const out = [], w = new THREE.Vector3();
+  for (const { model } of modeller) {
+    if (!model.userData.sprite) continue;
+    const sp = model.children[0];
+    if (!sp?.isSprite) continue;
+    w.copy(model.position).add(sp.position);
+    out.push({ sx: w.dot(E_SAG), sy: w.dot(E_YUK), dz: w.dot(E_N), W: sp.scale.x, H: sp.scale.y, taban: sp.center.y, g: model.userData.g || 1 });
+  }
+  return out;
+}
+const _p = new THREE.Vector3();
+// (x, z) zemin noktası (ayak, biraz yukarı) ekranda bir sprite tarafından örtülüyor mu?
+export function noktaOrtulu(x, z, engeller, yukseklik = 0.12) {
+  _p.set(x, ZEMIN_Y + yukseklik, z);
+  const px = _p.dot(E_SAG), py = _p.dot(E_YUK), pd = _p.dot(E_N);
+  for (const e of engeller) {
+    const u = (px - e.sx) / e.W + 0.5;
+    if (u < 0.12 || u > 0.88) continue;
+    const vv = e.taban + (py - e.sy) / e.H;
+    if (vv < 0.02 || vv > 0.92) continue;
+    const derin = e.dz - (DERIN_ALT + (DERIN_UST - DERIN_ALT) * vv) * e.g;
+    if (derin > pd + 0.05) return true;
+  }
+  return false;
+}
+// Görünür yaya ağı: bina çevresinde aday düğümler → görünür + yürünebilir olanlar; komşu = ≤ 4.5 karo ve yol boyunca görünür.
+export function yayaAgi(d, engeller) {
+  const n = d.harita.boyut, iz = izgara(d);
+  const yurunur = (x, z) => {
+    const tx = Math.floor(x), tz = Math.floor(z);
+    if (tx < 0 || tz < 0 || tx >= n || tz >= n || iz[tz * n + tx]) return false;
+    const k = gorunurKaro(d, tx, tz);
+    return YURUNUR_KARO.has(k); // orman (ağaç örter), su, dağ, kayalık hariç
+  };
+  const dugum = [], gor = new Set();
+  for (const b of d.binalar) {
+    const t = BINA[b.id];
+    if (!t || t.cevre) continue;
+    const [g, h] = t.boyut;
+    const agirlik = KAPI_AGIRLIK[t.tur] ?? 1;
+    for (const [ox, oz] of [[g + 0.3, h + 0.3], [g / 2, h + 0.4], [g + 0.4, h / 2], [-0.3, h + 0.3], [g + 0.3, -0.3], [g + 1.2, h + 1.2], [g / 2, h + 1.3], [g + 1.3, h / 2]]) {
+      const x = b.x + ox, z = b.y + oz, a = `${Math.round(x * 4)},${Math.round(z * 4)}`;
+      if (gor.has(a)) continue;
+      gor.add(a);
+      if (!yurunur(x, z) || noktaOrtulu(x, z, engeller)) continue;
+      dugum.push({ x, z, w: agirlik, komsu: [] });
+    }
+  }
+  // köy çevresi: bina kutusunun 3 karo dışına kadar seyrek ızgara (görünür ön meydan/çayır yürüyüşü)
+  if (d.binalar.length) {
+    let x0 = n, z0 = n, x1 = 0, z1 = 0;
+    for (const b of d.binalar) { const [g, h] = BINA[b.id]?.boyut || [1, 1]; x0 = Math.min(x0, b.x); z0 = Math.min(z0, b.y); x1 = Math.max(x1, b.x + g); z1 = Math.max(z1, b.y + h); }
+    const adim = Math.max(0.9, Math.sqrt(((x1 - x0 + 5) * (z1 - z0 + 5)) / 160));
+    for (let z = z0 - 2; z <= z1 + 3; z += adim) for (let x = x0 - 2; x <= x1 + 3; x += adim) {
+      const jx = x + (hash(Math.round(x * 10), Math.round(z * 10)) - 0.5) * 0.4, jz = z + (hash(Math.round(z * 10), Math.round(x * 10) + 5) - 0.5) * 0.4;
+      if (!yurunur(jx, jz) || noktaOrtulu(jx, jz, engeller)) continue;
+      dugum.push({ x: jx, z: jz, w: jx + jz > x1 + z1 - 1 ? 1.2 : 0.4, komsu: [] }); // ön (kameraya yakın) taraf daha sık
+    }
+  }
+  for (let i = 0; i < dugum.length; i++) for (let j = i + 1; j < dugum.length; j++) {
+    const a = dugum[i], b = dugum[j], uz = Math.hypot(a.x - b.x, a.z - b.z);
+    if (uz > 3.2 || uz < 0.4) continue;
+    let iyi = true;
+    const adim = Math.max(2, Math.ceil(uz / 0.35));
+    for (let k = 1; k < adim && iyi; k++) {
+      const x = a.x + (b.x - a.x) * (k / adim), z = a.z + (b.z - a.z) * (k / adim);
+      if (!yurunur(x, z) || noktaOrtulu(x, z, engeller)) iyi = false;
+    }
+    if (iyi) { a.komsu.push(j); b.komsu.push(i); }
+  }
+  return dugum.filter((x) => x.komsu.length).length ? dugum : [];
+}
+// ağırlıklı komşu seçimi (r ∈ [0,1)); geldiği düğümü (mümkünse) seçmez
+function komsuSec(ag, i, r, onceki = -1) {
+  let k = ag[i].komsu.filter((j) => j !== onceki);
+  if (!k.length) k = ag[i].komsu;
+  if (!k.length) return i;
+  const top = k.reduce((s, j) => s + ag[j].w, 0);
+  let acc = 0;
+  for (const j of k) { acc += ag[j].w; if (r * top < acc) return j; }
+  return k[k.length - 1];
+}
 
 // ---------- parçacık gölgelendiricisi (tip: 0 duman, 1 is, 2 alev, 3 kıvılcım, 4 kar) ----------
 const P_VS = `
@@ -24,8 +138,8 @@ void main() {
   if (tip < 1.5) {
     float r = 0.6 + 0.4 * uRuzgar;
     p += vec3(t * 0.45 * r + sin(t * 5.0 + tohum * 30.0) * 0.05, t * 1.25, t * 0.2 * r + cos(t * 4.0 + tohum * 20.0) * 0.05) * olc;
-    boy = mix(0.06, 0.34, sqrt(t)) * olc;
-    vA = smoothstep(0.0, 0.12, t) * (1.0 - t) * (tip > 0.5 ? 0.75 : 0.5);
+    boy = mix(0.08, 0.46, sqrt(t)) * olc;
+    vA = smoothstep(0.0, 0.12, t) * (1.0 - t) * (tip > 0.5 ? 0.75 : 0.8);
   } else if (tip < 2.5) {
     p += vec3(sin(uZaman * 9.0 + tohum * 40.0) * 0.012, t * 0.2, cos(uZaman * 7.0 + tohum * 30.0) * 0.012) * olc;
     boy = mix(0.13, 0.025, t) * olc;
@@ -54,7 +168,7 @@ void main() {
   float a = vA * (1.0 - smoothstep(0.35, 1.0, d));
   if (a < 0.01) discard;
   vec3 c;
-  if (vTip < 0.5) c = mix(vec3(0.92, 0.9, 0.86), vec3(0.72, 0.72, 0.74), vT);
+  if (vTip < 0.5) c = mix(vec3(0.9, 0.89, 0.87), vec3(0.64, 0.65, 0.7), vT);
   else if (vTip < 1.5) c = mix(vec3(0.25, 0.22, 0.2), vec3(0.45, 0.44, 0.44), vT);
   else if (vTip < 2.5) c = mix(vec3(1.0, 0.9, 0.45), vec3(1.0, 0.3, 0.05), vT) * (1.6 - d * 0.6);
   else if (vTip < 3.5) c = vec3(1.0, 0.7, 0.3) * 1.6;
@@ -132,7 +246,7 @@ export class KoyCizim {
     parcacikDoldur(this.kar, kar);
 
     const fg = figurGeo();
-    const fm = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const fm = new THREE.MeshBasicMaterial({ vertexColors: true }); // düz boyalı (sprite tarzı); Lambert arkadan ışıkta kararıyordu
     this.figurGovde = new THREE.InstancedMesh(fg.govde, fm, FIGUR_MAX);
     this.figurBas = new THREE.InstancedMesh(fg.bas, fm, FIGUR_MAX);
     for (const m of [this.figurGovde, this.figurBas]) { m.count = 0; m.castShadow = false; m.frustumCulled = false; grup.add(m); }
@@ -159,6 +273,7 @@ export class KoyCizim {
   // modeller: [{ b, model }] (konumlanmış bina grupları)
   binalar(d, modeller) {
     const duman = [], ates = [];
+    this.engeller = spriteEngelleri(modeller);
     this.pervaneler = [];
     const w = new THREE.Vector3();
     for (const { b, model } of modeller) {
@@ -236,19 +351,26 @@ export class KoyCizim {
       const [g, h] = BINA[b.id].boyut;
       for (let i = 0; i < n; i++) yuvalar.push({ cx: b.x + g / 2, cz: b.y + h / 2, r: g / 2 + 0.16 + hash(i, b.x) * 0.1, calis: true });
     }
-    if (merkez) {
-      const [g] = BINA[merkez.id].boyut;
-      let serbest = 0;
-      for (const [k, v] of Object.entries(atama)) if (k.startsWith('serbest:')) serbest += v;
-      serbest += issizSayisi(d);
-      for (let i = 0; i < Math.min(16, serbest); i++) yuvalar.push({ cx: merkez.x + g / 2, cz: merkez.y + g / 2, r: g / 2 + 0.5 + hash(i, 77) * 1.6, calis: false });
-    }
+    // boştaki halk artık merkez çevresinde dönmüyor (sprite arkasında kalıyordu) → görünür yaya ağında yürür (S7c)
     const eski = this.figurler;
     this.figurler = yuvalar.slice(0, FIGUR_MAX).map((y, i) => {
       const o = eski[i];
       const aci = o && Math.hypot(o.cx - y.cx, o.cz - y.cz) < 0.01 ? o.aci : hash(i, 3) * 6.28;
       return { ...y, aci, hedef: aci + (hash(i, 4) - 0.5) * 3, bekle: hash(i, 5) * 2, hiz: 0.22 + hash(i, 6) * 0.12, faz: hash(i, 8) * 10 };
     });
+    // yayalar (S7c): yalnız ekranda görünen zemin ağında düğümden komşu düğüme yürür, varınca 1–3 sn bekler (hash → deterministik)
+    const ag = yayaAgi(d, this.engeller || []);
+    this.ag = ag;
+    const baslar = ag.map((x, i) => i).filter((i) => ag[i].komsu.length);
+    const yaya = baslar.length ? Math.min(FIGUR_MAX - this.figurler.length, yayaSayisi(d.nufus, this.figurler.length)) : 0;
+    for (let j = 0; j < yaya; j++) {
+      const i = this.figurler.length;
+      const kaynak = baslar[Math.floor(hash(i, 21) * baslar.length)];
+      const hedef = komsuSec(ag, kaynak, hash(i, 22));
+      const ilerleme = hash(i, 23); // başlangıçta yolun bir yerinde
+      const x = ag[kaynak].x + (ag[hedef].x - ag[kaynak].x) * ilerleme, z = ag[kaynak].z + (ag[hedef].z - ag[kaynak].z) * ilerleme;
+      this.figurler.push({ yaya: true, x, z, kapi: hedef, onceki: kaynak, adim: 0, bekle: 0, yon: Math.atan2(ag[hedef].z - z, ag[hedef].x - x), hiz: 0.35 + hash(i, 24) * 0.15, faz: hash(i, 8) * 10 });
+    }
     this.figurGovde.count = this.figurBas.count = this.figurler.length;
     this.figurGovde.instanceColor.needsUpdate = true;
     this.figurBas.instanceColor.needsUpdate = true;
@@ -260,7 +382,9 @@ export class KoyCizim {
     this.kar.material.uniforms.uMerkez.value.copy(hedef);
     for (const p of this.pervaneler) p.rotation.z -= dt * 0.9;
     const { m4, q, v, s, Y } = this;
+    s.setScalar(FIGUR_OLCEK);
     this.figurler.forEach((f, i) => {
+      if (f.yaya) return this.yayaTik(f, i, dt, t);
       let y = ZEMIN_Y, yon;
       if (f.bekle > 0) {
         f.bekle -= dt;
@@ -276,7 +400,7 @@ export class KoyCizim {
       }
       const x = f.cx + Math.cos(f.aci) * f.r, z = f.cz + Math.sin(f.aci) * f.r;
       q.setFromAxisAngle(Y, -yon + Math.PI / 2);
-      m4.compose(v.set(x, y, z), q, s.set(1.3, 1.3, 1.3));
+      m4.compose(v.set(x, y, z).add(FIGUR_KAYDIR), q, s);
       this.figurGovde.setMatrixAt(i, m4);
       this.figurBas.setMatrixAt(i, m4);
     });
@@ -290,5 +414,28 @@ export class KoyCizim {
       this.kus.setMatrixAt(i, m4);
     }
     this.kus.instanceMatrix.needsUpdate = true;
+  }
+
+  // yaya: hedef kapıya düz çizgide yürür; varınca bekler, sonra ağırlıklı yeni kapı (adım sayacıyla hash → deterministik)
+  yayaTik(f, i, dt, t) {
+    const { m4, q, v, s, Y } = this;
+    const k = this.ag[f.kapi];
+    let y = ZEMIN_Y;
+    if (f.bekle > 0) {
+      f.bekle -= dt;
+      if (f.bekle <= 0) { f.adim++; const yeni = komsuSec(this.ag, f.kapi, hash(i * 131 + f.adim, 31), f.onceki); f.onceki = f.kapi; f.kapi = yeni; }
+    } else {
+      const dx = k.x - f.x, dz = k.z - f.z, uz = Math.hypot(dx, dz), adim = f.hiz * dt;
+      if (uz <= adim) { f.x = k.x; f.z = k.z; f.bekle = hash(i * 131 + f.adim, 33) < 0.5 ? 0.05 : 1 + hash(i * 131 + f.adim, 32) * 2; } // yarısı durmadan devam eder
+      else {
+        f.x += (dx / uz) * adim; f.z += (dz / uz) * adim;
+        f.yon = Math.atan2(dz, dx);
+        y += Math.abs(Math.sin(t * 11 + f.faz)) * 0.012; // yürüme sekmesi
+      }
+    }
+    q.setFromAxisAngle(Y, -f.yon + Math.PI / 2);
+    m4.compose(v.set(f.x, y, f.z).add(FIGUR_KAYDIR), q, s);
+    this.figurGovde.setMatrixAt(i, m4);
+    this.figurBas.setMatrixAt(i, m4);
   }
 }

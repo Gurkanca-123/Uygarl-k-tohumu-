@@ -65,7 +65,7 @@ export class Sahne {
     this.kamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 200);
     this.kamera.zoom = 1.6;
 
-    this.gunes = new THREE.DirectionalLight(0xfff2dd, 2.5);
+    this.gunes = new THREE.DirectionalLight(0xffe4bf, 2.5); // S7b: öğleden sonra sıcak güneş (ilk kare; sonra mevsim + çağ harmanı)
     this.gunes.castShadow = true;
     const g = this.gunes.shadow;
     g.mapSize.set(2048, 2048);
@@ -73,7 +73,7 @@ export class Sahne {
     g.camera.near = 1; g.camera.far = 120;
     g.bias = -0.0006; g.normalBias = 0.03;
     this.sahne.add(this.gunes, this.gunes.target);
-    this.hemi = new THREE.HemisphereLight(0xcfe2ff, 0x7a6a48, 1.05);
+    this.hemi = new THREE.HemisphereLight(0xd8e2f2, 0x7a6a48, 1.05); // S7b: gök dolgusu biraz ılık
     this.sahne.add(this.hemi);
     // karşı ışık (gölge yok): siluetleri arka plandan ayırır
     this.arka = new THREE.DirectionalLight(0xbcd0ff, 0.45);

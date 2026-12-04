@@ -168,6 +168,85 @@ void main() {
 
 const SIS_PAY = 24;
 
+// ---------- S7b su: kayan ışık benekleri + kıyıda nabız atan köpük (yamala'nın dalgası üstüne) ----------
+// Karo başına öznitelik: aKiyi = kara komşu (+x, −x, +z, −z), aKose = köşegen kara (++ , −+, +−, −−), aKiyiU = kıyıya karo uzaklığı.
+// Prosedürel gürültü, doku/geçiş eklemez; zaman = ORTAK.uZaman (sahne döngüsü). Kışın (uKar) söner.
+const SU_GLSL = `
+float suH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float suG(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(suH(i), suH(i + vec2(1, 0)), f.x), mix(suH(i + vec2(0, 1)), suH(i + vec2(1, 1)), f.x), f.y); }
+`;
+function suYamasi(mat) {
+  const once = mat.onBeforeCompile;
+  mat.customProgramCacheKey = () => 'su-s7b';
+  mat.onBeforeCompile = (sh, r) => {
+    once(sh, r);
+    sh.vertexShader = `attribute vec4 aKiyi; attribute vec4 aKose; attribute float aKiyiU;
+varying vec4 vKiyi; varying vec4 vKose; varying float vKiyiU;\n` + sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n  vKiyi = aKiyi; vKose = aKose; vKiyiU = aKiyiU;');
+    sh.fragmentShader = `varying vec4 vKiyi; varying vec4 vKose; varying float vKiyiU;\n${SU_GLSL}` + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  if (vDN.y > 0.5) {
+    vec2 f = fract(vDP.xz);
+    // karo içi kıyı uzaklığı (dünya birimi): kara kenarı / köşesi; yoksa karo düzeyinde BFS tahmini
+    float kd = vKiyiU - 0.5;
+    kd = min(kd, mix(9.0, 1.0 - f.x, vKiyi.x)); kd = min(kd, mix(9.0, f.x, vKiyi.y));
+    kd = min(kd, mix(9.0, 1.0 - f.y, vKiyi.z)); kd = min(kd, mix(9.0, f.y, vKiyi.w));
+    kd = min(kd, mix(9.0, length(f - vec2(1.0, 1.0)), vKose.x)); kd = min(kd, mix(9.0, length(f - vec2(0.0, 1.0)), vKose.y));
+    kd = min(kd, mix(9.0, length(f - vec2(1.0, 0.0)), vKose.z)); kd = min(kd, mix(9.0, length(f), vKose.w));
+    float acik = 1.0 - uKar;
+    // köpük: kıyıya paralel, içeri doğru yürüyen nabız; kenarı gürültüyle yırtık
+    float nabiz = 0.5 + 0.5 * sin(uZaman * 1.4 - kd * 10.0 + suG(vDP.xz * 1.3) * 4.0);
+    float yirtik = (suG(vDP.xz * 7.0 + vec2(uZaman * 0.25, -uZaman * 0.18)) - 0.5) * 0.07;
+    float kopuk = (1.0 - smoothstep(0.03, 0.10 + 0.08 * nabiz, kd + yirtik)) * (0.45 + 0.55 * nabiz) * acik;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.90, 0.94, 0.92), kopuk * 0.7);
+    // ışık benekleri: iki zıt yönde kayan gürültünün çarpımı → seyrek, yumuşak parıltı; kıyıdan uzaklaştıkça söner
+    vec2 p = vDP.xz;
+    float n = suG(p * 2.4 + vec2(uZaman * 0.21, uZaman * 0.12)) * suG(p * 3.3 - vec2(uZaman * 0.15, -uZaman * 0.19) + 7.3);
+    float parilti = smoothstep(0.42, 0.78, n) * mix(1.0, 0.25, smoothstep(0.5, 4.0, kd)) * acik;
+    totalEmissiveRadiance += vec3(1.0, 0.88, 0.66) * parilti * 0.32;
+  }`);
+  };
+}
+
+// S7b lekeli çim: çok düşük frekanslı ton varyasyonu (açık-sarımsı / koyu-serin lekeler), yalnız üst yüz; prosedürel.
+function cimenYamasi(mat, ad) {
+  const once = mat.onBeforeCompile, anahtar = mat.customProgramCacheKey;
+  mat.customProgramCacheKey = () => `${anahtar()}|leke-${ad}`;
+  mat.onBeforeCompile = (sh, r) => {
+    once(sh, r);
+    sh.fragmentShader = SU_GLSL + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    float l = suG(vDP.xz * 0.23) * 0.65 + suG(vDP.xz * 0.61 + 13.7) * 0.35;
+    float ust = smoothstep(0.5, 0.85, vDN.y);
+    diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.93, 0.95, 0.97), vec3(1.05, 1.04, 0.95), l), ust);
+  }`);
+  };
+}
+
+// Su karoları için kıyı öznitelikleri (saf; test edilebilir). karo[y*n+x] dizisi; kara = su ya da sis değil.
+export function kiyiVerisi(karo, n, liste) {
+  const at = (x, y) => (x < 0 || y < 0 || x >= n || y >= n ? 'sis' : karo[y * n + x]);
+  const kara = (t) => t !== 'su' && t !== 'sis';
+  const AZAMI = 6, uz = new Float32Array(n * n).fill(AZAMI), kuyruk = [];
+  for (let i = 0; i < n * n; i++) if (kara(karo[i])) { uz[i] = 0; kuyruk.push(i); }
+  for (let k = 0; k < kuyruk.length; k++) {
+    const i = kuyruk[k], x = i % n, y = (i / n) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = x + dx, b = y + dy, j = b * n + a;
+      if (a < 0 || b < 0 || a >= n || b >= n || karo[j] !== 'su' || uz[j] <= uz[i] + 1) continue;
+      uz[j] = uz[i] + 1; if (uz[j] < AZAMI) kuyruk.push(j);
+    }
+  }
+  const kiyi = new Float32Array(liste.length * 4), kose = new Float32Array(liste.length * 4), mesafe = new Float32Array(liste.length);
+  liste.forEach((i, s) => {
+    const x = i % n, y = (i / n) | 0, b = (dx, dy) => (kara(at(x + dx, y + dy)) ? 1 : 0);
+    kiyi.set([b(1, 0), b(-1, 0), b(0, 1), b(0, -1)], s * 4);
+    kose.set([b(1, 1), b(-1, 1), b(1, -1), b(-1, -1)], s * 4);
+    mesafe[s] = uz[i];
+  });
+  return { kiyi, kose, mesafe };
+}
+
 export class HaritaCizim {
   constructor(grup) {
     this.grup = grup;
@@ -184,6 +263,9 @@ export class HaritaCizim {
         yan: s.yan ? new THREE.Color(s.yan) : null, yanK: 0.85, dalga: id === 'su',
       });
     }
+    suYamasi(this.kutuMat.su);
+    cimenYamasi(this.kutuMat.cimen, 'cimen');
+    cimenYamasi(this.kutuMat.yol, 'yol');
     this.geo = {};
     for (const [id, s] of Object.entries(STIL)) {
       const g = new THREE.BoxGeometry(1, s.h, 1);
@@ -264,6 +346,7 @@ export class HaritaCizim {
 
   temizle() {
     if (this.mesh.yolCikartma) this.mesh.yolCikartma.geometry.dispose();
+    if (this.mesh.su) this.mesh.su.geometry.dispose(); // kıyı öznitelikli kopya (asıl this.geo.su korunur)
     for (const m of [...Object.values(this.mesh), ...this.ek]) {
       if (m) { this.grup.remove(m); m.dispose?.(); }
     }
@@ -320,6 +403,13 @@ export class HaritaCizim {
         }
         return { x: x + 0.5, y: 0, z: y + 0.5, sy: yuksek, ry: id === 'yol' || id === 'su' || id === 'verimli' ? 0 : Math.floor(hash(x, y, 2) * 4) * Math.PI / 2, renk };
       }, { golge: id === 'dag' || id === 'kayalik' });
+      if (id === 'su') { // S7b: kıyı öznitelikleri (köpük / parıltı sönümü); geometri kopyası temizle()'de bırakılır
+        const kv = kiyiVerisi(karo, n, liste), g = this.geo.su.clone();
+        g.setAttribute('aKiyi', new THREE.InstancedBufferAttribute(kv.kiyi, 4));
+        g.setAttribute('aKose', new THREE.InstancedBufferAttribute(kv.kose, 4));
+        g.setAttribute('aKiyiU', new THREE.InstancedBufferAttribute(kv.mesafe, 1));
+        this.mesh.su.geometry = g;
+      }
       for (const i of liste) {
         const x = i % n, y = (i / n) | 0;
         const h = hash(x, y, 5);

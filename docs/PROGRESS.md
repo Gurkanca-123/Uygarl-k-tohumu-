@@ -200,3 +200,12 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - PNG ana kopyalar silinmedi: `tools/sprite/png/<cag>/` (dist'e girmez). `tools/sprite/kes.py` artık WebP yazar.
 - Görüntüler: ut-report/sprite/webp/koy-{tasdevri,bronz,ortacag}-{png,webp}-{genel,yakin}-{tel,masa}.png, png-webp-{bronz,ortacag}-yakin-masa.png, fark-ortacag-yakin-masa.png; ut-report/sprite/png-webp-yakin-karsilastirma.png (2x piksel yakın).
 - Test: 347 (346 geçti, 1 todo). Build temiz; dist/sprites yalnız .webp.
+
+## S7 — Köy canlılığı, ilk görünür deneme (4 Ara 2026, Claude $2.69: S7a $1.12 + S7b $1.57; S7c Mühendis)
+- Referans: `docs/referans/oyunlar/` (Banished 5, Anno 1800 4, Rise of Kingdoms 4, Forge of Empires 4; 1280 px, 2.9 MB) + `NOT.md` (kaynaklar + Codex "neyi alıyoruz" 12 madde). YALNIZ iç referans; `public/`/build'e girmez, oyuna bağlı değil.
+- Neyi alıyoruz (özet): sıcak ama yumuşak gün ışığı/serin gölge (Banished), yalnız konut/atölyeden ince rüzgârlı duman (Banished), seyrek ama sürekli yürüyen halk (Banished/Anno), düşük genlikli su + kıyı köpüğü (FoE), düşük kontrastlı zemin doku varyasyonu, inşa aşamaları/tamamlanma parıltısı (sonraki turlar).
+- Eklenen: 13 sprite binaya baca dumanı (görüntü-kesri noktası → ekran düzlemi), yürüyen yayalar (nüfus 4..36; yalnız ekranda görünen zemin ağında), daha dolgun duman, düz boyalı figürler, sıcak renk derecelendirmesi (`?sicak=0` kapatır), suda kayan ışık benekleri + nabız atan kıyı köpüğü, çimde hafif prosedürel ton lekesi.
+- Kritik düzeltme (S7c): sprite düzlemi kameraya g·0.9 kaydırıldığı için önündeki her şeyi örtüyordu (ilk denemede 24 yayadan 1'i, dumanın çoğu görünmüyordu). `spriteDerinlikEgimi` derinliği uv.y ile geri iter; yayalar `noktaOrtulu` ile yalnız görünür düğümlerde yürür.
+- Önce/sonra: `ut-report/sprite/canlilik/` (tasdevri/bronz/ortacag × genel/yakın × tel/masa; `karsilastir-*.jpg` yan yana). Test 355+1 todo, build temiz.
+- Not (araç): Read aracı aynı yoldaki görseli önbellekliyor — doğrulama ekranlarını benzersiz adla kaydet.
+- Kalan: yoğun köy içinde zemin görünmediği için yayalar çoğunlukla köy kenarında/ön meydanda; sıcaklık hafif (bilinçli); su hareketi durağan ekranda zor görülür (video/GIF gerekebilir); dumanlı bina sayısı Bronz'da az (2); işçi figürleri bina dibinde hâlâ çoğunlukla gizli; Netlify sprite 404 (dokunulmadı).

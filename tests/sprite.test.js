@@ -90,7 +90,8 @@ test('sprite: doku varken tamam/hasarlı/kapalı durumda Sprite grubu', () => {
   assert.equal(m.userData.sprite, true);
   assert.equal(m.userData.g, g);
   assert.ok(Math.abs(m.userData.tepe - (ZEMIN_Y + W * 1.5 * (1 - taban) * 0.82)) < 1e-9);
-  assert.deepEqual([m.userData.duman, m.userData.ates, m.userData.pervane], [[], [], null]);
+  assert.equal(m.userData.duman.length, 1); // kulübe bacası (S7a)
+  assert.deepEqual([m.userData.ates, m.userData.pervane], [[], null]);
   const ton = (x) => new THREE.Color(x).multiplyScalar(SPRITE_PARLAKLIK);
   assert.ok(s.material.color.equals(ton(0xffffff)));
   // yumuşak alfa: kaide solması görünür, three saydam sıralaması (renderOrder elle verilmez)
@@ -102,6 +103,37 @@ test('sprite: doku varken tamam/hasarlı/kapalı durumda Sprite grubu', () => {
   assert.ok(kp.material.color.equals(ton(0xb8b8bc)));
 });
 
+test('sprite dumanı (S7a): duman verilen girişlerde tamam → baca dumanı, hasarlı → az is, kapalı → yok', () => {
+  const dumanli = Object.entries(SPRITE_LISTE).filter(([, b]) => b.duman);
+  assert.equal(dumanli.length, 13);
+  for (const [id, bilgi] of dumanli) {
+    spriteTestAyarla(id, sahteDoku());
+    const b = { id, uid: 1, x: 4, y: 4, seviye: 1 };
+    const tamam = binaModeli(b, {}).userData.duman;
+    assert.equal(tamam.length, bilgi.duman.length, id);
+    for (const e of tamam) {
+      assert.equal(e.length, 4, id); // tip yok = baca dumanı
+      assert.ok(e.every(Number.isFinite) && e[1] > ZEMIN_Y, id);
+    }
+    const h = binaModeli(b, { hasarli: true }).userData.duman;
+    assert.ok(h.length === 1 && h[0][4] === 'is', id);
+    assert.deepEqual(binaModeli(b, { kapali: true }).userData.duman, [], id);
+    spriteTestAyarla(id, undefined);
+  }
+});
+
+test('sprite dumanı: görüntü noktası ekran düzleminde (u=0.5 → sprite ekseni, v yukarı → y artar)', () => {
+  spriteTestAyarla('kamp_atesi', sahteDoku());
+  const m = binaModeli({ id: 'kamp_atesi', uid: 1, x: 4, y: 4, seviye: 1 }, {});
+  const s = spriteBul(m), [x, y, z] = m.userData.duman[0];
+  // u = 0.5 → sağ bileşen sıfır: (x − sx) = (z − sz)
+  assert.ok(Math.abs((x - s.position.x) - (z - s.position.z)) < 1e-9);
+  const { taban } = SPRITE_LISTE.kamp_atesi, H = s.scale.y;
+  const beklenen = (1 - 0.2 - taban) * H * (2 / Math.sqrt(6)) + 0.3 / Math.sqrt(3); // + kameraya 0.3 kaydırma
+  assert.ok(Math.abs(y - s.position.y - beklenen) < 1e-9);
+  spriteTestAyarla('kamp_atesi', undefined);
+});
+
 test('sprite: inşaat, iş ve hayalet durumunda sprite yok', () => {
   spriteTestAyarla('kulube', sahteDoku());
   assert.equal(spriteBul(binaModeli(bina, { insa: 0.5 })), null);
@@ -110,4 +142,16 @@ test('sprite: inşaat, iş ve hayalet durumunda sprite yok', () => {
   assert.equal(spriteBul(hy), null);
   assert.ok(!hy.userData.sprite);
   spriteTestAyarla('kulube', undefined);
+});
+
+test('S7c sprite derinlik eğimi: malzeme gölgelendiricisi uv.y ile geri itilir (g katı)', async () => {
+  const THREE = await import('three');
+  const { spriteDerinlikEgimi, SPRITE_DERIN } = await import('../src/render/sprite.js');
+  const m = new THREE.SpriteMaterial();
+  spriteDerinlikEgimi(m, 3);
+  const sh = { uniforms: {}, vertexShader: 'void main(){ vec4 mvPosition; gl_Position = projectionMatrix * mvPosition; }' };
+  m.onBeforeCompile(sh);
+  assert.equal(sh.uniforms.uDerinG.value, 3);
+  assert.match(sh.vertexShader, /mvPosition\.z -= mix\(0\.280, 0\.900, uv\.y\) \* uDerinG/);
+  assert.ok(SPRITE_DERIN.alt < SPRITE_DERIN.ust);
 });

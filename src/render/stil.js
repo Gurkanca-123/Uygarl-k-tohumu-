@@ -23,6 +23,17 @@ export function stilParametresi() {
   } catch { return 'bd'; }
 }
 
+// S7b sıcak renk derecelendirmesi gücü (son işlem uSicak). `?sicak=0` kapatır; `?sicak=0..1` dener; geçersiz → varsayılan.
+export const SICAK_VARSAYILAN = 0.8;
+export function sicakParametresi(arama) {
+  try {
+    const v = new URLSearchParams(arama ?? location.search).get('sicak');
+    if (v === null || v === '') return SICAK_VARSAYILAN;
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : SICAK_VARSAYILAN;
+  } catch { return SICAK_VARSAYILAN; }
+}
+
 // WebGL2 yoksa ya da başlatma hata verirse sessizce eski görünüme düşer (null).
 export function stilKur(sahne) {
   const kip = stilParametresi();
@@ -140,6 +151,7 @@ float stG3(vec3 p) {
 const ORTAK_GLSL = `
 uniform sampler2D tRenk; uniform sampler2D tDerin;
 uniform vec2 uPiksel; uniform float uZoom; uniform float uPozlama; uniform float uAralik; uniform float uOran;
+uniform float uSicak;
 varying vec2 vUv;
 vec3 RRTAndODTFit(vec3 v) { vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
 vec3 aces(vec3 c) {
@@ -152,6 +164,16 @@ vec3 renk(vec2 uv) { return texture2D(tRenk, uv).rgb; }
 float derin(vec2 uv) { return texture2D(tDerin, uv).x * uAralik; }   // ortografik: doğrusal, dünya birimi
 float parl(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 vec3 doygunluk(vec3 c, float s) { return mix(vec3(parl(c)), c, s); }
+// sıcak derecelendirme (S7b, uSicak 0..1): gölge → sıcak kahve, açık ton → altın (split-toning), doygunluk +%10·k
+// (varsayılan 0,6 → +%6); parlaklık korunur (sonda L'ye geri ölçeklenir). Birkaç ALU işlemi, doku okuması yok.
+vec3 sicak(vec3 d) {
+  if (uSicak < 0.001) return d;
+  float L = parl(d);
+  float g = 1.0 - smoothstep(0.05, 0.5, L), a = smoothstep(0.45, 0.95, L);
+  vec3 t = mix(vec3(1.0), vec3(0.95, 0.98, 1.07), g * uSicak) * mix(vec3(1.0), vec3(1.10, 1.03, 0.84), a * uSicak) * mix(vec3(1.0), vec3(1.04, 1.0, 0.94), uSicak); // serin gölge + altın ışık (altın saat)
+  vec3 c = doygunluk(d * t, 1.0 + 0.1 * uSicak);
+  return max(c * (L / max(parl(c), 1e-4)), 0.0);
+}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gurultu(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -217,7 +239,7 @@ void main() {
   d *= mix(1.0, 1.04, (1.0 - smoothstep(0.6, 1.2, od)) * uOdakK);
   d = mix(d, vec3(0.06, 0.03, 0.015) + d * 0.1, kenar * 0.9);  // koyu sıcak kahve çizgi (siyah değil)
   d *= vinyet(vUv, 0.2);
-  gl_FragColor = vec4(srgb(clamp(d, 0.0, 1.0)), 1.0);
+  gl_FragColor = vec4(srgb(sicak(clamp(d, 0.0, 1.0))), 1.0);
 }`,
   a: `
 void main() {
@@ -242,7 +264,7 @@ void main() {
   d = (d - 0.5) * 1.05 + 0.5;               // hafif kontrast
   d = mix(d, d * vec3(1.05, 0.99, 0.92), 4.0 * d * (1.0 - d)); // sıcak orta tonlar
   d *= vinyet(vUv, 0.38);
-  gl_FragColor = vec4(srgb(clamp(d, 0.0, 1.0)), 1.0);
+  gl_FragColor = vec4(srgb(sicak(clamp(d, 0.0, 1.0))), 1.0);
 }`,
   b: `
 void main() {
@@ -267,7 +289,7 @@ void main() {
   d = (d - 0.5) * 1.06 + 0.5;
   d.g = mix(d.g, (d.r + d.g) * 0.5, 0.18 * smoothstep(0.0, 0.2, d.g - d.b)); // yeşili limondan uzaklaştır
   d = mix(d, d * d * 0.35 + vec3(0.04, 0.03, 0.05), kenar * 0.9);
-  gl_FragColor = vec4(srgb(clamp(d, 0.0, 1.0)), 1.0);
+  gl_FragColor = vec4(srgb(sicak(clamp(d, 0.0, 1.0))), 1.0);
 }`,
   c: `
 void main() {
@@ -310,7 +332,7 @@ void main() {
   d *= 0.92 + 0.12 * firca;
   d = mix(d, vec3(0.96, 0.92, 0.84), 0.04);
   d *= vinyet(vUv, 0.22);
-  gl_FragColor = vec4(srgb(clamp(d, 0.0, 1.0)), 1.0);
+  gl_FragColor = vec4(srgb(sicak(clamp(d, 0.0, 1.0))), 1.0);
 }`,
   d: `
 void main() {
@@ -337,7 +359,7 @@ void main() {
   d = mix(d * vec3(0.92, 0.98, 1.08), d * vec3(1.04, 1.0, 0.93), smoothstep(0.12, 0.65, L)); // serin gölge, sıcak ışık
   d = (d - 0.5) * 1.08 + 0.5;
   d *= vinyet(vUv, 0.26);
-  gl_FragColor = vec4(srgb(clamp(d, 0.0, 1.0)), 1.0);
+  gl_FragColor = vec4(srgb(sicak(clamp(d, 0.0, 1.0))), 1.0);
 }`,
 };
 
@@ -354,6 +376,9 @@ function celIsik(b = [[0.42, 0.02, 0.10], [0.33, 0.36, 0.44], [0.25, 0.74, 0.80]
     /\? getShadow\( directionalShadowMap\[ i \], ([^;]*?)\) : 1\.0;/,
     `? ${golgeTaban ? `${golgeTaban.toFixed(2)} + ${(1 - golgeTaban).toFixed(2)} * ` : ''}smoothstep( 0.3, 0.6, getShadow( directionalShadowMap[ i ], $1) ) : 1.0;`);
 }
+
+// tam ekran geçiş gölgelendiricisi (test: uSicak her kipte tanımlı ve kullanılır)
+export const sonIslemKaynagi = (kip) => ORTAK_GLSL + PARCA[kip];
 
 export class Stil {
   constructor(sahne, kip) {
@@ -389,9 +414,10 @@ export class Stil {
         uPiksel: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uPozlama: { value: 1 },
         uAralik: { value: 1 }, uOran: { value: 1 }, uAO: { value: 1 }, uParla: { value: 1 },
         uOdak: { value: new THREE.Vector4(0.5, 0.5, 1, 1) }, uOdakK: { value: 0 },
+        uSicak: { value: sicakParametresi() },
       },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: ORTAK_GLSL + PARCA[kip],
+      fragmentShader: sonIslemKaynagi(kip),
       depthTest: false, depthWrite: false, toneMapped: false,
     });
     this.dortgen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat);

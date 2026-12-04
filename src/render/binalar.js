@@ -1923,6 +1923,21 @@ export function binaModeli(b, durum = {}, secenek = {}) {
 // zemine gömülmez. Grup döndürülmemeli (sahne.js userData.sprite ise döndürmeyi atlar).
 const SPRITE_RENK = { h: 0x8c8070, k: 0xb8b8bc };
 const SPRITE_KAYDIR = new THREE.Vector3(1, 1, 1).normalize();
+// Ekran düzlemi eksenleri: sahne.js `kamera = hedef + OFSET`, OFSET ∝ (1,1,1), up = (0,1,0), lookAt(hedef).
+// sağ = up × (1,1,1) ∝ (1,0,-1); yukarı = (1,1,1) × sağ ∝ (-1,2,-1). Sprite döndürülmediği için ekran = bu eksenler.
+const SPRITE_SAG = new THREE.Vector3(1, 0, -1).normalize();
+const SPRITE_YUKARI = new THREE.Vector3(-1, 2, -1).normalize();
+// Baca noktaları (SPRITE_LISTE duman: [u, v, s?] görüntü kesri) → grup-yerel [x, y, z, s(, 'is')]. Kapalı: yok; hasarlı: yalnız az is.
+function spriteDumani(bilgi, merkez, W, H, kod) {
+  if (!bilgi.duman || kod === 'k') return [];
+  const p = new THREE.Vector3();
+  const liste = bilgi.duman.map(([u, v, s = 1]) => {
+    p.copy(merkez).addScaledVector(SPRITE_KAYDIR, 0.3).addScaledVector(SPRITE_SAG, (u - 0.5) * W).addScaledVector(SPRITE_YUKARI, (1 - v - bilgi.taban) * H);
+    return [p.x, p.y, p.z, s * 1.5]; // sprite ölçeğinde baca dumanı daha dolgun
+  });
+  if (kod === 'h') return [[...liste[0].slice(0, 3), liste[0][3] * 0.7, 'is']];
+  return liste;
+}
 function spriteModeli(id, doku, kod, g) {
   const bilgi = SPRITE_LISTE[id] || { genislik: 1, taban: 0.15 };
   const sp = new THREE.Sprite(spriteMalzeme(id, doku, SPRITE_RENK[kod] ?? 0xffffff));
@@ -1935,7 +1950,7 @@ function spriteModeli(id, doku, kod, g) {
   sp.castShadow = false;
   const grup = new THREE.Group();
   grup.add(sp);
-  grup.userData = { sprite: true, tepe: ZEMIN_Y + H * (1 - bilgi.taban) * 0.82, duman: [], ates: [], pervane: null, g, durum: kod };
+  grup.userData = { sprite: true, tepe: ZEMIN_Y + H * (1 - bilgi.taban) * 0.82, duman: spriteDumani(bilgi, sp.position, W, H, kod), ates: [], pervane: null, g, durum: kod };
   return grup;
 }
 
