@@ -199,3 +199,41 @@ test('mimari: her kayıtlı bina için ortak kaynak, sınır ve varyant denetimi
     assert.ok(modelVerisi(id, 1, '', 0, false) !== modelVerisi(id, 1, '', 0, true), `${id}: eski model yolu ayrı kalmalı`);
   }
 });
+
+// ---------- R03a: Göçebe / Taş Devri bina seti (10 ilkel tarif + 2 merkez) ----------
+// Üçgen tavanı: modelVerisi(id, 1, '', vr, true, 0).ana üçgen sayısı (tam ayrıntı, seviye 1). R03a ölçümü: merkez en çok ~2,5 bin,
+// diğerleri en çok ~2 bin → tavanlar yeniden tasarım için pay bırakır.
+const R03A = {
+  kamp_atesi: 3600, ocak_meydani: 3600, cadir: 2400, kulube: 2400, avci_kulubesi: 2400, toplayici_barinagi: 2400,
+  oduncu_kampi: 2400, totem: 2400, sifaci_cadiri: 2400, tas_ocagi: 2400, balikci_siginagi: 2400, magara_resmi: 2400,
+};
+const tepeY = (g) => { g.computeBoundingBox(); return g.boundingBox.max.y; };
+
+test('mimari R03a: ilkel 12 bina kayıtlı, geçerli, üçgen tavanı içinde; varyantlar belirleyici ve farklı', () => {
+  for (const [id, tavan] of Object.entries(R03A)) {
+    assert.ok(mimariKayitli(id), `${id} kayıtlı değil`);
+    assert.equal(mimariVaryantAdet(id), 3, id);
+    const imza = new Set(), diziler = [];
+    for (let vr = 0; vr < 3; vr++) {
+      const v = modelVerisi(id, 1, '', vr, true, 0), n = ucgen(v.ana);
+      assert.ok(n > 300 && gecerli(v.ana) && (!v.isil || gecerli(v.isil)), `${id} v${vr} geçersiz/boş (${n})`);
+      assert.ok(n <= tavan, `${id} v${vr} üçgen ${n} > tavan ${tavan}`);
+      // belirleyicilik: '#0' başka önbellek anahtarıyla aynı modeli sıfırdan kurar
+      const yeniden = modelVerisi(id, 1, '#0', vr, true, 0);
+      assert.notEqual(yeniden, v);
+      assert.deepEqual(yeniden.ana.getAttribute('position').array, v.ana.getAttribute('position').array, `${id} v${vr} belirleyici değil`);
+      imza.add(`${n}|${tepeY(v.ana).toFixed(3)}`);
+      diziler.push(v.ana.getAttribute('position').array);
+    }
+    assert.equal(imza.size, 3, `${id}: varyant imzaları özdeş`);
+    for (let a = 0; a < 3; a++) for (let b = a + 1; b < 3; b++) assert.notDeepEqual(diziler[a], diziler[b], `${id}: v${a}=v${b}`);
+  }
+});
+
+test('mimari R03a: merkezler en yüksek; Ocak Meydanı Kamp Ateşi\'nden yüksek', () => {
+  const tepeler = (id) => [0, 1, 2].map((vr) => tepeY(modelVerisi(id, 1, '', vr, true, 0).ana));
+  const diger = Math.max(...Object.keys(R03A).filter((id) => id !== 'kamp_atesi' && id !== 'ocak_meydani').flatMap(tepeler));
+  const kamp = tepeler('kamp_atesi'), ocak = tepeler('ocak_meydani');
+  assert.ok(Math.min(...kamp) > diger, `kamp ateşi ${Math.min(...kamp).toFixed(2)} ≤ diğer ${diger.toFixed(2)}`);
+  assert.ok(Math.min(...ocak) > Math.max(...kamp), `ocak meydanı ${Math.min(...ocak).toFixed(2)} ≤ kamp ${Math.max(...kamp).toFixed(2)}`);
+});

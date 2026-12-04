@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R03a Göçebe/Taş Devri bina seti, dilim 1 (Opus 5.5)
+- `tarifler/ilkel.js` 10 tarif + `merkez.js` `kampAtesi`/`ocakMeydani` yeniden: göçebe = keçe yurt/tündük, sancak, flama, canlı keçe deseni; taş devri = taş temelli kulübe, dik koyu saman, okr boya, menhir/trilit/dolmen. `parcalar_ilkel.js`: `alev, dikiliTas, desenHalka, flama, sancak, keceYurt, ILK_RENK`. Test: `mimari.test.js` R03a (12 kimlik, üçgen tavanı merkez 3600/diğer 2400, belirleyicilik, merkez yüksekliği). Ekran görüntüsü incelemesi yapılmadı (koordinatörde).
+
 ## 2026-12-04 — R02 çağ atmosferi temeli (Opus 5.5)
 - Yeni `src/render/cag_atmosfer.js` (`CAG_ATMOSFER`, `atmosferAl`, `siddetHarmanla`); `sahne.js` `atmosferUygula`/`gunesAciUygula` (çağ|mevsim değişince, mevsim tabanı üstüne çağ harmanı; yeni ışık/ağ/geçiş yok); `harita.js` `cagRenkAyarla` (eski stil karo rengi); `stil_bd.js` palet çim/toprak çarpanı, `isik()` sonunda atmosfer, `tik()` çağ algısı + arazi anahtarında çağ. Test: `tests/cag_atmosfer.test.js`. Ekran görüntüsü incelemesi yapılmadı.
 

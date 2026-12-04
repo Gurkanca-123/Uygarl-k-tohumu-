@@ -84,4 +84,57 @@ export function kayaYuzu(Y, S, o) {
   const { x, z, y, w, d, h, adim = 3 } = o;
   for (let i = 0; i < adim; i++) Y.kutu(w - i * w * 0.18, h / adim, d - i * d * 0.2, x, y + (h / adim) * i, z - i * d * 0.06, 'moloz', carp(0x8f8a80, 0.92 + i * 0.07));
 }
+// ---------- R03: ilkel çağ kahraman parçaları (göçebe keçe/sancak, taş devri menhir, ateş) ----------
+export const ILK_RENK = { kirmizi: 0xb8322a, mavi: 0x2f62a0, altin: 0xe2b23a, yesil: 0x4f8a4a, okr: 0xb4421f, kece: 0xeee2c8, koyu: 0x140e0a };
+/** Katmanlı alev (ışıltılı): dış turuncu, iç sarı + ateş ışığı (+ duman). Yükseklik ≈ 0.3·s. */
+export function alev(Y, x, y, z, s = 1, duman = true) {
+  Y.koni(0.075 * s, 0.22 * s, 7, x, y, z, 'duz', 0xff5a1a, { isil: true });
+  Y.koni(0.045 * s, 0.31 * s, 6, x + 0.012 * s, y, z - 0.01 * s, 'duz', 0xffa62a, { isil: true, ry: 0.5 });
+  if (!Y.k.lod) Y.koni(0.028 * s, 0.15 * s, 5, x - 0.04 * s, y, z + 0.025 * s, 'duz', 0xffd36a, { isil: true });
+  atesNokta(Y, x, y + 0.08 * s, z, s);
+  if (duman) dumanNokta(Y, x, y + 0.34 * s, z, s);
+}
+/** Dikili taş (menhir): sivrilen beşgen levha; yüzü yerel +z'ye bakar. Döndürülmüş çerçeveyi döndürür (boya için). */
+export function dikiliTas(Y, x, z, y, w, h, d, ry = 0, renk = 0x9a9486) {
+  const A = Y.alt(x, z, ry);
+  A.prizma([[-w / 2, 0], [w / 2, 0], [w * 0.42, h * 0.86], [w * 0.04, h], [-w * 0.44, h * 0.9]], -d / 2, d / 2, 'z', 0, y, 0, 'moloz', renk);
+  return A;
+}
+/** Silindir yüzeyinde dışa bakan eşkenar dörtgen desen halkası (keçe motifi). Uzak LOD'da atılır. */
+export function desenHalka(Y, x, z, y, r, n, renkler, b = 0.04) {
+  if (Y.k.lod) return;
+  for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2; Y.kutu(b, b, 0.01, x + Math.cos(a) * r, y - b / 2, z + Math.sin(a) * r, 'duz', renkler[i % renkler.length], { rz: PI / 4, ry: PI / 2 - a }); }
+}
+/** Üçgen flama (direğe bağlı, yerel +x'e uzanır). */
+export function flama(Y, x, y, z, w, h, renk, ry = 0) {
+  Y.alt(x, z, ry).prizma([[0, 0], [w, h * 0.5], [0, h]], -0.005, 0.005, 'z', 0, y, 0, 'kumas', renk);
+}
+/** Sancak (tuğ): uzun direk, altın uç, at kılı püskülü, iki flama. */
+export function sancak(Y, x, z, y, h, renk = ILK_RENK.kirmizi, renk2 = ILK_RENK.mavi, ry = 0) {
+  Y.silindir(0.013, 0.018, h, 6, x, y, z, 'kutuk', KUTUK);
+  Y.koni(0.026, 0.08, 6, x, y + h, z, 'duz', ILK_RENK.altin);
+  Y.silindir(0.012, 0.045, 0.15, 7, x, y + h - 0.16, z, 'kumas', 0x2a1e14);
+  Y.silindir(0.03, 0.03, 0.018, 7, x, y + h - 0.012, z, 'duz', ILK_RENK.altin);
+  flama(Y, x, y + h - 0.34, z, 0.24, 0.13, renk, ry);
+  if (!Y.k.lod) flama(Y, x, y + h - 0.5, z, 0.17, 0.09, renk2, ry);
+}
+/** Keçe yurt: duvar + desenli kuşak + dik keçe çatı (ışınsal şeritler) + tündük (tepe halkası) + boyalı kapı (+z). */
+export function keceYurt(Y, o) {
+  const { x, z, y, r = 0.3, duvar = 0.2, cati = 0.3, kece = ILK_RENK.kece, catiR = 0xe2d4b4, bant = ILK_RENK.kirmizi, desen = [ILK_RENK.altin, ILK_RENK.mavi], kapi = 0xc0482a, ry = 0 } = o;
+  const A = Y.alt(x, z, ry), L = Y.k.lod;
+  A.silindir(r, r, duvar, 14, 0, y, 0, 'kumas', kece);
+  A.silindir(r + 0.006, r + 0.006, 0.05, 14, 0, y + duvar * 0.5, 0, 'kumas', bant);
+  desenHalka(A, 0, 0, y + duvar * 0.5 + 0.045, r + 0.012, 12, desen);
+  A.silindir(r * 0.22, r * 1.12, cati, 14, 0, y + duvar, 0, 'kumas', catiR, { yumusak: false });
+  A.silindir(r * 1.12, r * 1.14, 0.035, 14, 0, y + duvar - 0.02, 0, 'kumas', bant);
+  if (!L) for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2 + 0.2, c = Math.cos(a), s = Math.sin(a); A.kiris([c * r * 1.12, y + duvar + 0.012, s * r * 1.12], [c * r * 0.25, y + duvar + cati + 0.004, s * r * 0.25], 0.026, 0.008, 'kumas', i % 2 ? desen[1] : bant); }
+  const ty = y + duvar + cati;
+  A.silindir(r * 0.25, r * 0.25, 0.04, 10, 0, ty - 0.008, 0, 'kutuk', KUTUK);
+  A.silindir(r * 0.28, r * 0.28, 0.016, 10, 0, ty + 0.03, 0, 'duz', ILK_RENK.altin);
+  for (const q of [0, PI / 2]) A.kutu(r * 0.5, 0.02, 0.02, 0, ty + 0.03, 0, 'kutuk', KUTUK, { ry: q });
+  A.kutu(0.14, 0.17, 0.03, 0, y, r - 0.004, 'tahta', kapi);
+  A.kutu(0.18, 0.026, 0.036, 0, y + 0.17, r - 0.002, 'duz', ILK_RENK.altin);
+  for (const sx of [-1, 1]) A.kutu(0.022, 0.18, 0.036, sx * 0.08, y, r - 0.002, 'duz', ILK_RENK.altin);
+  if (!L) A.kutu(0.05, 0.05, 0.008, 0, y + 0.06, r + 0.014, 'duz', ILK_RENK.altin, { rz: PI / 4 });
+}
 export { atesNokta, dumanNokta };
