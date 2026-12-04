@@ -15,3 +15,4 @@ Bilinen: GitHub Pages iş akışı push'ta başarısız (depo özel; gh belirtec
 | R07a rakip veri modeli + kayıt v4 | (bu) | 269+1 todo, e2e 163/163 | 0,88 | 3 rakip, tohumlu yerleşim, göç 3→4 |
 | Netlify yayını (görsel yenileme) | cafe0e0 | canlı 200, konsol hatası 0 | 0 | https://uygarlik-tohumu.netlify.app — 'Powered by Netlify' rozeti telefonda Günü bitir düğmesini örtüyor |
 Sıradaki: R07b (rakip YZ turu) → R08a (keşif + toprak engeli) → R08b (rakip köy çizimi) → R09 (diplomasi + panel) → R10 (rakip akınları) → R11 → R12. İstemler: ut-report/codex/R07_out.md, R08_out.md.
+| R07b rakip YZ turu | (bu) | 276+1 todo | 0,94 | niyet şeması nesneye Mühendis'çe çevrildi (v4 içinde; yayındaki v4 kayıtlarında niyet hep null) |

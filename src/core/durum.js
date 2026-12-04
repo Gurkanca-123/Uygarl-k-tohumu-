@@ -106,7 +106,7 @@ export const DURUM_SEMASI = S.nesne({
       { kontrol: (m) => Number.isInteger(m.x) && Number.isInteger(m.y) && m.x >= 0 && m.y >= 0 }),
     toprak: S.sayi({ sinir: [0, Infinity] }), nufus: S.sayi({ sinir: [0, Infinity] }), guc: S.sayi({ sinir: [0, Infinity] }),
     iliski: S.sayi({ sinir: [-RAKIP_ILISKI_SINIR, RAKIP_ILISKI_SINIR] }),
-    durum: S.metin({ izinli: RAKIP_DURUMLARI }), niyet: S.metin({ izinli: RAKIP_NIYET_TURLERI, bos: true }),
+    durum: S.metin({ izinli: RAKIP_DURUMLARI }), niyet: S.nesne({ tur: S.metin({ izinli: RAKIP_NIYET_TURLERI }), dogus: S.sayi(), bitis: S.sayi(), ver: S.nesne({ kaynak: S.metin({ izinli: idler(KAYNAKLAR) }), miktar: S.sayi() }, { bos: true }), iste: S.nesne({ kaynak: S.metin({ izinli: idler(KAYNAKLAR) }), miktar: S.sayi() }, { bos: true }) }, { bos: true, varsayilan: { ver: null, iste: null } }),
     kesfedildi: 'mantik',
   }, { varsayilan: { toprak: 2, iliski: 0, durum: 'baris', niyet: null, kesfedildi: false } })),
   rakipRng: S.sayi(),

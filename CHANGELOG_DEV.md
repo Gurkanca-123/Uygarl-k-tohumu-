@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R07b rakip YZ adımı (Opus 5.5)
+- `src/core/rakip.js` `adimRakip` (ADIMLAR `o2`, yalnız `rakipRng`), `RAKIP_ZORLUK`/`RAKIP_NIYETLER`/`RAKIP_TAKAS` tabloları, 7 test; AÇIK: şema `niyet` metin → nesne niyet kayıtta null'a düşüyor, 3 kayıt testi kırık (şema+göç v5 gerekli).
+
 ## 2026-12-04 — R07a rakip verisi + durum/kayıt v4 (Opus 5.5)
 - `src/data/rakipler.js` (tablolar + `rakipBaslangic`, alt-tohum `rakip:<tohum>`), `yeniOyun` `rakipler`/`rakipRng`, `DURUM_SURUM`=4 (şema `sinir` kırpma, harita dışı/yinelenen rakip atılır), `goc3to4`; `tests/rakip.test.js` (8); tehdit testlerinde sabit sürüm 3→4.
 

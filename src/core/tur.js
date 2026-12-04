@@ -14,6 +14,7 @@ import { adimArastirma } from './arastirma.js';
 import { adimOlay } from './olay.js';
 import { adimTakvim } from './cag.js';
 import { adimTehdit } from './tehdit.js';
+import { adimRakip } from './rakip.js';
 
 // Adım m: değiştiricilerin süresi −1; 0 olan silinir (kalan null = kalıcı).
 export function adimDegistiriciler(durum) {
@@ -43,6 +44,7 @@ export const ADIMLAR = [
   ['m2', 'Tehdit', adimTehdit],
   ['n', 'Olay', adimOlay],
   ['o', 'Takvim', adimTakvim],
+  ['o2', 'Rakipler', adimRakip], // R07b ('p' oyuncu evresi, çekirdek dışında)
 ];
 
 export function turIlerlet(durum) {

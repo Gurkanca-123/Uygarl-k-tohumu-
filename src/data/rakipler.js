@@ -67,3 +67,48 @@ export function rakipBaslangic(tohum, harita, cag, merkez = merkezNokta({ harita
   });
   return { rakipler, rng };
 }
+
+// ---------- R07b: rakip yapay zekâ adımı tabloları (src/core/rakip.js okur) ----------
+export const RAKIP_NUFUS_ARALIK = 5;   // her 5 turda bir nüfus artışı (taban 1 kişi × kişilik × zorluk)
+export const RAKIP_NUFUS_TAVAN = 100;
+export const RAKIP_TOPRAK_TAVAN = 12;  // toprak yarıçapı üst sınırı (mevsimde en çok +1)
+export const RAKIP_TOPRAK_NUFUS = 6;   // toprak hedefi = 2 + floor(nufus / 6)
+export const RAKIP_CAG_ARALIK = 20;    // rakip çağ ilerlemesi en erken her 20 turda bir
+export const RAKIP_CAG_GUC = 0.5;      // guc = round(nufus × (1 + cagSira × 0,5))
+export const RAKIP_NIYET_SURE = 10;    // niyet bitişi: doğduğu tur + 10 (iki mevsim)
+
+// Zorluk anahtarları denge.js ZORLUK ile aynı. cagFark: oyuncu çağ sırasına göre rakibin çıkabileceği üst çağ farkı.
+export const RAKIP_ZORLUK = {
+  barisci: { buyume: 0.75, cagFark: -1 },
+  rahat: { buyume: 0.9, cagFark: -1 },
+  normal: { buyume: 1, cagFark: 0 },
+  zor: { buyume: 1.3, cagFark: 1 },
+};
+
+// Kişiliğe göre mevsimlik ilişki kayması (her değişiklik [-100, 100] içine kırpılır).
+export const RAKIP_ILISKI_KAYMA = { baris: 2, tuccar: 1, saldirgan: -3 };
+
+// Öncelik sırasıyla niyet tablosu: mevsim başına rakip başına TEK rakipRng çekimi `u`; koşulu tutan ilk girdide
+// u < sans × kişilik[carpan] ise niyet doğar. iliskiMin/Max: ilişki aralığı; gucOran: rakip guc ≥ oran × oyuncu nüfusu.
+// metin içinde AD yer tutucusu rakip adıyla değiştirilir.
+export const RAKIP_NIYETLER = [
+  { tur: 'savas_ilan', iliskiMax: -60, kisilik: ['saldirgan'], gucOran: 1.2, sans: 0.5, carpan: 'saldiri', iliski: -15,
+    metin: 'AD sana savaş ilan etmeye hazırlanıyor!', seviye: 'uyari' },
+  { tur: 'akin', iliskiMax: -20, sans: 0.4, carpan: 'saldiri', iliski: -8,
+    metin: 'AD sınırlarına akın düzenlemeyi düşünüyor.', seviye: 'uyari' },
+  { tur: 'harac_talebi', iliskiMax: 10, gucOran: 1.5, sans: 0.4, carpan: 'saldiri', iliski: -5,
+    metin: 'AD senden haraç istiyor.', seviye: 'uyari' },
+  { tur: 'ittifak_teklifi', iliskiMin: 60, sans: 0.4, carpan: 'ticaret', iliski: 3,
+    metin: 'AD ittifak öneriyor.', seviye: 'iyi' },
+  { tur: 'ticaret_teklifi', iliskiMin: -20, sans: 0.5, carpan: 'ticaret', iliski: 2,
+    metin: 'AD ticaret teklif ediyor.', seviye: 'bilgi' },
+  { tur: 'hediye', iliskiMin: 20, sans: 0.3, carpan: 'ticaret', iliski: 4,
+    metin: 'AD sana hediye göndermek istiyor.', seviye: 'iyi' },
+];
+
+// Takas/hediye/haraç miktarları: round((taban + cagSira × adim) × kişilik.ticaret). Kaynak çağ sırası indeksli.
+export const RAKIP_TAKAS = {
+  ver: ['deri', 'alet', 'kil', 'tas', 'alet'],
+  iste: ['yiyecek', 'odun', 'odun', 'yiyecek', 'odun'],
+  taban: 10, adim: 5,
+};

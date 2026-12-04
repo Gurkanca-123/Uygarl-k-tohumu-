@@ -82,12 +82,12 @@ test('şema rakip alanlarını kırpar/atar', () => {
   ham.rakipler[0].nufus = -4;
   ham.rakipler[0].guc = -1;
   ham.rakipler[1].iliski = -999;
-  ham.rakipler[1].niyet = 'akin';
+  ham.rakipler[1].niyet = { tur: 'akin', dogus: 5, bitis: 15 };
   ham.rakipler[2].durum = 'yok_boyle';
   ham.rakipler.push({ ...ham.rakipler[0], id: 'rakip_9' });
   ham.rakipler.push({ ...ham.rakipler[0], kisilik: 'kotu' });
   ham.rakipler.push({ ...ham.rakipler[0], cag: 'uzay' });
-  ham.rakipler.push({ ...ham.rakipler[0], niyet: 'dans' });
+  ham.rakipler.push({ ...ham.rakipler[0], niyet: { tur: 'dans', dogus: 1, bitis: 2 } });
   ham.rakipler.push({ ...ham.rakipler[0], merkez: { x: 1.5, y: 3 } });
   ham.rakipler.push({ ...ham.rakipler[0], merkez: { x: 64, y: 3 } });
   ham.rakipler.push({ ...ham.rakipler[0] }); // yinelenen kimlik
@@ -98,7 +98,7 @@ test('şema rakip alanlarını kırpar/atar', () => {
   assert.equal(s.rakipler[0].nufus, 0);
   assert.equal(s.rakipler[0].guc, 0);
   assert.equal(s.rakipler[1].iliski, -100);
-  assert.equal(s.rakipler[1].niyet, 'akin');
+  assert.equal(s.rakipler[1].niyet.tur, 'akin');
   assert.equal(s.rakipler[2].durum, 'baris'); // geçersiz durum → varsayılan
   assert.equal(s.rakipRng, v.rakipRng);
 });
@@ -123,9 +123,120 @@ test('v3→v4 göçü eski alanları korur, rakip ekler', () => {
 
 test('serialize/yukle rakip durumunu korur', () => {
   const d = yeniOyun(8);
-  d.rakipler = d.rakipler.map((r, i) => (i === 0 ? { ...r, iliski: -35, durum: 'gergin', niyet: 'harac_talebi', kesfedildi: true, nufus: 14, guc: 3 } : r));
+  d.rakipler = d.rakipler.map((r, i) => (i === 0 ? { ...r, iliski: -35, durum: 'gergin', niyet: { tur: 'harac_talebi', dogus: 20, bitis: 30, ver: null, iste: { kaynak: 'yiyecek', miktar: 6 } }, kesfedildi: true, nufus: 14, guc: 3 } : r));
   d.rakipRng = 123456;
   const y = yukle(serialize(d));
   assert.deepEqual(y.rakipler, d.rakipler);
   assert.equal(y.rakipRng, 123456);
+});
+
+// ---------- R07b: adimRakip ----------
+import { adimRakip, rakipGuc } from '../src/core/rakip.js';
+import { ADIMLAR } from '../src/core/tur.js';
+import { RAKIP_ZORLUK, RAKIP_NUFUS_TAVAN, RAKIP_TOPRAK_TAVAN } from '../src/data/rakipler.js';
+
+// n tur boyunca yalnız rakip adımını koşar (tur sayacı elle ilerler).
+function kos(d, n, bild = []) {
+  for (let i = 0; i < n; i++) { d = adimRakip({ ...d, tur: d.tur + 1 }, bild); }
+  return d;
+}
+
+test('R07b: ADIMLAR takvimden hemen sonra rakip adımı', () => {
+  const i = ADIMLAR.findIndex((a) => a[2] === adimRakip);
+  assert.ok(i > 0);
+  assert.equal(ADIMLAR[i - 1][1], 'Takvim');
+  assert.equal(ADIMLAR.filter((a) => a[2] === adimRakip).length, 1);
+});
+
+test('R07b: saf — girdi değişmez; rakip yoksa aynı nesne', () => {
+  const d = { ...yeniOyun(11), tur: 20 };
+  const once = JSON.stringify(d);
+  const s = adimRakip(d, []);
+  assert.equal(JSON.stringify(d), once);
+  assert.notEqual(s, d);
+  const bos = { ...d, rakipler: [] };
+  assert.equal(adimRakip(bos, []), bos);
+  const yok = { ...d }; delete yok.rakipler;
+  assert.equal(adimRakip(yok, []), yok);
+});
+
+test('R07b: aynı girdi/tohum → aynı durum ve bildirim; farklı rakipRng → farklı seçim', () => {
+  const b1 = []; const b2 = [];
+  const a = kos(yeniOyun(21), 200, b1);
+  const b = kos(yeniOyun(21), 200, b2);
+  assert.deepEqual(a, b);
+  assert.deepEqual(b1, b2);
+  const imza = (rng) => {
+    const bl = [];
+    kos({ ...yeniOyun(21), rakipRng: rng }, 200, bl);
+    return JSON.stringify(bl.filter((x) => x.kod.startsWith('rakip_niyet')));
+  };
+  assert.ok(new Set([1, 2, 3, 4, 5, 6].map(imza)).size > 1);
+});
+
+test('R07b: oyuncu ve tehdit RNG değişmez, kaynak/tehdit dokunulmaz', () => {
+  const d0 = yeniOyun(33);
+  const d = kos(d0, 120);
+  assert.equal(d.rng, d0.rng);
+  assert.deepEqual(d.tehdit, d0.tehdit);
+  assert.deepEqual(d.kaynaklar, d0.kaynaklar);
+  assert.notEqual(d.rakipRng, d0.rakipRng);
+});
+
+test('R07b: büyüme tavanları, guc formülü, toprak tavanı', () => {
+  let d = { ...yeniOyun(4), zorluk: 'zor' };
+  d = kos(d, 2000);
+  for (const r of d.rakipler) {
+    assert.ok(r.nufus <= RAKIP_NUFUS_TAVAN && r.nufus > 8);
+    assert.ok(r.toprak <= RAKIP_TOPRAK_TAVAN);
+    assert.equal(r.guc, rakipGuc(r.nufus, ['gocebe', 'tasdevri', 'bronz', 'antik', 'ortacag'].indexOf(r.cag)));
+  }
+  // toprak mevsimde en çok +1
+  const a = kos(yeniOyun(4), 4); const b = kos(a, 5);
+  for (let i = 0; i < 3; i++) assert.ok(b.rakipler[i].toprak - a.rakipler[i].toprak <= 1);
+});
+
+test('R07b: çağ ilerlemesi zorluğa göre sınırlı ve 20 turda en çok bir', () => {
+  const sira = (c) => ['gocebe', 'tasdevri', 'bronz', 'antik', 'ortacag'].indexOf(c);
+  for (const [zorluk, fark] of Object.entries(RAKIP_ZORLUK).map(([k, v]) => [k, v.cagFark])) {
+    let d = { ...yeniOyun(9), zorluk, cag: 'bronz' };
+    const bl = [];
+    d = kos(d, 19, bl);
+    assert.ok(d.rakipler.every((r) => r.cag === 'gocebe'), 'tur 20 öncesi çağ yok');
+    d = kos(d, 1, bl);
+    const beklenen = Math.min(1, Math.max(0, 2 + fark));
+    assert.ok(d.rakipler.every((r) => sira(r.cag) === beklenen));
+    d = kos(d, 200, bl);
+    assert.ok(d.rakipler.every((r) => sira(r.cag) === Math.max(0, 2 + fark)), zorluk);
+    if (2 + fark > 0) assert.ok(bl.some((b) => b.kod === 'rakip_cag'));
+  }
+});
+
+test('R07b: mevsim dışı turda niyet yok; mevsimde rakip başına en çok bir; bekleyen ezilmez; ilişki sınırlı', () => {
+  let d = yeniOyun(17);
+  for (let t = 1; t <= 400; t++) {
+    const bl = [];
+    const once = d;
+    d = adimRakip({ ...d, tur: t }, bl);
+    const yeniNiyet = bl.filter((b) => b.kod.startsWith('rakip_niyet_'));
+    if (t % 5 !== 0) {
+      assert.equal(yeniNiyet.length, 0);
+      assert.equal(d.rakipRng, once.rakipRng);
+    }
+    for (const id of new Set(yeniNiyet.map((b) => b.rakip))) {
+      assert.equal(yeniNiyet.filter((b) => b.rakip === id).length, 1);
+    }
+    d.rakipler.forEach((r, i) => {
+      const o = once.rakipler[i];
+      assert.ok(r.iliski >= -100 && r.iliski <= 100);
+      if (o.niyet && o.niyet.bitis > t) assert.deepEqual(r.niyet, o.niyet, 'bekleyen niyet korunur');
+      if (r.niyet) {
+        assert.ok(r.niyet.bitis > t && r.niyet.bitis - r.niyet.dogus === 10);
+        if (r.niyet.tur === 'ticaret_teklifi') assert.ok(r.niyet.ver.miktar > 0 && r.niyet.iste.miktar > 0);
+      }
+    });
+  }
+  // aşırı ilişki kırpılır
+  const u = adimRakip({ ...yeniOyun(17), tur: 5, rakipler: yeniOyun(17).rakipler.map((r) => ({ ...r, iliski: 100, kisilik: 'baris' })) });
+  assert.ok(u.rakipler.every((r) => r.iliski <= 100));
 });
