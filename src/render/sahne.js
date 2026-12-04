@@ -7,7 +7,8 @@ import { merkezNokta, sinirYaricapi } from '../world/harita.js';
 import { takvim } from '../core/takvim.js';
 import { binaIsi, binaCalisir } from '../core/yardimci.js';
 import { HaritaCizim, MEVSIM_STIL } from './harita.js';
-import { binaModeli, modeliTemizle } from './binalar.js';
+import { binaModeli, modeliTemizle, glbGecersiz } from './binalar.js';
+import { glbAcik, glbOnyukle, glbDinle } from './glb.js';
 import { mimariLod } from './mimari/index.js';
 import { KoyCizim } from './koy.js';
 import { RakipCizim } from './rakip.js';
@@ -33,6 +34,11 @@ export class Sahne {
     this.durum = null;
     this.lod = 0; // mimari motor ayrıntı seviyesi (kamera zoom'una bağlı; bkz. kameraGuncelle)
     this.anahtarlar = {};
+    // GLB modeli yüklenince o binanın geometrisini at, binaları yeniden kur (bkz. glb.js)
+    glbDinle((id) => {
+      glbGecersiz(id);
+      if (this.durum) { this.anahtarlar.bina = null; this.rakip?.gecersizKil(); this.guncelle(this.durum); this.kirli = true; }
+    });
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -245,7 +251,7 @@ export class Sahne {
       this.harita.mevsimAyarla(ms);
       this.koy.mevsim(ms);
     }
-    if (cagDegisti) { this.cagId = d.cag; this.harita.cagRenkAyarla(d.cag); }
+    if (cagDegisti) { this.cagId = d.cag; this.harita.cagRenkAyarla(d.cag); if (glbAcik()) glbOnyukle(d.cag); }
     if (msDegisti || cagDegisti) {
       // mevsim ışığı taban; çağ atmosferi üstüne harmanlanır (StilBD kendi isik()'inde aynı işlemi tekrarlar)
       const s = MEVSIM_STIL[ms];

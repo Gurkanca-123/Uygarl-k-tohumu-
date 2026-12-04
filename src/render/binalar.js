@@ -6,6 +6,7 @@ import { CAGLAR } from '../data/caglar.js';
 import { DOKU, ATLAS_HUCRE } from './dokular.js';
 import { binaMat, isilMat, hayaletMat, taslakMat, cizgiMat } from './malzeme.js';
 import { mimariKayitli, mimariYap, mimariVaryant, mimariAcik } from './mimari/index.js';
+import { glbAcik, glbParcalar } from './glb.js';
 
 const BINA = Object.fromEntries(BINALAR.map((b) => [b.id, b]));
 const CAG_SIRA = Object.fromEntries(CAGLAR.map((c) => [c.id, c.sira]));
@@ -1785,8 +1786,11 @@ const kenarOnbellek = new Map();
 
 // vr: mimari varyant (0..), yeni: mimari motor kullanılsın mı (kayıtlı bina için). İkisi de yoksa eski model, anahtar değişmez.
 // lod: 1 = uzak görünüm (yalnız mimari motor; küçük ayrıntılar atılır, silüet korunur).
+// GLB (glb.js): yeni motorda model dosyası yüklüyse mimari tarif yerine GLB parçaları (tek seviye, tek varyant; anahtar 'g').
 export function modelVerisi(id, sv, durumTam, vr = 0, yeni = false, lod = 0) {
-  const anahtar = yeni ? `${id}|${sv}|${durumTam}|m${vr}${lod ? 'u' : ''}` : `${id}|${sv}|${durumTam}`;
+  const glb = yeni && glbAcik() ? glbParcalar(id) : null;
+  if (glb) { vr = 0; lod = 0; }
+  const anahtar = glb ? `${id}|${sv}|${durumTam}|g` : yeni ?`${id}|${sv}|${durumTam}|m${vr}${lod ? 'u' : ''}` : `${id}|${sv}|${durumTam}`;
   const [durum, bagStr = '0'] = durumTam.split('#'); // çevre parçalarında "#<maske>": komşu bağlantıları
   let v = geoOnbellek.get(anahtar);
   if (v) return v;
@@ -1794,7 +1798,11 @@ export function modelVerisi(id, sv, durumTam, vr = 0, yeni = false, lod = 0) {
   const cag = CAG_SIRA[t.cag] ?? 0;
   const k = new Kurucu(hash(id) + sv * 31 + (yeni ? vr * 977 : 0));
   const c = { g: t.boyut[0], sv, s: 1 + 0.12 * (sv - 1), cag, bag: Number(bagStr) };
-  if (yeni) { k.lod = lod; mimariYap(id, k, c, vr, t.cag); }
+  if (glb) {
+    for (const p of glb.parcalar) k.ekle(p.geo.clone(), { doku: p.doku, renk: p.renk, isil: p.isil, yumusak: false, y: ZEMIN_Y });
+    k.duman.push(...glb.duman.map((e) => [e[0], e[1] + ZEMIN_Y, ...e.slice(2)]));
+    k.ates.push(...glb.ates.map((e) => [e[0], e[1] + ZEMIN_Y, ...e.slice(2)]));
+  } else if (yeni) { k.lod = lod; mimariYap(id, k, c, vr, t.cag); }
   else (M[id] || ((kk, cc) => sablon(kk, cc, t)))(k, c);
   const govdeTepe = Math.max(...k.parcalar.map((p) => p.max), TABAN_Y + 0.2);
   if (durum.startsWith('i')) {
@@ -1820,9 +1828,14 @@ export function modelVerisi(id, sv, durumTam, vr = 0, yeni = false, lod = 0) {
     k.duman = dz(k.duman); k.ates = dz(k.ates);
     if (k.pervane) k.pervane = { ...k.pervane, x: k.pervane.x * os, y: ZEMIN_Y + (k.pervane.y - ZEMIN_Y) * os, z: k.pervane.z * os, r: k.pervane.r * os };
   }
-  v = { ana, isil, duman: k.duman, ates: k.ates, pervane: k.pervane, tepe: ZEMIN_Y + (govdeTepe - ZEMIN_Y) * os, g: c.g, cag };
+  v = { ana, isil, duman: k.duman, ates: k.ates, pervane: k.pervane, tepe: ZEMIN_Y + (govdeTepe - ZEMIN_Y) * os, g: c.g, cag, glb: !!glb };
   geoOnbellek.set(anahtar, v);
   return v;
+}
+
+// GLB yüklenince/değişince o binanın önbellekteki geometrilerini at (sahne yeniden kurar).
+export function glbGecersiz(id) {
+  for (const a of [...geoOnbellek.keys()]) if (a.startsWith(`${id}|`)) geoOnbellek.delete(a);
 }
 
 // yel değirmeni kanatları (ortak geometri)
@@ -1871,7 +1884,7 @@ export function binaModeli(b, durum = {}, secenek = {}) {
     const m = new THREE.Mesh(v.ana, hayaletMat(secenek.hayalet));
     m.renderOrder = 12;
     grup.add(m);
-    const kenarAnahtar = b.id + bag + (yeni ? `m${vr}${lod ? 'u' : ''}` : '');
+    const kenarAnahtar = b.id + bag + (v.glb ? 'g' : yeni ?`m${vr}${lod ? 'u' : ''}` : '');
     let kenar = kenarOnbellek.get(kenarAnahtar);
     if (!kenar) { kenar = new THREE.EdgesGeometry(v.ana, 40); kenarOnbellek.set(kenarAnahtar, kenar); }
     const cz = new THREE.LineSegments(kenar, cizgiMat(secenek.hayalet));

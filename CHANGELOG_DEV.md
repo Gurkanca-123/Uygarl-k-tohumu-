@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — V1 GLB yükleyici (Opus 5.5)
+- Yeni `render/glb.js` (`glbYukle` tek fetch + dinamik GLTFLoader, `glbParcalar` eşzamanlı önbellek, `parcalariCikar`, `glbOnyukle(cag)`, `glbDinle`, `glbAcik` — `?glb=0`/`ut_glb=0` kapatır, `GLB_LISTE` pilot: kulube/tas_ocagi/ocak_meydani). `binalar.js` `modelVerisi`: yeni motor + GLB varsa parçalar `Kurucu.ekle`'den geçer (anahtar `|g`, tek varyant/LOD), `glbGecersiz(id)`. `sahne.js`: çağ değişince önyükleme, yükleme bitince binalar yeniden kurulur. Sözleşme `docs/GLB.md`. Testler `tests/glb.test.js`, `tests/glb_kapali.test.js`. Gerçek .glb dosyası henüz yok (V2 Blender); tarayıcıda yükleme denenmedi.
+
 ## 2026-12-04 — R12b yenilgi (Opus 5.5)
 - `core/yenilgi.js` `adimYenilgi` (ADIMLAR 'z'; yalnız `ZORLUK.yenilgi`): nüfus ≤2 ×3 gün / huzur ≤5 ×5 gün / art arda 3 savunma yenilgisi; her tur `yenilgi_uyari`, nüfus 0 anında. Sabitler `denge.js` `YENILGI_*`. `nufus.js` taban yenilgi açıkken 0 (Kolay'da NUFUS_MIN). `turIlerlet`/`mevsimSonunaIlerlet` ve `ui/oyun.js` komut/tur kilidi ('Şehir düştü.'). Kayıt v6 (`goc5to6`, eski artArdaYenilgi ≤2'ye kırpılır), `ANAHTARLAR.yedek` (bitmiş durumla yazılamaz), `yedekAl`/`sonKayadaDon`. `arayuz.js` kapatılamaz 'Şehir Düştü' penceresi. `tests/yenilgi.test.js` (12); 4 eski test yeni tabana uyarlandı. Ölçüm: pasif Bronz+ Normal oyun 'dusus' ile düşüyor.
 

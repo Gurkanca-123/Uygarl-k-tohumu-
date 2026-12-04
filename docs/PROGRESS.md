@@ -59,3 +59,7 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - Düzeltme: yenilgi penceresinde etiket/değer bitişikti (satır flex).
 - Açık notlar: tehdit panel başlığında rakip adı yok (yalnız bildirimde); pasif Normal'de Bronz+ düşüş riski; Göçebe bot dengesi sınırda.
 - Sıradaki: Blender pilotu (Blender 4.2.3 /workspace/tools'a kuruldu; istemler hazır: ut-report/runs/V1.txt yükleyici, V2.txt 3 Taş binası).
+
+## V1 — GLB yükleyici (4 Ara 2026, Claude $0.90)
+- `src/render/glb.js`: GLTFLoader tembel, tek fetch, eşzamanlı önbellek, `GLB_LISTE` (kulube, tas_ocagi, ocak_meydani), `?glb=0` / `ut_glb=0` kapatır. `modelVerisi` GLB parçalarını `Kurucu.ekle`'den geçirir (inşaat/hasar/ölçek/AO aynen); sahne çağ değişince önyükler, yükleme bitince yeniden kurar. Sözleşme: docs/GLB.md.
+- Test: 335 (334 geçti, 1 todo).
