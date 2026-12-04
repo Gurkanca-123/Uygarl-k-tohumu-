@@ -6,6 +6,7 @@ import { KAROLAR } from '../data/karolar.js';
 import { gorunurKaro } from '../world/kesif.js';
 import { karoDokusu, yolAtlasi } from './dokular.js';
 import { yamala, ORTAK } from './malzeme.js';
+import { atmosferAl } from './cag_atmosfer.js';
 
 // renk, yükseklik, mevsim duyarlılığı (0..1), yan (toprak) rengi
 const STIL = {
@@ -22,7 +23,10 @@ const STIL = {
   yol: { renk: 0x6b9446, h: 0.30, m: 1, yan: 0x6a5034 },
   sis: { renk: 0x3a404c, h: 0.30, m: 0, yan: null },
 };
-const KAYA_RENK = { tasli: 0xb0aa9e, kayalik: 0x85827c, cevher: 0x9a7ab8, mermer: 0xf4f1ea, kil: 0xb8704a };
+// çağ arazi çarpanı grupları (cag_atmosfer.js grass / soil)
+const CIM_KARO = new Set(['cimen', 'orman', 'verimli', 'yol']);
+const TOPRAK_KARO = new Set(['tasli', 'kil', 'cevher', 'mermer', 'kayalik', 'dag']);
+const KAYA_RENK ={ tasli: 0xb0aa9e, kayalik: 0x85827c, cevher: 0x9a7ab8, mermer: 0xf4f1ea, kil: 0xb8704a };
 
 // mevsim: çimen tonu + karışım, güneş, gök/yer dolgusu, sis/arka plan, ağaç renkleri, kar
 export const MEVSIM_STIL = {
@@ -222,15 +226,30 @@ export class HaritaCizim {
     this.sisBulut = null;
   }
 
+  // R02: çağ çim/toprak çarpanı — yalnız karo malzeme renkleri yeniden hesaplanır (ağ kurulmaz)
+  cagRenkAyarla(cag) {
+    this.cag = cag;
+    this.karoRenkleri();
+  }
+
+  // kanonik STIL rengi × çağ çarpanı → üstüne mevsim tonu (her çağrıda baştan türetilir, kayma yok)
+  karoRenkleri() {
+    const ms = MEVSIM_STIL[this.mevsim] || MEVSIM_STIL.bahar, e = atmosferAl(this.cag);
+    const ton = new THREE.Color(ms.ton);
+    for (const [kid, s] of Object.entries(STIL)) {
+      const c = new THREE.Color(s.renk);
+      const f = CIM_KARO.has(kid) ? e.grass : TOPRAK_KARO.has(kid) ? e.soil : 1;
+      if (f !== 1) c.setRGB(Math.min(1, c.r * f), Math.min(1, c.g * f), Math.min(1, c.b * f));
+      if (kid === 'su' && this.mevsim === 'kis') c.lerp(new THREE.Color(0x9cc4dc), 0.5);
+      else c.lerp(ton, ms.k * s.m);
+      this.kutuMat[kid].color.copy(c);
+    }
+  }
+
   mevsimAyarla(id) {
     this.mevsim = MEVSIM_STIL[id] ? id : 'bahar';
     const ms = MEVSIM_STIL[this.mevsim];
-    for (const [kid, s] of Object.entries(STIL)) {
-      const c = new THREE.Color(s.renk);
-      if (kid === 'su' && this.mevsim === 'kis') c.lerp(new THREE.Color(0x9cc4dc), 0.5);
-      else c.lerp(new THREE.Color(ms.ton), ms.k * s.m);
-      this.kutuMat[kid].color.copy(c);
-    }
+    this.karoRenkleri();
     for (const t of ['igne', 'yaprak', 'kavak']) this.agacMat[t].color.setHex(ms.agac[t]);
     this.otMat.color.setHex(0x7ab84a).lerp(new THREE.Color(ms.ton), ms.k * 1.1);
     this.sazMat.color.setHex(this.mevsim === 'guz' ? 0xd8b070 : this.mevsim === 'kis' ? 0xb0a890 : 0xffffff);

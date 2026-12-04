@@ -1,5 +1,8 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — R02 çağ atmosferi temeli (Opus 5.5)
+- Yeni `src/render/cag_atmosfer.js` (`CAG_ATMOSFER`, `atmosferAl`, `siddetHarmanla`); `sahne.js` `atmosferUygula`/`gunesAciUygula` (çağ|mevsim değişince, mevsim tabanı üstüne çağ harmanı; yeni ışık/ağ/geçiş yok); `harita.js` `cagRenkAyarla` (eski stil karo rengi); `stil_bd.js` palet çim/toprak çarpanı, `isik()` sonunda atmosfer, `tik()` çağ algısı + arazi anahtarında çağ. Test: `tests/cag_atmosfer.test.js`. Ekran görüntüsü incelemesi yapılmadı.
+
 ## 2026-12-04 — R01 kayıt güvenliği + boşta kare tasarrufu (Opus 5.5)
 - `kayit.js`: `oku` bozuk-yedek yazımı ve `turIlerletVeKaydet` yazımı fırlatmaz (`kayitHatasi: true`). `oyun.js`: `kayitSonucu` ile 'hata' yalnız false→true geçişinde; `mevsimSonu` artık YENİ durumu kaydediyor (hata düzeltmesi). `sahne.js`: `document.hidden` iken çizim yok; performans kalitesinde ortam ~15 fps. Test: `tests/oyun_kayit.test.js`.
 

@@ -13,11 +13,13 @@ import { KoyCizim } from './koy.js';
 import { ORTAK } from './malzeme.js';
 import { stilKur } from './stil.js';
 import { baglantiMaskeleri } from '../world/cevre.js';
+import { atmosferAl, ATMOSFER_KARISIM, siddetHarmanla } from './cag_atmosfer.js';
 
 const BINA = Object.fromEntries(BINALAR.map((b) => [b.id, b]));
 const ZOOM_MIN = 0.55, ZOOM_MAX = 3.4, YARIM_YUKSEKLIK = 8.5, ZEMIN_Y = 0.3;
 const ROZET_V = new THREE.Vector3();
 const OFSET = new THREE.Vector3(1, 1, 1).multiplyScalar(40);
+const GECICI = new THREE.Color();
 
 export class Sahne {
   constructor(kap) {
@@ -199,20 +201,52 @@ export class Sahne {
     this.kirli = true;
   }
 
+  // ---------- çağ atmosferi (R02) ----------
+  // Işıklarda o an mevsim tabanı olmalı (çağrılmadan hemen önce mevsim değerleri kurulur → tekrar çağrı kaymaz).
+  // Yeni ışık/ağ/malzeme yok: mevcut güneş, gök/yer dolgusu, arka plan ve sis güncellenir.
+  atmosferUygula(cag, mevsim) {
+    const e = atmosferAl(cag), s = MEVSIM_STIL[mevsim] || MEVSIM_STIL.yaz, K = ATMOSFER_KARISIM;
+    this.gunes.color.lerp(GECICI.setHex(e.sun), K.renk);
+    this.gunes.intensity = siddetHarmanla(this.gunes.intensity, e.sunIntensity, K.gunesRef);
+    this.hemi.color.lerp(GECICI.setHex(e.hemiSky), K.renk);
+    this.hemi.groundColor.lerp(GECICI.setHex(e.hemiGround), K.renk);
+    this.hemi.intensity = siddetHarmanla(this.hemi.intensity, e.hemiIntensity, K.hemiRef);
+    GECICI.setHex(s.sis);
+    this.sahne.background.setHex(e.background).lerp(GECICI, K.arka);
+    this.sahne.fog.color.setHex(e.fog).lerp(GECICI, K.arka);
+    this.sahne.fog.near = e.fogNear; this.sahne.fog.far = e.fogFar;
+    this.gunesAci = e.sunAngle;
+    this.gunesAciUygula();
+    this.kirli = true;
+  }
+
+  // güneşi hedefe göre aynı yatay yönde ve uzaklıkta tutup yüksekliğini gunesAci'ya (derece) getirir (tekrar çağrıda sabit)
+  gunesAciUygula() {
+    if (this.gunesAci == null) return;
+    const p = this.gunes.position, h = this.hedef;
+    const dx = p.x - h.x, dz = p.z - h.z, yatay = Math.hypot(dx, dz) || 1;
+    const r = Math.hypot(yatay, p.y - h.y), a = (this.gunesAci * Math.PI) / 180, k = (r * Math.cos(a)) / yatay;
+    p.set(h.x + dx * k, h.y + r * Math.sin(a), h.z + dz * k);
+  }
+
   // ---------- durum ----------
   guncelle(d) {
     this.durum = d;
     this.n = d.harita.boyut;
     const ms = takvim(d.tur).mevsim;
-    if (this.mevsimId !== ms) {
+    const msDegisti = this.mevsimId !== ms, cagDegisti = this.cagId !== d.cag;
+    if (msDegisti) {
       this.mevsimId = ms;
+      this.harita.mevsimAyarla(ms);
+      this.koy.mevsim(ms);
+    }
+    if (cagDegisti) { this.cagId = d.cag; this.harita.cagRenkAyarla(d.cag); }
+    if (msDegisti || cagDegisti) {
+      // mevsim ışığı taban; çağ atmosferi üstüne harmanlanır (StilBD kendi isik()'inde aynı işlemi tekrarlar)
       const s = MEVSIM_STIL[ms];
       this.gunes.color.setHex(s.isik); this.gunes.intensity = s.siddet; this.hemi.intensity = s.ortam;
       this.hemi.color.setHex(s.gok); this.hemi.groundColor.setHex(s.yer);
-      this.harita.mevsimAyarla(ms);
-      this.koy.mevsim(ms);
-      const arka = new THREE.Color(s.sis).multiplyScalar(0.42);
-      this.sahne.background.copy(arka); this.sahne.fog.color.copy(arka).lerp(new THREE.Color(s.sis), 0.5);
+      this.atmosferUygula(d.cag, ms);
     }
     this.harita.guncelle(d);
 
@@ -304,6 +338,7 @@ export class Sahne {
     this.kamera.lookAt(this.hedef);
     this.kamera.updateMatrixWorld(true);
     this.gunes.position.set(this.hedef.x - 14, 34, this.hedef.z + 8);
+    this.gunesAciUygula();
     const gk = Math.min(46, Math.max(16, 22 / this.kamera.zoom)), gc = this.gunes.shadow.camera;
     if (Math.abs(gc.right - gk) > 0.5) { gc.left = -gk; gc.right = gk; gc.top = gk; gc.bottom = -gk; gc.updateProjectionMatrix(); }
     this.gunes.target.position.copy(this.hedef);

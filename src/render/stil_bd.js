@@ -10,6 +10,7 @@ import {
 } from './stil_d.js';
 import { MEVSIM_STIL } from './harita.js';
 import { yamala } from './malzeme.js';
+import { atmosferAl } from './cag_atmosfer.js';
 import { BINALAR } from '../data/binalar.js';
 
 const BINA = Object.fromEntries(BINALAR.map((b) => [b.id, b]));
@@ -251,6 +252,9 @@ function bitkiGeolari() {
 export class StilBD extends StilD {
   constructor(sahne) {
     super(sahne);
+    // R02: StilD'nin altın saat güneş konumundan sonra çağ güneş yüksekliği (yatay yön korunur)
+    const kgCag = sahne.kameraGuncelle;
+    sahne.kameraGuncelle = () => { kgCag(); sahne.gunesAciUygula?.(); };
     this.kalite = 'yuksek';
     this.bitki = bitkiGeolari();
     const bos = new THREE.DataTexture(new Uint8Array([255, 255, 255, 0]), 1, 1);
@@ -306,13 +310,20 @@ export class StilBD extends StilD {
   palet(ms) {
     const P = super.palet(ms);
     const ton = new THREE.Color(ms.ton);
-    const C = (hex, m = 1) => new THREE.Color(hex).lerp(ton, ms.k * m);
+    const e = atmosferAl(this.s.durum?.cag);
+    // R02: kanonik hex × çağ çarpanı (çim/toprak), sonra mevsim tonu — her kurulumda baştan türetilir (kayma yok)
+    const cagTon = new THREE.Color(e.grassTon ?? 0x4c7834), cagK = e.grassTonK ?? 0;
+    const C = (hex, m = 1, f = 1, k = 0) => {
+      const c = new THREE.Color(hex);
+      return c.setRGB(Math.min(1, c.r * f), Math.min(1, c.g * f), Math.min(1, c.b * f)).lerp(cagTon, k).lerp(ton, ms.k * m);
+    };
+    const G = (hex, m) => C(hex, m, e.grass, cagK), T = (hex, m) => C(hex, m, e.soil);
     // zeytin yeşili çim (limon değil), sıcak kum, temiz toprak
     return Object.assign(P, {
-      cim: C(0x4c7834, 0.25), cimA: C(0x5e8a42, 0.25), cimK: C(0x34582c, 0.25), orman: C(0x2a4e28, 0.25),
-      verimli: C(0x766a3c, 0.2), verimliY: C(0x5e7c36), yosun: C(0x6e8a3e, 0.6), kum: C(0xe6d6a6, 0.1), kumIslak: C(0xae9a74, 0.1),
-      toprak: C(0x7a664e, 0.05), toprakK: C(0x6c5a44, 0.05),
-      kaya: C(0x8c8478, 0.1), kayaK: C(0x4e4a4c, 0.1), kayaA: C(0xa89c86, 0.1), tasli: C(0x9a968a, 0.1),
+      cim: G(0x4c7834, 0.25), cimA: G(0x5e8a42, 0.25), cimK: G(0x34582c, 0.25), orman: G(0x2a4e28, 0.25),
+      verimli: G(0x766a3c, 0.2), verimliY: G(0x5e7c36), yosun: G(0x6e8a3e, 0.6), kum: T(0xe6d6a6, 0.1), kumIslak: T(0xae9a74, 0.1),
+      toprak: T(0x7a664e, 0.05), toprakK: T(0x6c5a44, 0.05),
+      kaya: T(0x8c8478, 0.1), kayaK: T(0x4e4a4c, 0.1), kayaA: T(0xa89c86, 0.1), tasli: T(0x9a968a, 0.1),
     });
   }
 
@@ -334,13 +345,17 @@ export class StilBD extends StilD {
     const s = this.s;
     s.hemi.intensity = ms.ortam * 1.05;
     s.hemi.groundColor.lerp(new THREE.Color(0x6a7088), 0.35);
+    // R02: mevsim tabanı (yukarıda baştan kuruldu) üstüne çağ atmosferi — sahne.guncelle ile aynı yardımcı
+    s.atmosferUygula?.(s.durum?.cag, this.mevsimId);
   }
 
   tik() {
     const s = this.s, h = s.harita;
     if (!h || !s.durum) return;
-    if (this.mevsimId !== s.mevsimId) { this.mevsimId = s.mevsimId; this.isik(); }
-    const anahtar = `${h.anahtar}|${h.mevsim}|${this.kalite}`;
+    if (this.mevsimId !== s.mevsimId || this.cagId !== s.durum.cag) {
+      this.mevsimId = s.mevsimId; this.cagId = s.durum.cag; this.isik();
+    }
+    const anahtar = `${h.anahtar}|${h.mevsim}|${s.durum.cag}|${this.kalite}`;
     const t0 = performance.now();
     if (anahtar !== this.anahtar) {
       this.anahtar = anahtar; this.binaAnahtar = s.anahtarlar.bina;
