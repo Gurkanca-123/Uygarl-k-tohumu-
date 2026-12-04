@@ -21,7 +21,7 @@ test('son işlem gölgelendiricisi her kipte uSicak tanımlar ve çıktıya uygu
   for (const kip of ['a', 'b', 'c', 'd', 'bd']) {
     const k = sonIslemKaynagi(kip);
     assert.match(k, /uniform float uSicak;/, kip);
-    assert.match(k, /srgb\(sicak\(clamp\(d, 0\.0, 1\.0\)\)\)/, kip);
+    assert.match(k, /srgb\((gunTonu\()?sicak\(clamp\(d, 0\.0, 1\.0\)\)\)/, kip); // S8a: gunTonu sicak'tan sonra
   }
 });
 

@@ -6,7 +6,8 @@ import { izgara } from '../world/izgara.js';
 import { gorunurKaro } from '../world/kesif.js';
 import { etkinAtama } from '../core/yardimci.js';
 import { ORTAK, binaMat } from './malzeme.js';
-import { susGeo, SUS_TIPLERI, ZEMIN_Y } from './binalar.js';
+import { susGeo, SUS_TIPLERI, ZEMIN_Y, modeliTemizle } from './binalar.js';
+import { insaatHazir } from './insaat.js';
 
 const BINA = Object.fromEntries(BINALAR.map((b) => [b.id, b]));
 // Figürleri çizimde kameraya çok az kaydır (sprite alt kenarıyla z-çakışması olmasın; ortografik → ekranda yer değişmez).
@@ -126,7 +127,49 @@ function komsuSec(ag, i, r, onceki = -1) {
   return k[k.length - 1];
 }
 
-// ---------- parçacık gölgelendiricisi (tip: 0 duman, 1 is, 2 alev, 3 kıvılcım, 4 kar) ----------
+// ---------- S8b inşaat tozu + bitiş parlaması (ince ayar sabitleri) ----------
+// TOZ: bina başına `adet` döngüsel parçacık, ömür `omur` sn → bir parçacık / (omur/adet) sn; olc = ayak izi g ile ölçeklenir.
+export const TOZ = { adet: 3, omur: 1.8, yayilma: 0.32, yukselme: 0.16, boy: 0.34, opaklik: 0.6, olc: 0.8 };
+// PARLAMA: tamamlanınca `sure` sn; `kivilcim` adet altın/beyaz kıvılcım + 1 zemin halkası + 1 ışıma.
+export const PARLAMA = { sure: 1.2, kivilcim: 12 };
+// İnşaattaki sprite binada en az bu kadar işçi figürü (önyüzde) çalışır.
+export const INSAAT_ISCI_MIN = 2;
+// Önyüz yayı (açı 0 = +x, π/2 = +z); yarıçap köşede ayak izi dışına çıkacak kadar açılır (kare köşesi g/√2 > g/2).
+const ON_ACI = [0.2, Math.PI / 2 - 0.2];
+const onAci = (a) => Math.min(ON_ACI[1], Math.max(ON_ACI[0], a));
+export const onYaricap = (r, aci) => r * (1 + 0.45 * Math.max(0, Math.sin(2 * aci)));
+
+// Önceki durum kodları (uid → kod) ile şimdiki karşılaştırılır; inşaat ('i*') → tamam ('' ya da kapalı 'k') geçenler.
+// İlk kurulumda (önceki boş) hiçbir şey dönmez.
+export function bitenBinalar(onceki, simdi) {
+  if (!onceki?.size) return [];
+  return simdi.filter(({ uid, kod }) => (onceki.get(uid) ?? '').startsWith('i') && (kod === '' || kod === 'k')).map((x) => x.uid);
+}
+// Yalnız inşaattaki sprite binalar: kameraya bakan iki kenarın (+x, +z) dibinde toz yayıcıları [x,y,z, tohum, olc, 5, hiz].
+export function tozYayicilari(modeller) {
+  const out = [];
+  for (const { b, model } of modeller) {
+    if (!model.userData.insaat) continue;
+    const [g, h] = BINA[b.id]?.boyut || [1, 1];
+    const cx = model.position.x, cz = model.position.z, s = (b.x | 0) * 64 + (b.y | 0);
+    for (let k = 0; k < TOZ.adet; k++) {
+      const u = hash(s * 7 + k, 41) - 0.5, xKenar = hash(s, k + 43) < 0.5;
+      const x = xKenar ? cx + g / 2 : cx + u * g * 0.9, z = xKenar ? cz + u * h * 0.9 : cz + h / 2;
+      out.push([x + 0.12, ZEMIN_Y + 0.04, z + 0.12, (k / TOZ.adet + hash(s, 47)) % 1, TOZ.olc * Math.sqrt(g), 5, 1 / TOZ.omur]);
+    }
+  }
+  return out;
+}
+// Tek bina için parlama örnekleri [x,y,z, tohum, başlangıç, tip, ölçek].
+export function parlamaOrnekleri(x, z, g, tepe, baslangic) {
+  const out = [];
+  for (let k = 0; k < PARLAMA.kivilcim; k++) out.push([x, ZEMIN_Y + 0.05, z, hash(k, 61 + Math.round(x * 13 + z * 7)), baslangic, 0, g]);
+  out.push([x, ZEMIN_Y + 0.03, z, 0, baslangic, 1, g]);
+  out.push([x, (ZEMIN_Y + (tepe ?? ZEMIN_Y + g)) / 2, z, 0, baslangic, 2, g]);
+  return out;
+}
+
+// ---------- parçacık gölgelendiricisi (tip: 0 duman, 1 is, 2 alev, 3 kıvılcım, 4 kar, 5 inşaat tozu) ----------
 const P_VS = `
 attribute vec3 aKonum; attribute vec4 aVeri;
 uniform float uZaman; uniform float uRuzgar; uniform vec3 uMerkez;
@@ -149,12 +192,17 @@ void main() {
     p += vec3(sin(a) * t * 0.18 + sin(t * 12.0 + a) * 0.02, t * 0.75, cos(a) * t * 0.18) * olc;
     boy = 0.022 * olc;
     vA = (1.0 - t) * step(0.05, t);
-  } else {
+  } else if (tip < 4.5) {
     vec3 k = aKonum;
     k.xz = uMerkez.xz + mod(k.xz - uMerkez.xz + 22.0, 44.0) - 22.0;
     p = k + vec3(sin(t * 6.28 + tohum * 9.0) * 0.25, 7.0 - t * 7.0, cos(t * 5.0 + tohum * 7.0) * 0.2 + t * 0.6 * uRuzgar);
     boy = 0.045 * olc;
     vA = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.9, 1.0, t)) * 0.9;
+  } else {
+    float a = tohum * 41.0, s = 1.0 - (1.0 - t) * (1.0 - t); // inşaat tozu: alçak, yana yayılan, yavaşlayan
+    p += vec3(cos(a) * s * ${TOZ.yayilma.toFixed(2)}, s * ${TOZ.yukselme.toFixed(2)}, sin(a) * s * ${TOZ.yayilma.toFixed(2)}) * olc;
+    boy = mix(0.09, ${TOZ.boy.toFixed(2)}, s) * olc;
+    vA = smoothstep(0.0, 0.1, t) * (1.0 - t) * (1.0 - t) * ${TOZ.opaklik.toFixed(2)};
   }
   vT = t; vTip = tip; vUv = uv;
   vec4 mv = viewMatrix * vec4(p, 1.0);
@@ -172,7 +220,50 @@ void main() {
   else if (vTip < 1.5) c = mix(vec3(0.25, 0.22, 0.2), vec3(0.45, 0.44, 0.44), vT);
   else if (vTip < 2.5) c = mix(vec3(1.0, 0.9, 0.45), vec3(1.0, 0.3, 0.05), vT) * (1.6 - d * 0.6);
   else if (vTip < 3.5) c = vec3(1.0, 0.7, 0.3) * 1.6;
-  else c = vec3(1.0);
+  else if (vTip < 4.5) c = vec3(1.0);
+  else c = mix(vec3(0.80, 0.70, 0.55), vec3(0.88, 0.82, 0.72), vT);
+  gl_FragColor = vec4(c, a);
+}`;
+
+// ---------- S8b bitiş parlaması (tek seferlik; aVeri: tohum, başlangıç zamanı, tip 0 kıvılcım / 1 zemin halkası / 2 ışıma, ölçek) ----------
+const PARLAMA_VS = `
+attribute vec3 aKonum; attribute vec4 aVeri;
+uniform float uZaman;
+varying float vA; varying vec2 vUv; varying float vT; varying float vTip;
+void main() {
+  float tohum = aVeri.x, tip = aVeri.z, olc = aVeri.w;
+  float t = (uZaman - aVeri.y) / ${PARLAMA.sure.toFixed(2)};
+  vT = t; vTip = tip; vUv = uv; vA = 0.0;
+  if (t < 0.0 || t > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  vec3 p = aKonum; float boy;
+  if (tip < 0.5) {
+    float gec = fract(tohum * 7.31) * 0.25, tt = clamp((t - gec) / (1.0 - gec), 0.0, 1.0);
+    float a = tohum * 6.2832, r = (0.2 + fract(tohum * 3.7) * 0.4) * olc * (0.35 + 0.65 * tt);
+    p += vec3(cos(a) * r, (tt * (0.7 + fract(tohum * 5.3) * 0.7) - tt * tt * 0.25) * olc, sin(a) * r);
+    boy = (0.06 + fract(tohum * 9.1) * 0.05) * olc * (1.0 - tt * 0.6);
+    vA = step(gec, t) * smoothstep(0.0, 0.06, tt) * (1.0 - tt);
+  } else if (tip < 1.5) {
+    float r = mix(0.25, 1.3, 1.0 - pow(1.0 - t, 3.0)) * olc;
+    p += vec3(position.x, 0.0, -position.y) * r * 2.0;
+    vA = smoothstep(0.0, 0.08, t) * (1.0 - t);
+    gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+    return;
+  } else {
+    boy = mix(0.5, 1.8, sqrt(t)) * olc;
+    vA = smoothstep(0.0, 0.06, t) * (1.0 - t) * (1.0 - t) * 0.6;
+  }
+  vec4 mv = viewMatrix * vec4(p, 1.0);
+  mv.xy += position.xy * boy;
+  gl_Position = projectionMatrix * mv;
+}`;
+const PARLAMA_FS = `
+varying float vA; varying vec2 vUv; varying float vT; varying float vTip;
+void main() {
+  float d = length(vUv - 0.5) * 2.0, a; vec3 c;
+  if (vTip < 0.5) { a = vA * (1.0 - smoothstep(0.15, 1.0, d)); c = mix(vec3(1.0, 0.97, 0.86), vec3(1.0, 0.74, 0.3), vT) * (1.5 - d * 0.5); }
+  else if (vTip < 1.5) { a = vA * smoothstep(0.6, 0.82, d) * (1.0 - smoothstep(0.86, 1.0, d)); c = vec3(1.0, 0.9, 0.66); }
+  else { a = vA * pow(max(0.0, 1.0 - d), 2.0); c = vec3(1.0, 0.93, 0.78); }
+  if (a < 0.005) discard;
   gl_FragColor = vec4(c, a);
 }`;
 
@@ -241,6 +332,18 @@ export class KoyCizim {
     this.kar = parcacikMesh(false); this.kar.renderOrder = 9;
     this.kar.visible = false;
     grup.add(this.duman, this.ates, this.kar);
+    // S8b bitiş parlaması: ayrı toplamalı (additive) mesh; derinlik testi yok (bina sprite'ının önünde görünsün)
+    this.parlama = parcacikMesh(true);
+    this.parlama.material.dispose();
+    this.parlama.material = new THREE.ShaderMaterial({
+      uniforms: { uZaman: ORTAK.uZaman }, vertexShader: PARLAMA_VS, fragmentShader: PARLAMA_FS,
+      transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    });
+    this.parlama.renderOrder = 10;
+    this.parlamalar = []; // [{ bitis, ornekler }]
+    this.oncekiDurum = new Map(); // uid → durum kodu (bitiş tespiti)
+    this.insaatUid = new Set();
+    grup.add(this.parlama);
     const kar = [];
     for (let i = 0; i < KAR_ADET; i++) kar.push([hash(i, 1) * 44, 0.3, hash(i, 2) * 44, hash(i, 3), 0.7 + hash(i, 4) * 0.6, 4, 0.07 + hash(i, 5) * 0.05]);
     parcacikDoldur(this.kar, kar);
@@ -296,6 +399,22 @@ export class KoyCizim {
       });
       if (u.pervane) this.pervaneler.push(u.pervane);
     }
+    duman.push(...tozYayicilari(modeller));
+    this.insaatUid = new Set(modeller.filter(({ model }) => model.userData.insaat).map(({ b }) => b.uid));
+    this.insaatBekleyen = modeller.filter(({ model }) => model.userData.insaatBekliyor);
+    this.sonD = d; this.sonModeller = modeller;
+    // bitiş parlaması: önceki kayıtta inşaatta olan, şimdi tamamlanmış binalar
+    const simdi = modeller.map(({ b, model }) => ({ uid: b.uid, kod: model.userData.durum ?? '' }));
+    const biten = new Set(bitenBinalar(this.oncekiDurum, simdi));
+    this.oncekiDurum = new Map(simdi.map((x) => [x.uid, x.kod]));
+    if (biten.size) {
+      const t0 = ORTAK.uZaman.value;
+      for (const { b, model } of modeller) {
+        if (!biten.has(b.uid)) continue;
+        this.parlamalar.push({ bitis: t0 + PARLAMA.sure, ornekler: parlamaOrnekleri(model.position.x, model.position.z, model.userData.g || 1, model.userData.tepe, t0) });
+      }
+      parcacikDoldur(this.parlama, this.parlamalar.flatMap((p) => p.ornekler));
+    }
     parcacikDoldur(this.duman, duman);
     parcacikDoldur(this.ates, ates);
     this.susKur(d);
@@ -347,16 +466,18 @@ export class KoyCizim {
     const merkez = d.binalar.find((b) => BINA[b.id].tur === 'merkez');
     const yuvalar = [];
     for (const b of d.binalar) {
-      const n = Math.min(4, atama[b.uid] || 0);
+      const on = this.insaatUid.has(b.uid); // S8b: inşaattaki sprite binada işçiler kameraya bakan önyüzde (+x/+z) çalışır
+      const n = Math.min(4, Math.max(on ? INSAAT_ISCI_MIN : 0, atama[b.uid] || 0));
       const [g, h] = BINA[b.id].boyut;
-      for (let i = 0; i < n; i++) yuvalar.push({ cx: b.x + g / 2, cz: b.y + h / 2, r: g / 2 + 0.16 + hash(i, b.x) * 0.1, calis: true });
+      for (let i = 0; i < n; i++) yuvalar.push({ cx: b.x + g / 2, cz: b.y + h / 2, r: g / 2 + 0.16 + hash(i, b.x) * 0.1, calis: true, on });
     }
     // boştaki halk artık merkez çevresinde dönmüyor (sprite arkasında kalıyordu) → görünür yaya ağında yürür (S7c)
     const eski = this.figurler;
     this.figurler = yuvalar.slice(0, FIGUR_MAX).map((y, i) => {
       const o = eski[i];
-      const aci = o && Math.hypot(o.cx - y.cx, o.cz - y.cz) < 0.01 ? o.aci : hash(i, 3) * 6.28;
-      return { ...y, aci, hedef: aci + (hash(i, 4) - 0.5) * 3, bekle: hash(i, 5) * 2, hiz: 0.22 + hash(i, 6) * 0.12, faz: hash(i, 8) * 10 };
+      let aci = o && Math.hypot(o.cx - y.cx, o.cz - y.cz) < 0.01 ? o.aci : hash(i, 3) * 6.28;
+      if (y.on) aci = onAci(o && o.on && Math.hypot(o.cx - y.cx, o.cz - y.cz) < 0.01 ? o.aci : ON_ACI[0] + hash(i, 3) * (ON_ACI[1] - ON_ACI[0]));
+      return { ...y, aci, hedef: y.on ? onAci(aci + (hash(i, 4) - 0.5) * 1.2) : aci + (hash(i, 4) - 0.5) * 3, bekle: hash(i, 5) * 2, hiz: 0.22 + hash(i, 6) * 0.12, faz: hash(i, 8) * 10 };
     });
     // yayalar (S7c): yalnız ekranda görünen zemin ağında düğümden komşu düğüme yürür, varınca 1–3 sn bekler (hash → deterministik)
     const ag = yayaAgi(d, this.engeller || []);
@@ -377,9 +498,30 @@ export class KoyCizim {
     if (merkez) this.kusMerkez.set(merkez.x + 1, 3.2, merkez.y + 1);
   }
 
+  // S8b: ortak inşaat dokuları yüklenince 3D taslağa düşmüş inşaat modellerini yerinde sprite aşamasına çevir
+  // (sahne yalnız bina anahtarı değişince yeniden kurar; grup nesnesi aynı kalır → seçim/konum bozulmaz).
+  insaatCevir() {
+    const bekleyen = this.insaatBekleyen;
+    this.insaatBekleyen = [];
+    for (const { model } of bekleyen) {
+      const yeni = model.userData.yenidenKur?.();
+      if (!yeni?.userData.sprite) continue;
+      modeliTemizle(model);
+      for (const c of [...yeni.children]) model.add(c);
+      model.userData = yeni.userData;
+      model.rotation.y = 0; // sprite grubu döndürülmez
+    }
+    if (this.sonD) this.binalar(this.sonD, this.sonModeller);
+  }
+
   // dt saniye, t toplam süre
   tik(dt, t, hedef) {
     this.kar.material.uniforms.uMerkez.value.copy(hedef);
+    if (this.insaatBekleyen?.length && insaatHazir()) this.insaatCevir();
+    if (this.parlamalar.length && this.parlamalar.some((p) => p.bitis < t)) {
+      this.parlamalar = this.parlamalar.filter((p) => p.bitis >= t);
+      parcacikDoldur(this.parlama, this.parlamalar.flatMap((p) => p.ornekler));
+    }
     for (const p of this.pervaneler) p.rotation.z -= dt * 0.9;
     const { m4, q, v, s, Y } = this;
     s.setScalar(FIGUR_OLCEK);
@@ -390,7 +532,9 @@ export class KoyCizim {
         f.bekle -= dt;
         if (f.calis) y += Math.abs(Math.sin(t * 7 + f.faz)) * 0.012; // çalışma (eğil-kalk)
         yon = f.aci + Math.PI; // binaya dön
-        if (f.bekle <= 0) f.hedef = f.aci + (hash(i, Math.floor(t)) > 0.5 ? 1 : -1) * (0.6 + hash(i + 1, Math.floor(t)) * 2.2);
+        if (f.bekle <= 0) f.hedef = f.on
+          ? onAci(f.aci + (hash(i, Math.floor(t)) > 0.5 ? 1 : -1) * (0.25 + hash(i + 1, Math.floor(t)) * 0.6))
+          : f.aci + (hash(i, Math.floor(t)) > 0.5 ? 1 : -1) * (0.6 + hash(i + 1, Math.floor(t)) * 2.2);
       } else {
         const fark = f.hedef - f.aci, adim = (f.hiz * dt) / f.r;
         if (Math.abs(fark) <= adim) { f.aci = f.hedef; f.bekle = (f.calis ? 2 : 1) + hash(i, Math.floor(t * 3)) * 3; }
@@ -398,7 +542,8 @@ export class KoyCizim {
         y += Math.abs(Math.sin(t * 11 + f.faz)) * 0.012; // yürüme sekmesi
         yon = f.aci + Math.sign(fark) * Math.PI / 2;
       }
-      const x = f.cx + Math.cos(f.aci) * f.r, z = f.cz + Math.sin(f.aci) * f.r;
+      const r = f.on ? onYaricap(f.r, f.aci) : f.r;
+      const x = f.cx + Math.cos(f.aci) * r, z = f.cz + Math.sin(f.aci) * r;
       q.setFromAxisAngle(Y, -yon + Math.PI / 2);
       m4.compose(v.set(x, y, z).add(FIGUR_KAYDIR), q, s);
       this.figurGovde.setMatrixAt(i, m4);

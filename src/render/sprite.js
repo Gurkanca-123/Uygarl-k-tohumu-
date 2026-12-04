@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { CAGLAR } from '../data/caglar.js';
 import { BINALAR } from '../data/binalar.js';
+import { SPRITE_ISIK } from './sprite_isik.js';
+import { ORTAK } from './malzeme.js';
 
 // genislik: ayak izinin ekran genişliğine (g·√2) göre çarpan; taban: Sprite.center.y (kaide elipsi merkezi)
 // Yalnız cit, nobet_citi ve sur_parcasi bilerek yok (çevre zinciri) → 3D model kalır.
@@ -68,6 +70,9 @@ export const SPRITE_LISTE = {
 const CAG_SIRA = Object.fromEntries(CAGLAR.map((c) => [c.id, c.sira]));
 
 const dokular = new Map();    // id → Texture | null (yüklenemedi)
+const maskeler = new Map();   // id → ışık maskesi Texture | null (S8a; yalnız SPRITE_ISIK kimlikleri)
+// S8a: pencere/kapı ışığı gücü (gece + 0.45·akşam), tüm maskeli sprite malzemelerinde paylaşılır; sahne döngüsü yazar.
+export const SPRITE_ISIK_U = { uIsik: { value: 0 } };
 const bekleyen = new Map();   // id → Promise
 export const SPRITE_PARLAKLIK = 1.15;
 const malzemeler = new Map(); // `${id}|${renk}` → SpriteMaterial (paylaşılır)
@@ -89,10 +94,26 @@ export function spriteAcik() {
 // Eşzamanlı: yüklenmemiş / yüklenemeyen / listede olmayan → null.
 export const spriteDoku = (id) => dokular.get(id) ?? null;
 
-// Test yardımcısı: önbelleğe doku enjekte eder (undefined → kaldırır).
-export function spriteTestAyarla(id, doku) {
+export const spriteMaske = (id) => maskeler.get(id) ?? null;
+
+// Test yardımcısı: önbelleğe doku (ve isteğe bağlı ışık maskesi) enjekte eder (undefined → kaldırır).
+export function spriteTestAyarla(id, doku, maske) {
   for (const k of [...malzemeler.keys()]) if (k.startsWith(`${id}|`)) { malzemeler.get(k).dispose(); malzemeler.delete(k); }
   if (doku === undefined) dokular.delete(id); else dokular.set(id, doku);
+  if (maske === undefined) maskeler.delete(id); else maskeler.set(id, maske);
+}
+
+// Işık maskesi (yarım çözünürlük gri; beyaz = pencere/kapı). Yüklenemezse sessizce null.
+async function maskeYukle(id, cag) {
+  if (!SPRITE_ISIK.has(id)) return null;
+  try {
+    const url = new URL(`sprites/${cag}/${id}_isik.webp`, globalThis.document?.baseURI).href;
+    const m = await new THREE.TextureLoader().loadAsync(url);
+    m.generateMipmaps = true;
+    m.minFilter = THREE.LinearMipmapLinearFilter;
+    m.needsUpdate = true;
+    return m;
+  } catch { return null; }
 }
 
 export function spriteDinle(fn) { dinleyiciler.add(fn); return () => dinleyiciler.delete(fn); }
@@ -104,6 +125,7 @@ export function spriteYukle(id) {
   if (bekleyen.has(id)) return bekleyen.get(id);
   const p = (async () => {
     let d = null;
+    const maskeP = maskeYukle(id, bilgi.cag); // aynı anda; doku bildiriminden önce hazır olsun (malzeme yeniden kurulmasın)
     try {
       const url = new URL(`sprites/${bilgi.cag}/${id}.webp`, globalThis.document?.baseURI).href;
       d = await new THREE.TextureLoader().loadAsync(url);
@@ -116,6 +138,7 @@ export function spriteYukle(id) {
       d = null;
       if (!uyarildi) { uyarildi = true; console.warn(`Sprite yüklenemedi (${id}); eski modele düşülüyor.`, e?.message || e); }
     }
+    maskeler.set(id, await maskeP);
     dokular.set(id, d);
     bekleyen.delete(id);
     if (d) for (const fn of dinleyiciler) fn(id);
@@ -139,24 +162,38 @@ export function spriteOnyukle(cag) {
 // yaya/duman/ağacı da örtüyordu. Çözüm: çizilen derinliği uv.y'ye göre geri it — alt kenar ≈ ön köşe derinliği
 // (merkez + 0.62g: zemin hâlâ arkada), üst kenar ≈ bina merkezi. Ortografik kamerada görünüm z'si = (1,1,1) yönü.
 export const SPRITE_DERIN = { alt: 0.28, ust: 0.9 }; // g katı: düzlemden geri itme (alt kenar, üst kenar)
-export function spriteDerinlikEgimi(m, g) {
+// S8a: maske verilirse aynı onBeforeCompile fragment'e gece pencere ışığı ekler (alfa testi sonrası, opak piksellerde):
+// isik = maske.r · uIsik · titre; titre = 0.85 + 0.15·(iki frekanslı sinüs, malzemeye özgü faz). Maskesiz → shader aynen.
+export const SPRITE_ISIK_RENK = [1.0, 0.5, 0.14];
+export const spriteIsikFragmani = () => `
+\t{ float titre = 0.85 + 0.15 * (0.6 * sin(uZaman * 7.3 + uIsikFaz) + 0.4 * sin(uZaman * 13.1 + uIsikFaz * 2.7));
+\t  float isik = texture2D(uIsikMaske, vMapUv).r * uIsik * titre * smoothstep(0.3, 0.9, diffuseColor.a);
+\t  outgoingLight += vec3(${SPRITE_ISIK_RENK.map((v) => v.toFixed(2)).join(', ')}) * isik * 2.2; }`;
+export function spriteDerinlikEgimi(m, g, maske = null, faz = 0) {
   m.userData.derinG = g;
+  m.userData.isikMaske = maske;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uDerinG = { value: g };
     sh.vertexShader = 'uniform float uDerinG;\n' + sh.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;',
       `mvPosition.z -= mix(${SPRITE_DERIN.alt.toFixed(3)}, ${SPRITE_DERIN.ust.toFixed(3)}, uv.y) * uDerinG;\n\tgl_Position = projectionMatrix * mvPosition;`);
+    if (!maske) return;
+    Object.assign(sh.uniforms, SPRITE_ISIK_U, { uZaman: ORTAK.uZaman, uIsikMaske: { value: maske }, uIsikFaz: { value: faz } });
+    sh.fragmentShader = 'uniform sampler2D uIsikMaske; uniform float uIsik; uniform float uZaman; uniform float uIsikFaz;\n'
+      + sh.fragmentShader.replace('outgoingLight = diffuseColor.rgb;', `outgoingLight = diffuseColor.rgb;${spriteIsikFragmani()}`);
   };
-  m.customProgramCacheKey = () => 'spriteDerin';
+  m.customProgramCacheKey = () => (maske ? 'spriteDerin|isik' : 'spriteDerin');
 }
+const kimlikFaz = (id) => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 9973; return (h / 9973) * 6.2832; };
 export function spriteMalzeme(id, doku, renk = 0xffffff) {
   const k = `${id}|${renk}`;
+  const maske = maskeler.get(id) ?? null;
   let m = malzemeler.get(k);
-  if (!m || m.map !== doku) {
+  if (!m || m.map !== doku || m.userData.isikMaske !== maske) {
     m?.dispose();
     // yumuşak alfa: kaide kenarındaki solma görünsün; sıralama three'nin saydam sıralamasıyla (renderOrder yok)
     m = new THREE.SpriteMaterial({ map: doku, transparent: true, alphaTest: 0.3, depthWrite: true, toneMapped: false, color: renk });
     m.color.multiplyScalar(SPRITE_PARLAKLIK); // son geçişin serin gölge tonu el boyamasını karartıyor; hafif telafi
-    spriteDerinlikEgimi(m, BINALAR.find((b) => b.id === id)?.boyut?.[0] ?? 1);
+    spriteDerinlikEgimi(m, BINALAR.find((b) => b.id === id)?.boyut?.[0] ?? 1, maske, kimlikFaz(id) + (renk % 97) * 0.37);
     malzemeler.set(k, m);
   }
   return m;

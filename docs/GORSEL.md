@@ -33,6 +33,9 @@ Hedef: masa üstü maket / diyorama. Yumuşak low-poly, el yapımı hissi, sıca
 ## Mevsim
 Bahar yeşil-serin ışık, yaz sarı-sıcak ışık, güz turuncu yaprak + alçak güneş, kış mavi-beyaz ışık + kar tozu + kar yağışı.
 
+## Gün akışı + inşaat (S8)
+Görsel ortam döngüsü (7 dk; gündüz ağırlıklı): akşam turuncu-pembe, gece lacivert ×0.45; konut/kamu sprite pencereleri sıcak titreyen ışık (maske: `tools/sprite/isik.py`). Sprite inşaat: temel → iskele → alttan açılan soluk bina → tam; toz + bitince altın parlama. Kapatma: `?gece=0`, `?saat=gun|aksam|gece`, `?sprite=0`.
+
 ## Stil adayları (deneme, `?stil=a|b|c|d|bd`; parametresiz görünüm aynen)
 Kod: `src/render/stil.js` (sahne.js'te 4 satır kanca). Ekran: `docs/ekran/stil-{a,b,c}-{orta,yakin}.png` (844×390, aynı Bronz köyü, zoom 1.9 / 3.4),
 üretici `node tests/e2e/stil.mjs` (build sonrası). Ortak yol: sahne → 4× MSAA HalfFloat hedef + derinlik dokusu → tek tam ekran geçiş

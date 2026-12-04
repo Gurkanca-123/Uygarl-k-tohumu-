@@ -9,7 +9,8 @@ import { binaIsi, binaCalisir } from '../core/yardimci.js';
 import { HaritaCizim, MEVSIM_STIL } from './harita.js';
 import { binaModeli, modeliTemizle, glbGecersiz } from './binalar.js';
 import { glbAcik, glbOnyukle, glbDinle } from './glb.js';
-import { spriteAcik, spriteOnyukle, spriteDinle } from './sprite.js';
+import { spriteAcik, spriteOnyukle, spriteDinle, SPRITE_ISIK_U } from './sprite.js';
+import { gunEvresi, gunParametresi, isikGucu } from './gun_dongusu.js';
 import { mimariLod } from './mimari/index.js';
 import { KoyCizim } from './koy.js';
 import { RakipCizim } from './rakip.js';
@@ -481,6 +482,7 @@ export class Sahne {
   // sekme gizliyken çizilmez (kirli bayrağı korunur, görünür olunca çizilir).
   baslat() {
     this.saat = new THREE.Clock();
+    this.gunSabit = gunParametresi(); // ?saat=gun|aksam|gece sabit, ?gece=0 hep gündüz; null → döngü
     this.son = 0;
     this.kareSureleri = [];
     const dongu = () => {
@@ -494,6 +496,10 @@ export class Sahne {
       if (this.kirli) this.renderer.shadowMap.needsUpdate = true;
       this.kirli = false;
       ORTAK.uZaman.value = t;
+      // S8a gün döngüsü (sahne saatinden; t=0 gündüz). Son işlem yoksa (eski görünüm) karartma da pencere ışığı da yok.
+      const evre = this.gunSabit ?? gunEvresi(t);
+      this.stil?.gunEvresiAyarla(evre);
+      SPRITE_ISIK_U.uIsik.value = this.stil ? isikGucu(evre) : 0;
       this.koy.tik(dt, t, this.hedef);
       const h = this.secimIsareti.userData.halka;
       if (this.secimIsareti.visible && h) { const p = 1 + Math.sin(t * 4) * 0.05; h.scale.set(p, 1, p); h.material.opacity = 0.65 + Math.sin(t * 4) * 0.2; }

@@ -8,6 +8,7 @@ import { binaMat, isilMat, hayaletMat, taslakMat, cizgiMat } from './malzeme.js'
 import { mimariKayitli, mimariYap, mimariVaryant, mimariAcik } from './mimari/index.js';
 import { glbAcik, glbParcalar } from './glb.js';
 import { SPRITE_LISTE, spriteAcik, spriteDoku, spriteMalzeme } from './sprite.js';
+import { INSAAT_VARLIK, INSAAT_BINA_ONE, insaatAsamasi, insaatDoku, insaatHazir, insaatYukle, insaatKatmanMalzeme, insaatBinaMalzeme } from './insaat.js';
 
 const BINA = Object.fromEntries(BINALAR.map((b) => [b.id, b]));
 const CAG_SIRA = Object.fromEntries(CAGLAR.map((c) => [c.id, c.sira]));
@@ -1878,6 +1879,13 @@ export function binaModeli(b, durum = {}, secenek = {}) {
     const doku = spriteDoku(b.id);
     if (doku) return spriteModeli(b.id, doku, kod, t.boyut[0]);
   }
+  // S8b: inşaattaki sprite bina → sprite aşamaları; ortak dokular yüklenmediyse 3D taslak + koy.js yerinde çevirir
+  let insaatBekliyor = false;
+  if (!secenek.hayalet && kod.startsWith('i') && spriteAcik() && SPRITE_LISTE[b.id]) {
+    const m = spriteInsaatModeli(b.id, kod, t.boyut[0]);
+    if (m) return m;
+    insaatBekliyor = !!spriteDoku(b.id) && !insaatHazir();
+  }
   const bag = t.cevre ? `#${(secenek.bag ?? durum.bag) | 0}` : '';
   const yeni = (secenek.mimari ? secenek.mimari === 'yeni' : mimariAcik()) && mimariKayitli(b.id);
   const vr = yeni ? (secenek.varyant ?? mimariVaryant(b.id, b.uid)) : 0;
@@ -1916,6 +1924,7 @@ export function binaModeli(b, durum = {}, secenek = {}) {
     grup.add(pv);
   }
   grup.userData = { tepe: v.tepe, duman: v.duman, ates: v.ates, pervane: pv, g: t.boyut[0], durum: kod };
+  if (insaatBekliyor) Object.assign(grup.userData, { insaatBekliyor: true, yenidenKur: () => binaModeli(b, durum, secenek) });
   return grup;
 }
 
@@ -1951,6 +1960,48 @@ function spriteModeli(id, doku, kod, g) {
   const grup = new THREE.Group();
   grup.add(sp);
   grup.userData = { sprite: true, tepe: ZEMIN_Y + H * (1 - bilgi.taban) * 0.82, duman: spriteDumani(bilgi, sp.position, W, H, kod), ates: [], pervane: null, g, durum: kod };
+  return grup;
+}
+
+// S8b inşaat aşamaları (insaat.js): katmanlar aynı noktada, kameraya `one` kadar ek kaydırma ile sıralanır.
+// Gerekli doku eksikse null (çağıran 3D taslağa düşer). Ortak dokuları tembel yükler.
+function insaatKatmani(malzeme, W, H, taban, g, one) {
+  const sp = new THREE.Sprite(malzeme);
+  sp.center.set(0.5, taban);
+  sp.scale.set(W, H, 1);
+  sp.position.set(0, ZEMIN_Y, 0).addScaledVector(SPRITE_KAYDIR, g * 0.9 + one);
+  sp.castShadow = false;
+  return sp;
+}
+export function spriteInsaatModeli(id, kod, g) {
+  const asama = insaatAsamasi(kod);
+  const bilgi = SPRITE_LISTE[id];
+  if (!asama || !bilgi) return null;
+  if (!insaatHazir()) insaatYukle();
+  const binaDoku = spriteDoku(id);
+  if (!binaDoku) return null; // bina sprite'ı yoksa bitince de 3D olur → inşaat da 3D kalsın
+  if ((asama.temel && !insaatDoku('temel')) || (asama.iskele && !insaatDoku('iskele'))) return null;
+  const grup = new THREE.Group();
+  let tepe = ZEMIN_Y;
+  for (const ad of ['temel', 'iskele']) {
+    if (!asama[ad]) continue;
+    const v = INSAAT_VARLIK[ad], img = insaatDoku(ad).image;
+    const W = g * Math.SQRT2 * v.genislik, H = W * (img?.width ? img.height / img.width : v.boy / v.en);
+    const sp = insaatKatmani(insaatKatmanMalzeme(ad, g), W, H, v.taban, g, v.one);
+    sp.name = ad;
+    grup.add(sp);
+    tepe = Math.max(tepe, ZEMIN_Y + H * (1 - v.taban) * 0.82);
+  }
+  if (asama.bina) {
+    const W = g * Math.SQRT2 * bilgi.genislik, img = binaDoku.image;
+    const H = W * (img?.width ? img.height / img.width : 1);
+    const sp = insaatKatmani(insaatBinaMalzeme(id, kod, binaDoku, g), W, H, bilgi.taban, g, INSAAT_BINA_ONE);
+    sp.name = 'bina';
+    grup.add(sp);
+    const ust = Math.max(bilgi.taban + 0.1, asama.bina.acilma); // görselin açık kısmının tepesi
+    tepe = Math.max(tepe, ZEMIN_Y + H * (ust - bilgi.taban) * 0.82);
+  }
+  grup.userData = { sprite: true, insaat: true, tepe, duman: [], ates: [], pervane: null, g, durum: kod };
   return grup;
 }
 
