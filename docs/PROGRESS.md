@@ -181,3 +181,22 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - Kalan kusurlar: sehir_meydani'ndaki ev yari_ahsap_ev'e benziyor; katedral diğerlerinden biraz daha detaylı; lonca kesiminde sol altta küçük koyu kırıntı.
 - Test: 346 (345 geçti, 1 todo). Build temiz.
 - Sırada: Rönesans ve sonrası (katalogda B Rönesans satırı var: Konak, Akademi, Liman, Büyük Atölye, Hastane, Kütüphane, Banka, Tersane, Matbaa, Gözlemevi, Büyük Bahçe).
+
+## S6 — Sprite dosyaları küçültüldü: PNG → WebP (4 Ara 2026, Claude $0.23)
+- Yöntem: WebP, renk kalitesi 90, alfa KAYIPSIZ (alpha_quality 100), method 6. Alfa birebir aynı → alphaTest 0.3 kenarı kaymaz (61 dosyada en büyük alfa farkı 0, kenar pikseli değişimi 0).
+- Denenen ve elenen: pngquant (80-98 kalite): yalnız 16 → 13 MB, ayrıntılı sprite'ların çoğu kalite eşiğini tutturamadığı için atlandı; alfa da nicemleniyor (kenarda 150-480 px değişim).
+- Sprite görüntü farkı (çim rengi zemine bindirilmiş): en düşük PSNR 38.7 dB (sulanan_tarla), ortanca 41.2 dB. 2x yakın karşılaştırmada fark görülmedi.
+- Oyun içi: PNG (905e87f) ve WebP sürümleriyle aynı köyler (Taş Devri, Bronz, Orta Çağ; genel+yakın, tel+masa). Fark haritasında binalarda yalnız ince sıkıştırma gürültüsü var, kenar/siluet kayması yok; büyük farklar su, ağaç sallanması ve koyun gibi animasyonlardan. Konsol hatası yok.
+
+| Klasör | PNG (KB) | WebP (KB) |
+|---|---|---|
+| gocebe | 2552 | 536 |
+| tasdevri | 2744 | 556 |
+| bronz | 3664 | 716 |
+| antik | 3216 | 564 |
+| ortacag | 3608 | 680 |
+| **Toplam** | **15788 (~15.4 MB)** | **3056 (~3.0 MB)** — %81 küçük |
+
+- PNG ana kopyalar silinmedi: `tools/sprite/png/<cag>/` (dist'e girmez). `tools/sprite/kes.py` artık WebP yazar.
+- Görüntüler: ut-report/sprite/webp/koy-{tasdevri,bronz,ortacag}-{png,webp}-{genel,yakin}-{tel,masa}.png, png-webp-{bronz,ortacag}-yakin-masa.png, fark-ortacag-yakin-masa.png; ut-report/sprite/png-webp-yakin-karsilastirma.png (2x piksel yakın).
+- Test: 347 (346 geçti, 1 todo). Build temiz; dist/sprites yalnız .webp.

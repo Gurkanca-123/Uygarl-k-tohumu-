@@ -1,5 +1,5 @@
 // Bina SPRITE'ları (el boyaması referanstan kesilmiş şeffaf PNG). 3D harita/kamera aynen; yalnız tamam/hasarlı/kapalı
-// binalar sprite ile çizilir (binalar.js binaModeli). Dosya: public/sprites/<cag>/<id>.png. Yoksa eski modele düşülür.
+// binalar sprite ile çizilir (binalar.js binaModeli). Dosya: public/sprites/<cag>/<id>.webp. Yoksa eski modele düşülür.
 import * as THREE from 'three';
 import { CAGLAR } from '../data/caglar.js';
 
@@ -103,7 +103,7 @@ export function spriteYukle(id) {
   const p = (async () => {
     let d = null;
     try {
-      const url = new URL(`sprites/${bilgi.cag}/${id}.png`, globalThis.document?.baseURI).href;
+      const url = new URL(`sprites/${bilgi.cag}/${id}.webp`, globalThis.document?.baseURI).href;
       d = await new THREE.TextureLoader().loadAsync(url);
       d.colorSpace = THREE.SRGBColorSpace;
       d.generateMipmaps = true;

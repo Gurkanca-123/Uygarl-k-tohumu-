@@ -127,4 +127,8 @@ if __name__ == '__main__':
   cikti = sys.argv[1] if len(sys.argv) > 1 else '.'
   sec = sys.argv[2].split(',') if len(sys.argv) > 2 else list(H)
   for n in sec:
-    o = kes(n, *H[n]); o.save(f'{cikti}/{n}.png', optimize=True); print(n, o.size)
+    o = kes(n, *H[n])
+    # oyun WebP yükler (kayıpsız alfa, renk q90: PNG'nin ~1/5'i, gözle fark yok); PNG ana kopya tools/sprite/png/<cag>/
+    o.save(f'{cikti}/{n}.webp', 'WEBP', quality=90, alpha_quality=100, method=6)
+    if os.environ.get('PNG'): o.save(f'{os.environ["PNG"]}/{n}.png', optimize=True)
+    print(n, o.size)

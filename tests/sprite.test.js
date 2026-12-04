@@ -15,15 +15,28 @@ const sahteDoku = () => { const d = new THREE.Texture(); d.image = { width: 200,
 const spriteBul = (grup) => { let s = null; grup.traverse((o) => { if (o.isSprite) s = o; }); return s; };
 const bina = { id: 'kulube', uid: 1, x: 4, y: 4, seviye: 1 };
 
-test('sprite: varsayılan açık; Göçebe + Taş Devri + Bronz + Antik listesi, her girişin PNG dosyası var', () => {
+test('sprite: varsayılan açık; Göçebe + Taş Devri + Bronz + Antik listesi, her girişin WebP dosyası var', () => {
   assert.equal(spriteAcik(), true);
   assert.equal(Object.keys(SPRITE_LISTE).length, 52);
   for (const [id, b] of Object.entries(SPRITE_LISTE)) {
     assert.ok(BINALAR.find((x) => x.id === id && x.cag === b.cag), id);
-    assert.ok(fs.existsSync(new URL(`../public/sprites/${b.cag}/${id}.png`, import.meta.url)), id);
+    assert.ok(fs.existsSync(new URL(`../public/sprites/${b.cag}/${id}.webp`, import.meta.url)), id);
     assert.ok(b.genislik > 0 && b.taban > 0 && b.taban < 1, id);
   }
   for (const id of ['cit', 'nobet_citi', 'sur_parcasi']) assert.ok(!SPRITE_LISTE[id], id);
+});
+
+test('sprite: public/sprites altında PNG kalmadı; her giriş geçerli WebP (RIFF....WEBP)', () => {
+  const kok = new URL('../public/sprites/', import.meta.url);
+  const pngler = fs.readdirSync(kok, { recursive: true }).filter((f) => String(f).toLowerCase().endsWith('.png'));
+  assert.deepEqual(pngler, []);
+  for (const [id, b] of Object.entries(SPRITE_LISTE)) {
+    const fd = fs.openSync(new URL(`${b.cag}/${id}.webp`, kok), 'r');
+    const bas = Buffer.alloc(12);
+    try { fs.readSync(fd, bas, 0, 12, 0); } finally { fs.closeSync(fd); }
+    assert.equal(bas.toString('ascii', 0, 4), 'RIFF', id);
+    assert.equal(bas.toString('ascii', 8, 12), 'WEBP', id);
+  }
 });
 
 test('sprite: önyükleme verilen çağı ve alt çağları kapsar', () => {

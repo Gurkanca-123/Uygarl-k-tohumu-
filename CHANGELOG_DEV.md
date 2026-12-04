@@ -1,5 +1,10 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-04 — S6 Sprite'lar WebP (Opus 5.5)
+- `sprite.js`: yükleme `sprites/<cag>/<id>.webp` (mantık aynı; `?sprite=0` ve dosya yoksa eski modele düşme duruyor).
+- 61 sprite PNG → WebP (renk q90, alfa kayıpsız, method 6): public/sprites 15.4 MB → 3.0 MB. PNG ana kopyalar silinmedi, `tools/sprite/png/<cag>/` altına taşındı (yayına girmez). `kes.py` artık doğrudan WebP yazar (`PNG=<klasör>` ile PNG de).
+- Test: sprite.test.js (.webp var, public/sprites'ta .png yok, RIFF/WEBP başlığı).
+
 ## 2026-12-04 — S5 Orta Çağ sprite'ları (Opus 5.5)
 - `sprite.js`: `SPRITE_LISTE` 52 giriş (+11 Orta Çağ, `public/sprites/ortacag/`); sur_parcasi çevre zinciri → 3D kalır.
 - `tools/sprite/kes.py`: 6 katalog kesimi + 5 üretilen; üst kenardaki tam genişlik katalog çizgisi otomatik silinir.
