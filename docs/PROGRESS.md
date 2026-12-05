@@ -226,3 +226,10 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - CHANGELOG_DEV 71 kayıttan 5'e indirildi, eskiler `docs/CHANGELOG_ARSIV.md` başına.
 - Ekranlar: `ut-report/sprite/s9/` (`karsilastir-koy-{antik,ortacag}-{genel,yakin}-{tel,masa}.jpg`, `karsilastir-bina-*`, `koy-ortacag-{gece,aksam}-*`, `bina-*-gece-*`). Test 371 + 1 todo, build temiz.
 - Kalan: yayaların bir kısmı hâlâ köy önündeki çayırda (kutunun 1 karo yakınında); lonca bu kamera açısında kalenin arkasında; katedral ekranda büyük duruyor (ölçek 1.0, gerekirse 0.9); parıltı ve titreme durağan ekranda görülemez (video yok).
+
+## 2026-12-05 — /ilk/ karşılaştırma kopyası (karar bekliyor)
+- Gurkan: "görsellerde yapaylık var, ilk hâli daha iyiydi". Main'deki iş geri ALINMADI.
+- `4e59988` (9f02c4d'nin ebeveyni) worktree'de `--base /Uygarl-k-tohumu-/ilk/` ile derlendi → `public/ilk/` (1.1 MB, SW yok). Canlı: https://gurkanca-123.github.io/Uygarl-k-tohumu-/ilk/
+- Kaynağa tek değişiklik: index.html'de localStorage anahtarlarına `ilk:` öneki (ana v6 kaydını okumaz/bozmaz; canlıda doğrulandı). Not: `public/ilk/OKU.md`.
+- Şimdiki sürümü orijinale en yakın gösteren: `?sprite=0&glb=0&mimari=eski&sicak=0&gece=0` (kalan fark: R02 çağ atmosferi zemin tonu, yayalar, su parıltısı — parametresi yok).
+- Ekranlar: ut-report/ilk/ (dortlu-*, karsilastir-*).
