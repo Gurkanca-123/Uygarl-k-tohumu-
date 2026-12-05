@@ -233,3 +233,13 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - Kaynağa tek değişiklik: index.html'de localStorage anahtarlarına `ilk:` öneki (ana v6 kaydını okumaz/bozmaz; canlıda doğrulandı). Not: `public/ilk/OKU.md`.
 - Şimdiki sürümü orijinale en yakın gösteren: `?sprite=0&glb=0&mimari=eski&sicak=0&gece=0` (kalan fark: R02 çağ atmosferi zemin tonu, yayalar, su parıltısı — parametresi yok).
 - Ekranlar: ut-report/ilk/ (dortlu-*, karsilastir-*).
+
+## G1 — Denge (5 Ara 2026, Claude $1.66)
+- Zorluk alanları (`ZORLUK[z]`): `yenilgiArdisik` (Normal 5; Zor/Çok Zor 3; Kolay yenilgisiz), `tehditIlkGun` (Kolay/Normal 18, Zor/Çok Zor 15), `akinAralik` (gün 40 sonrası en az aralık: Kolay 40, Normal 25, Zor 20, Çok Zor 14).
+- Rakip akını: gerginlik dolup tehdit doğarken aralık dolduysa ittifakta olmayan, ilişkisi < 20 en düşman rakip akın eder (rng çekmez; `tehdit.sonAkin`). Keşif şartı yok (niyet yolundaki akınla tutarlı).
+- Göçebe→Taş geçiş bedeli odun 25→22, taş 15→13: Göçebe bot ölçütü 40/50 → 48/50 (test eşiği 43'e çekildi = güvenli pay).
+- Tehdit paneli başlığı rakip adıyla ("Yağız At Obası akını"); bildirim adı "Rakip akını (AD)".
+- `istatistik.enYuksekNufus` her tur; Çağ panelinde (her çağ), zafer ve yenilgi pencerelerinde. Kayıt v7 (`goc6to7`).
+- Ölçüm aracı: `node tests/yardimci/denge_olc.js [tohum] [gün] [strateji] [çağ]` (önce/sonra tabloları ut-report/oynanis/denge-*.md).
+- Özet (8 tohum): pasif Normal yeni oyun düşüş günü ortanca 63→101; çağ başlangıcından 60 günde pasif Normal düşüş Taş 8/8→0, Bronz 1/8→0, Orta Çağ 5/8→0. Zor/Çok Zor pasif hâlâ çoğunlukla düşüyor. Orta-geç akın/100 gün (hazırlıklı) Normal ~1→2,4–3,4; Zor ~1,5→3–3,6; Çok Zor ~1,2→3,5–4,5.
+- e2e `oyna.mjs`: Yeni Oyun artık zorluk sayfası açtığı için 'Normal' tıklaması eklendi (eski kırık); 163/163.

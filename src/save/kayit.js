@@ -89,8 +89,16 @@ export function goc5to6(eski) {
   return { ...eski, tehdit, yenilgi: { nufusSayac: 0, huzurSayac: 0, bitti: false, neden: null, tur: null } };
 }
 
+// Sürüm 6 → 7: istatistik.enYuksekNufus = max(var olan, nüfus). Başka alana dokunulmaz
+// (tehdit.sonAkin eksikse süzgeç varsayılanı 0 verir).
+export function goc6to7(eski) {
+  const ist = eski.istatistik && typeof eski.istatistik === 'object' && !Array.isArray(eski.istatistik) ? eski.istatistik : {};
+  const sayi = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  return { ...eski, istatistik: { ...ist, enYuksekNufus: Math.max(sayi(ist.enYuksekNufus), sayi(eski.nufus)) } };
+}
+
 // GOCLER[n]: sürüm n kaydını sürüm n+1'e çeviren saf fonksiyon.
-export const GOCLER = { 1: goc1to2, 2: goc2to3, 3: goc3to4, 4: goc4to5, 5: goc5to6 };
+export const GOCLER = { 1: goc1to2, 2: goc2to3, 3: goc3to4, 4: goc4to5, 5: goc5to6, 6: goc6to7 };
 
 export class KayitHatasi extends Error {}
 

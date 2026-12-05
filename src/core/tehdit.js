@@ -13,7 +13,7 @@ import {
   TEHDIT_KISMI_GERGINLIK, TEHDIT_YENILGI, TEHDIT_HARAC, TEHDIT_SAKLAN_GERGINLIK, TEHDIT_UN_MAX, TEHDIT_KADEME_SINIR,
   TEHDIT_CEKICILIK, TEHDIT_GECMIS, TEHDIT_KOMSU_DOST, TEHDIT_KIS_AZIGI, TOPARLANMA, MERHAMET_YENILGI, ZORLUK,
   VARSAYILAN_ZORLUK, MERHAMET_ZORLUK, CEVRE, TAHKIMAT, SALDIRI_TUR_BOLEN, TEHDIT_CAG_DARBE, NOBET, SILAH, ELCI,
-  HARAC_DOST_CARPAN, KUSATMA, KIYI_MESAFE,
+  HARAC_DOST_CARPAN, KUSATMA, KIYI_MESAFE, AKIN_ILK_GUN, AKIN_ILISKI_MAX,
 } from '../data/denge.js';
 import {
   BINA, kopya, sinirla, mevcutCag, cagSira, kaynakAcik, depoTavani, calisanBinalar, binaKurulu, etkinAtama, sonTur, bildir,
@@ -41,7 +41,7 @@ const SON_SIRA = Math.max(...CAGLAR.map((c) => c.sira));
 export const tehditRngBaslat = (tohum) => rngBaslat(`tehdit:${tohum}`);
 export function tehditVarsayilan(tohum, ek = {}) {
   return { gerginlik: TEHDIT_BASLANGIC, rng: tehditRngBaslat(tohum), un: 0, haracSayac: 0, sonSonuc: null, artArdaYenilgi: 0,
-    aktif: null, bekleme: {}, iliski: {}, nefesKalan: 0, gecmis: [], ...ek };
+    aktif: null, bekleme: {}, iliski: {}, nefesKalan: 0, gecmis: [], sonAkin: 0, ...ek };
 }
 export const zorlukTanim = (d) => ZORLUK[d.zorluk] || ZORLUK[VARSAYILAN_ZORLUK];
 
@@ -216,7 +216,8 @@ export function tehditGorunumu(d) {
     return { id, ad, secili: a.tavir === id, uygun: !hata, hata, maliyet };
   });
   const evre = a.evre ?? 'uyari';
-  g.aktif = { id: a.id, ad: t.ad, tur: t.tur, metin: t.metin, isaret: t.isaret, kaynak: t.kaynak, iliski: T.iliski[t.kaynak] || 0,
+  g.aktif = { id: a.id, ad: tehditAdi(d, t, a), rakipAd: rakipBul(d, a.rakipId)?.ad ?? null,
+    kisaAd: rakipBul(d, a.rakipId) ? `${rakipBul(d, a.rakipId).ad} ${t.ad.replace(/^Rakip /, '')}` : t.ad, tur: t.tur, metin: t.metin, isaret: t.isaret, kaynak: t.kaynak, iliski: T.iliski[t.kaynak] || 0,
     kalan: a.kalan, tavir: a.tavir, bilinen: a.bilinen, guc: a.bilinen ? a.guc : null, aralik: [...a.aralik],
     savunma: b.savunma, renk, beklenen: b, secenekler, tahkimat: tahkimatBilgi(d), silah: silahBilgi(d), nobet: nobetBilgi(d),
     evre, karar: !!a.karar, kusatma: t.kusatma ? { sure: t.kusatma.sure, kalan: evre === 'kusatma' ? a.kalan : null,
@@ -251,13 +252,34 @@ export function adimTehdit(durum, bildirimler = []) {
   if (gun < TEHDIT_ILK_GUN) return d;
   T.gerginlik = Math.min(TEHDIT_DOGUM_ESIK, T.gerginlik + artisZar(d));
   if (T.gerginlik < TEHDIT_DOGUM_ESIK) return d;
-  if (gun < TEHDIT_DOGUM_ILK_GUN || sarmalda(d)) { T.gerginlik = TEHDIT_BEKLE_ESIK; return d; }
+  if (gun < tehditIlkGun(d) || sarmalda(d)) { T.gerginlik = TEHDIT_BEKLE_ESIK; return d; }
+  // Rakip akını sıklığı: AKIN_ILK_GUN'den sonra aralık dolduysa uygun rakip normal tehdidin yerine akın eder (rng çekmez).
+  const akinci = akinRakibi(d);
+  if (akinci) { tehditDogur(d, TEHDIT.rakip_akini, bildirimler, akinci); return d; }
   const aday = adayTehditler(d);
   const r = rngAgirlikli(T.rng, aday, (t) => tehditAgirligi(d, t));
   T.rng = r.rng;
   if (!r.deger) { T.gerginlik = TEHDIT_BEKLE_ESIK; return d; }
   tehditDogur(d, r.deger, bildirimler);
   return d;
+}
+
+// İlk tehdidin en erken günü: zorluğun `tehditIlkGun`'u (alan yoksa TEHDIT_DOGUM_ILK_GUN).
+export const tehditIlkGun = (d) => zorlukTanim(d).tehditIlkGun ?? TEHDIT_DOGUM_ILK_GUN;
+// Akın sırası gelmiş rakip ya da null. Koşul: gün ≥ AKIN_ILK_GUN, son akından bu yana ≥ akinAralik tur, zorluk
+// türü izinli; aday = ittifakta olmayan (keşif şartı yok — niyet yolundaki akın gibi), ilişkisi < AKIN_ILISKI_MAX rakipler → en düşük ilişki (eşitlikte id).
+export function akinRakibi(d) {
+  const z = zorlukTanim(d);
+  const t = TEHDIT.rakip_akini;
+  if (!t || d.tur + 1 < AKIN_ILK_GUN || z.akinAralik == null) return null;
+  if (d.tur - (d.tehdit.sonAkin || 0) < z.akinAralik) return null;
+  if (z.turler && !z.turler.includes(t.tur)) return null;
+  const adaylar = (d.rakipler || []).filter((r) => r && r.durum !== 'ittifak' && (r.iliski || 0) < AKIN_ILISKI_MAX);
+  if (!adaylar.length) return null;
+  return adaylar.reduce((en, r) => {
+    const fark = (r.iliski || 0) - (en.iliski || 0);
+    return fark < 0 || (fark === 0 && String(r.id) < String(en.id)) ? r : en;
+  });
 }
 
 function artisZar(d) {
@@ -278,6 +300,7 @@ export function tehditDogur(d, t, bildirimler, rakip = null) {
   const bilinen = gozcu || d.istatistik?.sonTur?.eylem === 'kesfet';
   T.aktif = { id: t.id, guc, aralik, kalan: uyari, ...AKTIF_VARSAYILAN, bilinen, ...(rakip ? { rakipId: rakip.id } : {}) };
   T.bekleme = { ...T.bekleme, [t.id]: d.tur + 1 + (t.bekleme ?? TEHDIT_BEKLEME) };
+  if (t.id === 'rakip_akini') T.sonAkin = d.tur; // akın aralığı (akinRakibi) buradan sayılır
   const c = tehditCagda(t, d.cag);
   bildir(bildirimler, 'tehdit_uyari', `⚠ ${c.isaret}: ${tehditAdi(d, c, T.aktif)} ${uyari} gün içinde gelecek.`, 'uyari',
     { tehdit: t.id, kalan: uyari, guc: bilinen ? guc : null, aralik, ...(rakip ? { rakip: rakip.id } : {}) });

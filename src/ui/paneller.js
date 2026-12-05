@@ -313,7 +313,8 @@ export function cagSekmesi(a) {
   const d = a.d;
   const c = mevcutCag(d);
   const ust = h('div', { class: 'oge' }, h('div', { class: 'baslik' }, h('span', {}, `🏛 ${c.ad}`), h('span', { class: 'soluk kucuk' }, c.kimlik || '')),
-    h('div', { class: 'soluk kucuk' }, `Depo tavanı ${c.depoTavani} · eşzamanlı inşaat ${c.esZamanliInsaat}`));
+    h('div', { class: 'soluk kucuk' }, `Depo tavanı ${c.depoTavani} · eşzamanlı inşaat ${c.esZamanliInsaat}`),
+    h('div', { class: 'soluk kucuk en-yuksek-nufus' }, `👥 En yüksek nüfus: ${Math.max(d.istatistik?.enYuksekNufus || 0, d.nufus || 0)}`));
   if (!c.gecis) {
     const z = c.zafer;
     return h('div', {}, ust, h('h4', {}, 'Zafer şartları'), h('div', { class: 'oge' },

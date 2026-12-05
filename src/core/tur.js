@@ -57,6 +57,9 @@ export function turIlerlet(durum) {
   d.istatistik = { ...(d.istatistik || {}), sonTur: yeniSonTur(d.tur) };
   const bildirimler = [];
   for (const [, , adim] of ADIMLAR) d = adim(d, bildirimler);
+  // Tur sonu istatistiği: en yüksek nüfus (yenilgi/zafer pencereleri, Çağ paneli).
+  const enYuksekNufus = Math.max(d.istatistik?.enYuksekNufus || 0, d.nufus || 0);
+  if (enYuksekNufus !== d.istatistik?.enYuksekNufus) d = { ...d, istatistik: { ...(d.istatistik || {}), enYuksekNufus } };
   return { durum: d, bildirimler };
 }
 

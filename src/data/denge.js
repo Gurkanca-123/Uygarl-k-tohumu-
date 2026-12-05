@@ -28,7 +28,7 @@ export const YENILGI_NUFUS = 2;
 export const YENILGI_NUFUS_TUR = 3;
 export const YENILGI_HUZUR = 5;
 export const YENILGI_HUZUR_TUR = 5;
-export const YENILGI_ARDISIK = 3;
+export const YENILGI_ARDISIK = 3;      // varsayılan/geriye uyum (goc5to6); motor ZORLUK[z].yenilgiArdisik kullanır
 export const YENILGI_NEDENLERI = ['nufus', 'isyan', 'dusus'];
 export const ACLIK_OLUM_TUR = 3;
 export const KEMER_SIKMA = 0.75;
@@ -116,7 +116,9 @@ export const HASTALIK_ISINMA_EKSIK = 2;
 
 // --- Dış tehditler (docs/TEHDIT.md §3–§6; motor src/core/tehdit.js, tablo src/data/tehditler.js) ---
 export const TEHDIT_ILK_GUN = 12;           // gerginlik bu günden önce artmaz
-export const TEHDIT_DOGUM_ILK_GUN = 15;     // ilk tehdit en erken bu gün doğar (uyarı ≥2 → varış ≥ gün 17)
+export const TEHDIT_DOGUM_ILK_GUN = 15;     // varsayılan/geriye uyum: ZORLUK[z].tehditIlkGun yoksa ilk tehdidin en erken günü
+export const AKIN_ILK_GUN = 40;             // bu günden sonra rakip akını sıklığı ZORLUK[z].akinAralik ile garanti edilir
+export const AKIN_ILISKI_MAX = 20;          // akın edebilecek rakibin ilişkisi bundan düşük olmalı (ittifak hariç)
 export const TEHDIT_BASLANGIC = 40;         // yeni oyunda gerginlik
 export const TEHDIT_DOGUM_ESIK = 100;
 export const TEHDIT_BEKLE_ESIK = 95;        // doğum engelliyken (açlık, düşük huzur, nefes, aday yok) gerginlik burada bekler
@@ -185,19 +187,25 @@ export const TAHKIMAT = {
 };
 // Zorluk (§6; R12a: dört düzey, varsayılan Normal; yalnız yeni oyunda yükselir, her an düşer). turler null = hepsi.
 // yenilgi/kurtarma (R12b), kotuOlay (R11) şimdilik yalnız veri. baslangic/uretim/tuketim: ekonomi çarpanları.
+// yenilgiArdisik: art arda kaç savunma yenilgisi düşüş getirir · tehditIlkGun: ilk tehdidin en erken günü ·
+// akinAralik: AKIN_ILK_GUN'den sonra iki rakip akını arasındaki en az gün (gerginlik dolunca uygun rakip akın eder).
 export const ZORLUK = {
   kolay: { ad: 'Kolay', sira: 0, turler: null, siklik: 0.7, guc: 0.8, uyariEk: 1, kayip: 0.6, kayipTavan: 0.25,
     olum: false, hasarMax: 1, haracKademe: 0.10, yenilgi: false, merhamet: true, baslangic: 1.5, uretim: 1.15, tuketim: 0.9,
-    kotuOlay: 0.7, kurtarma: true, aciklama: 'Rahat kuruluş; tehditler hafif, şehir düşmez.' },
+    kotuOlay: 0.7, kurtarma: true, yenilgiArdisik: 3, tehditIlkGun: 18, akinAralik: 40,
+    aciklama: 'Rahat kuruluş; tehditler hafif, şehir düşmez.' },
   normal: { ad: 'Normal', sira: 1, turler: null, siklik: 1, guc: 1, uyariEk: 0, kayip: 1, kayipTavan: 0.25,
     olum: true, hasarMax: 1, haracKademe: 0.15, yenilgi: true, merhamet: false, baslangic: 1, uretim: 1, tuketim: 1,
-    kotuOlay: 1, kurtarma: false, aciklama: 'Dengeli; ihmal edilen şehir düşebilir.' },
+    kotuOlay: 1, kurtarma: false, yenilgiArdisik: 5, tehditIlkGun: 18, akinAralik: 25,
+    aciklama: 'Dengeli; ihmal edilen şehir düşebilir.' },
   zor: { ad: 'Zor', sira: 2, turler: null, siklik: 1.3, guc: 1.25, uyariEk: 0, kayip: 1.25, kayipTavan: 0.30,
     olum: true, hasarMax: 2, haracKademe: 0.20, yenilgi: true, merhamet: false, baslangic: 0.8, uretim: 0.9, tuketim: 1.1,
-    kotuOlay: 1.3, kurtarma: false, aciklama: 'Güçlü rakipler, sık akınlar, kıt kaynak.' },
+    kotuOlay: 1.3, kurtarma: false, yenilgiArdisik: 3, tehditIlkGun: 15, akinAralik: 20,
+    aciklama: 'Güçlü rakipler, sık akınlar, kıt kaynak.' },
   cokzor: { ad: 'Çok Zor', sira: 3, turler: null, siklik: 1.6, guc: 1.5, uyariEk: 0, kayip: 1.5, kayipTavan: 0.35,
     olum: true, hasarMax: 3, haracKademe: 0.25, yenilgi: true, merhamet: false, baslangic: 0.6, uretim: 0.8, tuketim: 1.2,
-    kotuOlay: 1.6, kurtarma: false, aciklama: 'Acımasız: her karar önemli.' },
+    kotuOlay: 1.6, kurtarma: false, yenilgiArdisik: 3, tehditIlkGun: 15, akinAralik: 14,
+    aciklama: 'Acımasız: her karar önemli.' },
 };
 export const VARSAYILAN_ZORLUK = 'normal';
 export const MERHAMET_ZORLUK = 'kolay';

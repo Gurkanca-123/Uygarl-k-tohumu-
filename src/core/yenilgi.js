@@ -7,6 +7,8 @@ import { bildir } from './yardimci.js';
 
 export const yenilgiVarsayilan = () => ({ nufusSayac: 0, huzurSayac: 0, bitti: false, neden: null, tur: null });
 export const yenilgiAcik = (d) => !!(ZORLUK[d.zorluk] || ZORLUK[VARSAYILAN_ZORLUK]).yenilgi;
+// Düşüş eşiği: zorluğun `yenilgiArdisik`'i (alan yoksa YENILGI_ARDISIK).
+export const yenilgiArdisik = (d) => (ZORLUK[d.zorluk] || ZORLUK[VARSAYILAN_ZORLUK]).yenilgiArdisik ?? YENILGI_ARDISIK;
 export const YENILGI_METNI = { nufus: 'Halk dağıldı', isyan: 'Halk ayaklandı', dusus: 'Şehir düşman eline geçti' };
 
 export function adimYenilgi(durum, bildirimler = []) {
@@ -31,8 +33,9 @@ export function adimYenilgi(durum, bildirimler = []) {
   } else y.huzurSayac = 0;
 
   const ardisik = durum.tehdit?.artArdaYenilgi || 0;
-  if (ardisik >= YENILGI_ARDISIK) neden = neden || 'dusus';
-  else if (ardisik === YENILGI_ARDISIK - 1 && !neden) uyari('Bir yenilgi daha şehri düşürür', { neden: 'dusus', kalan: 1 });
+  const esik = yenilgiArdisik(durum);
+  if (ardisik >= esik) neden = neden || 'dusus';
+  else if (ardisik === esik - 1 && !neden) uyari('Bir yenilgi daha şehri düşürür', { neden: 'dusus', kalan: 1 });
 
   if (neden) {
     Object.assign(y, { bitti: true, neden, tur: durum.tur });

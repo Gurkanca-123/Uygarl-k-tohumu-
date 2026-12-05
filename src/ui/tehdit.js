@@ -178,5 +178,7 @@ export function tehditPenceresi(a, d) {
   const dus = Object.entries(ZORLUK).filter(([id, z]) => z.sira < ZORLUK[d.zorluk].sira);
   govde.push(h('div', { class: 'tehdit-blok soluk kucuk' }, `Zorluk: ${ZORLUK[d.zorluk].ad}`,
     dus.map(([id, z]) => h('button', { class: 'kucuk-d', onclick: () => a.oyun.komut(zorlukAyarla, id) }, `${z.ad}'a düşür`))));
-  return { baslik: aktif ? (aktif.evre === 'kusatma' && !/Kuşatma/i.test(aktif.ad) ? `${aktif.ad} · kuşatma` : aktif.ad) : 'Tehdit durumu', ikon: aktif ? (aktif.evre === 'kusatma' ? '🏰' : '⚔') : KADEME_SIMGE[g.kademe], govde };
+  // G1: başlıkta rakip adı önde ("Yağız At Obası akını"); dar ekranda kesilse de ad görünür.
+  const bas = aktif ? (aktif.kisaAd || aktif.ad) : null;
+  return { baslik: aktif ? (aktif.evre === 'kusatma' && !/Kuşatma/i.test(bas) ? `${bas} · kuşatma` : bas) : 'Tehdit durumu', ikon: aktif ? (aktif.evre === 'kusatma' ? '🏰' : '⚔') : KADEME_SIMGE[g.kademe], govde };
 }

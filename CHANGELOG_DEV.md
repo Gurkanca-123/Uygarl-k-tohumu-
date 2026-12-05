@@ -1,5 +1,11 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-05 — Zorluk başına yenilgi/tehdit/akın + en yüksek nüfus, kayıt v7 (Opus 5.5)
+- `denge.js` ZORLUK: `yenilgiArdisik` (3/5/3/3), `tehditIlkGun` (18/18/15/15), `akinAralik` (40/25/16/11); yeni `AKIN_ILK_GUN`=40, `AKIN_ILISKI_MAX`=20. `YENILGI_ARDISIK`/`TEHDIT_DOGUM_ILK_GUN` geriye uyum için kalır (alan yoksa motor bunlara düşer; goc5to6 sabitle aynen).
+- `yenilgi.js` `yenilgiArdisik(d)`: düşüş eşiği + "Bir yenilgi daha…" uyarısı zorluktan. `tehdit.js`: `tehditIlkGun(d)`; `akinRakibi(d)` — gerginlik dolunca (gün ≥ 40, `tur − sonAkin ≥ akinAralik`, `turler` süzgeci) keşfedilmiş, ittifak dışı, ilişki < 20 en düşük ilişkili rakip (eşitlikte id) normal tehdit yerine `rakip_akini` doğurur, rng çekmez. `tehditDogur` her rakip_akini'de `T.sonAkin = tur`; şema + `tehditVarsayilan` `sonAkin: 0`. Görünüm `aktif.ad` = `tehditAdi` ("Rakip akını (AD)").
+- `istatistik.enYuksekNufus`: yeniOyun başlangıç nüfusu, `turIlerlet` sonunda max. Kayıt v7 (`goc6to7`). UI: zafer penceresi + Çağ paneli (zafer çağı) "En yüksek nüfus" satırı.
+- Test: yeni `tests/zorluk_akin.test.js` (+13); sürüm 6→7 ve yenilgi eşiği zorluk alanına uyarlandı (rakip/tehdit/tehdit_caglar/zorluk/yenilgi). npm test 384 geçer + 1 todo (bot Normal 50 tohum: aralıkta 40/50, eşik ≥40) + build geçti; tarayıcıda/e2e denenmedi.
+
 ## 2026-12-05 — S9a S8 kusurları + yoğun köyde yaya dağılımı (Opus 5.5)
 - `sprite.js`: pencere titreme fazı bina başına (vertex'te `modelMatrix[3].xz` hash → `vIsikFaz`; `uIsikFaz`/`kimlikFaz` kalktı); renkli (h/k) malzemede ışık maskesi yok. `gun_dongusu.js`: `isikGucu` = gece + 0.7·akşam. `koy.js` parlama: depthTest açık/depthWrite kapalı, örnekler kameraya g·0.9 kaydırılır; `bitenBinalar` yalnız i*→'' (k, ilk kurulum, bina sayısı/çağ değişimi hariç), karede ≤3.
 - `koy.js` yaya ağı: adaylara yol karoları + iki bina arası boş karolar; düğüm ayağı ya da başı (0.3) görünürse kabul; ağırlık merkeze uzaklıkla azalır, kutudan >1 karo dışarıda ≤0.15; hedef seçiminde son 120 sn yoğunluk cezası (`YAYA_AG`, `koyKutusu`, `dugumAgirligi`, `komsuSec`, `agirlikliSec` dışa açık). Yoğun sahte köy (46 sprite, gerçek WebP oranı): iç düğüm %49→%68, iç ağırlık %61→%83, yürüyüşte 1 karodan dışarı %25→%8.

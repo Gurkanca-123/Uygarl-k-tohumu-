@@ -55,7 +55,7 @@ export function yeniOyun(tohum = VARSAYILAN_TOHUM, { zorluk = VARSAYILAN_ZORLUK 
     degistiriciler: [],
     kervanlar: [],
     vergi: 'yok',
-    istatistik: {},
+    istatistik: { enYuksekNufus: BASLANGIC_NUFUS }, // enYuksekNufus: her tur sonunda max(önceki, nüfus)
     zorluk,
     tehdit: tehditVarsayilan(tohum),
     isDagitim: { oto: false, oncelik: 'dengeli' }, // otomatik iş dağıtımı (varsayılan KAPALI)

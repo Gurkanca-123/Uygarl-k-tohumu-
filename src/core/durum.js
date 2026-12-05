@@ -16,7 +16,8 @@ import { RAKIP_IDLERI, RAKIP_KISILIKLERI, RAKIP_DURUMLARI, RAKIP_NIYET_TURLERI, 
 // Sürüm 3 (tehdit MVP): zorluk + tehdit (docs/TEHDIT.md §8.2); göç GOCLER[2].
 // Sürüm 4 (R07a): rakipler + rakipRng; göç GOCLER[3].
 // Sürüm 6 (R12b): yenilgi; göç GOCLER[5].
-export const DURUM_SURUM = 6;
+// Sürüm 7: istatistik.enYuksekNufus + tehdit.sonAkin; göç GOCLER[6].
+export const DURUM_SURUM = 7;
 
 const idler = (t) => t.map((x) => x.id);
 const KAROKOD = new Set(KAROLAR.map((k) => k.kod));
@@ -97,6 +98,7 @@ export const DURUM_SEMASI = S.nesne({
     bekleme: { tur: 'sozlukSayi', anahtarlar: idler(TEHDITLER) },
     iliski: { tur: 'sozlukSayi', anahtarlar: TEHDIT_KAYNAKLARI },
     nefesKalan: S.sayi(),
+    sonAkin: S.sayi(), // rakip akınlarının son doğduğu tur (akın aralığı); eski kayıtta yoksa varsayılan 0
     gecmis: S.dizi(S.nesne({ tur: S.sayi(), id: S.metin({ izinli: idler(TEHDITLER) }), guc: S.sayi(), savunma: S.sayi(),
       sonuc: S.metin({ izinli: TEHDIT_SONUCLARI }), rakipId: S.metin({ izinli: RAKIP_IDLERI, bos: true, istege: true }) })),
   }),

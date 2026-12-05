@@ -8,7 +8,7 @@ import { durum, binaEkle, K } from './yardimci/durum.js';
 // Göçebe → Taş Devri şartlarının tamamı sağlanmış durum (§4.1).
 function hazir() {
   let d = durum({ tur: 24, nufus: 8, atama: { 'serbest:toplayici': 8 }, buluslar: ['mizrak_ucu', 'tas_yontma', 'deri_isleme', 'yerlesik_hayat'],
-    kaynaklar: { yiyecek: 35, odun: 25, tas: 15, deri: 10 } });
+    kaynaklar: { yiyecek: 35, odun: 22, tas: 13, deri: 10 } });
   d = binaEkle(d, 'cadir', K + 4, K + 4);
   d = binaEkle(d, 'cadir', K + 5, K + 4);
   d = binaEkle(d, 'totem', K + 6, K + 4);

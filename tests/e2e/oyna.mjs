@@ -52,6 +52,8 @@ async function senaryo(tarayici, ad, secenek, ekranGoruntusu0) {
   }
   await sayfa.evaluate(() => localStorage.clear());
   await tikla('Yeni Oyun');
+  // R12a'dan beri Yeni Oyun önce zorluk sayfasını açar.
+  await sayfa.locator('.menu button', { hasText: 'Normal' }).first().click();
   await sayfa.waitForSelector('.ust .chip');
   const d0 = await durum();
   kontrol(`${ad}: yeni oyun başladı`, d0 && d0.tur === 0 && d0.bina === 2);
@@ -271,6 +273,7 @@ async function yerlesimSenaryosu(tarayici, ad, vp, dpr, ekranAd) {
   await sayfa.waitForSelector('.menu');
   await sayfa.evaluate(() => localStorage.clear());
   await sayfa.locator('button', { hasText: 'Yeni Oyun' }).first().click();
+  await sayfa.locator('.menu button', { hasText: 'Normal' }).first().click();
   await sayfa.waitForSelector('.ust .chip');
   await sayfa.waitForTimeout(500);
   const yaz = process.env.EKRAN_YAZ === '1' && ekranAd;
@@ -309,6 +312,7 @@ async function tehditSenaryosu(tarayici, ad, vp, dpr, ekranAd) {
   await sayfa.waitForSelector('.menu');
   await sayfa.evaluate(() => localStorage.clear());
   await sayfa.locator('button', { hasText: 'Yeni Oyun' }).first().click();
+  await sayfa.locator('.menu button', { hasText: 'Normal' }).first().click();
   await sayfa.waitForSelector('.ust .chip');
   await sayfa.waitForTimeout(400);
   const yaz = process.env.EKRAN_YAZ === '1' && ekranAd;

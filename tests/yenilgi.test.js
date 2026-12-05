@@ -5,7 +5,7 @@ import { turIlerlet, mevsimSonunaIlerlet, ADIMLAR } from '../src/core/tur.js';
 import { adimYenilgi } from '../src/core/yenilgi.js';
 import { kayipHakki } from '../src/core/nufus.js';
 import {
-  YENILGI_NUFUS, YENILGI_NUFUS_TUR, YENILGI_HUZUR, YENILGI_HUZUR_TUR, YENILGI_ARDISIK, NUFUS_MIN,
+  YENILGI_NUFUS, YENILGI_NUFUS_TUR, YENILGI_HUZUR, YENILGI_HUZUR_TUR, YENILGI_ARDISIK, NUFUS_MIN, ZORLUK,
 } from '../src/data/denge.js';
 import {
   ANAHTARLAR, kaydet, yukle, serialize, goc5to6, turIlerletVeKaydet, sonKayadaDon, yedekAl, KayitHatasi,
@@ -54,10 +54,11 @@ test('huzur ≤ eşik: YENILGI_HUZUR_TUR. turda isyan', () => {
 
 test('art arda savunma yenilgisi: eşik−1 uyarı, eşikte düşüş', () => {
   const t = oyun('cokzor');
+  const esik = ZORLUK.cokzor.yenilgiArdisik;
   const b1 = [];
-  const d1 = adimYenilgi({ ...t, tehdit: { ...t.tehdit, artArdaYenilgi: YENILGI_ARDISIK - 1 } }, b1);
+  const d1 = adimYenilgi({ ...t, tehdit: { ...t.tehdit, artArdaYenilgi: esik - 1 } }, b1);
   assert.match(b1[0].metin, /Bir yenilgi daha şehri düşürür/); assert.equal(d1.yenilgi.bitti, false);
-  const d2 = adimYenilgi({ ...d1, tehdit: { ...t.tehdit, artArdaYenilgi: YENILGI_ARDISIK } }, []);
+  const d2 = adimYenilgi({ ...d1, tehdit: { ...t.tehdit, artArdaYenilgi: esik } }, []);
   assert.equal(d2.yenilgi.neden, 'dusus');
 });
 
@@ -86,7 +87,7 @@ test('kilit: bitmiş oyunda turIlerlet/mevsimSonu durumu değiştirmez', () => {
 
 test('gerçek tur: artArdaYenilgi eşikte → turIlerlet sonunda yenilgi', () => {
   const t = oyun('normal');
-  const r = turIlerlet({ ...t, tehdit: { ...t.tehdit, artArdaYenilgi: YENILGI_ARDISIK } });
+  const r = turIlerlet({ ...t, tehdit: { ...t.tehdit, artArdaYenilgi: ZORLUK.normal.yenilgiArdisik } });
   assert.equal(r.durum.yenilgi.bitti, true);
   assert.ok(r.bildirimler.some((b) => b.kod === 'yenilgi'));
 });
@@ -103,14 +104,14 @@ test('göç 5→6: yenilgi varsayılanı eklenir, sürüm 6 yüklenir', () => {
   assert.equal(goc5to6(ham).yenilgi.bitti, false);
   assert.equal(goc5to6({ ...ham, tehdit: { ...ham.tehdit, artArdaYenilgi: 5 } }).tehdit.artArdaYenilgi, YENILGI_ARDISIK - 1);
   const y = yukle(JSON.stringify(ham));
-  assert.equal(y.surum, 6);
+  assert.equal(y.surum, 7); // 5→6→7 zinciri
   assert.deepEqual(y.yenilgi, { nufusSayac: 0, huzurSayac: 0, bitti: false, neden: null, tur: null });
 });
 
 test('yedek: yenilgi turunda önceki durum yedeğe; bitmiş durum yedeği ezmez; sonKayadaDon geri yükler', () => {
   const depo = sahteDepo();
   const t = oyun('normal');
-  const onceki = { ...t, tehdit: { ...t.tehdit, artArdaYenilgi: YENILGI_ARDISIK } };
+  const onceki = { ...t, tehdit: { ...t.tehdit, artArdaYenilgi: ZORLUK.normal.yenilgiArdisik } };
   const r = turIlerletVeKaydet(depo, onceki);
   assert.equal(r.durum.yenilgi.bitti, true);
   assert.equal(yukle(depo.getItem(ANAHTARLAR.yedek)).yenilgi.bitti, false);

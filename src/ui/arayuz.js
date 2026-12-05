@@ -605,6 +605,8 @@ export class Arayuz {
       ic = h('div', { class: 'perde' }, this.pencereKabuk({ baslik: 'Zafer!', ikon: '🏆', sinif: 'modal acik',
         kapat: () => { this.zaferGoster = false; this.yenile(); },
         govde: [h('p', {}, 'Medeniyetin Orta Çağ\'ın zirvesine ulaştı. Oyun serbest kipte sürüyor: istediğin kadar büyümeye devam edebilirsin.'),
+          h('div', { class: 'satir', style: 'display:flex;justify-content:space-between;gap:12px;margin-bottom:8px' },
+            h('span', { class: 'soluk' }, 'En yüksek nüfus'), h('b', {}, String(Math.max(d.istatistik?.enYuksekNufus || 0, d.nufus || 0)))),
           h('button', { class: 'vurgu tam-genislik', onclick: () => { this.zaferGoster = false; this.yenile(); } }, 'Serbest kipte devam et')] }));
     } else if (this.gunlukAcik) { ic = this.gunluk(); anahtar = 'gunluk'; }
     const gir = anahtar && anahtar !== this.modalAnahtar;

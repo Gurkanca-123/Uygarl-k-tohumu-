@@ -10,7 +10,7 @@ export const CAGLAR = [
     depoTavani: 30, bilgiTaban: 0.5, merkezHuzur: 5, esZamanliInsaat: 1, dogumAraligi: 4, kalabalikEsigi: 10,
     olayOlasiligi: 0.25, saldiriTaban: 3, hedefTur: 25,
     yeniKaynaklar: ['yiyecek', 'odun', 'tas', 'deri'], acilanEylemler: ['avlan', 'kesfet', 'hikaye_anlat', 'dinlen'],
-    gecis: { nufus: 8, binalar: { cadir: 3, totem: 1 }, bulus: 'yerlesik_hayat', maliyet: { yiyecek: 30, odun: 25, tas: 15, deri: 10 } },
+    gecis: { nufus: 8, binalar: { cadir: 3, totem: 1 }, bulus: 'yerlesik_hayat', maliyet: { yiyecek: 30, odun: 22, tas: 13, deri: 10 } }, // G1: odun 25→22, taş 15→13 (Göçebe bot ölçütü 40→48/50)
   },
   {
     id: 'tasdevri', gerginlikArtis: 7, ad: 'Taş Devri', sira: 1, konut: 'kulube', merkez: 'ocak_meydani',
