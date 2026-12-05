@@ -256,3 +256,10 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - Açılış: Pazar Yeri/Liman kartı, Komşular sekmesi üstü, üst çubukta ⚖ (yalnız takas açıkken ya da bekleyen teklif varken; teklif sayısıyla).
 - Çekirdek: `takasOnizleme(d, ver, al, miktar)` (kilit, oran, kalan, enCok, alinan, tasan, hata); `takasYap` davranışı/metinleri aynı.
 - Test: 403 (402 + 1 todo); e2e 253/253 (ticaret 844×390, 720×360, 1280×720). Ekranlar ut-report/oynanis/g3-*.
+
+## G4 — PWA (6 Ara 2026, Claude $1.81)
+- Manifest: id/start_url/scope './', ikonlar 192/512 PNG + maskable 512 + svg; apple-touch-icon (ikonlar mevcut ikon.svg'den üretildi).
+- `dist/sw.js` derlemede üretilir (`tools/pwa/eklenti.js`, saf liste `tools/pwa/onbellek.js`): oyun kabuğu + sprite/model ön önbelleği (87 dosya), önbellek adı içerik hash'li `ut-oyun-<sürüm>`; ilk/** ve olcum hariç.
+- SW: gezinme ağ önce (3 sn) → önbellekteki index.html; varlıklar önbellek önce. `…/ilk/` istekleri hiç yanıtlanmaz (scope teknik olarak kapsar, fetch tarafında atlanır); yalnız eski `ut-oyun-` önbellekleri silinir; localStorage'a dokunmaz.
+- Güncelleme: bekleyen yeni sürümde kalıcı "Yeni sürüm hazır — Yenile" bildirimi → kaydet → GUNCELLE → tek yenileme; açılışta ve sekme görünür olunca update(). `?sw=0` SW'yi kaydetmez ve var olanı kaldırır. Ayrıntı: docs/PWA.md.
+- Test: 411 (410 + 1 todo); e2e:pwa 17/17 (çevrimdışı açılış, sürüm güncelleme, eski önbellek silme, ilk:/yuva anahtarları korunur, /ilk/ SW dışı); e2e 253/253.

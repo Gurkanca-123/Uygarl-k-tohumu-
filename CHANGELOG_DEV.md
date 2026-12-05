@@ -1,5 +1,11 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-06 — G4: PWA (kurulabilir + çevrimdışı + güvenli güncelleme) (Opus 5.5)
+- Manifest: `id: './'`, 192/512 PNG + maskable 512 + svg ikon; `index.html` PNG icon + `apple-touch-icon.png` (yeni PNG'ler `public/`).
+- `tools/pwa/onbellek.js` (saf `onbellekListesi`, `swKaynagiUret`) + `tools/pwa/eklenti.js` (Vite eklentisi, `olcumCiktilari`): build sonunda `dist/sw.js`, önbellek `ut-oyun-<10 hane hash>`; ilk/**, olcum, sw.js, .map, .md, sprites/models png hariç (şu an 87 dosya).
+- `src/pwa/yardimci.js` (saf, sw.js'e gömülür), `src/pwa/sw.js` şablon (install atomik, skipWaiting yalnız 'GUNCELLE', activate yalnız eski `ut-oyun-` siler, gezinme ağ-önce 3 sn, varlık önbellek-önce, ilk/ atlanır), `src/pwa/kayit.js` (`pwaKur`: PROD + `?sw=0` kaçışı (mevcut kaydı da kaldırır), update açılış/görünürlükte, Yenile → kaydetSessiz + GUNCELLE + controllerchange'de tek yenileme). `Arayuz.guncellemeBildir` + `.guncelleme` CSS. Belge `docs/PWA.md`.
+- Test: yeni `tests/pwa.test.js` (+8). npm test 410 geçer + 1 todo, build geçti. Yeni e2e `tests/e2e/pwa.mjs` (`npm run e2e:pwa`) — çalıştırılmadı; sözdizimi geçici vm denetimiyle doğrulandı; tarayıcıda denenmedi.
+
 ## 2026-12-06 — G3: Ticaret penceresi (takas + komşu teklifleri) (Opus 5.5)
 - `core/komutlar.js`: ortak `takasDenetle` (takasYap kuralları/iletileri tek yerde; takasYap davranışı aynı) + yeni saf `takasOnizleme(d, ver, al, miktar)` → `{ kilit, oran, kalan, turBasinaMax, enCok, alinan, tasan, hata }` (kilit: Pazar yok / ticaret kapalı (kuşatma) / tur sınırı doldu / olay; enCok = stok, kalan ve 'al' depo boşluğu, ver katı; tasan = depo tavanında boşa gidecek).
 - Yeni `ui/ticaret.js` `ticaretPenceresi(a)`: oran + kaynak bina, "Bu tur k/20 birim", kilit satırı, Ver/Al kaynak çipleri (simge+ad+stok; karşı satırdaki kaynak kapalı), −/+ (adım = oran.ver), En çok, önizleme + taşma uyarısı, Takas yap (+hata), Komşu teklifleri (keşfedilmiş + süresi dolmamış `ticaret_teklifi`, Kabul/Reddet). Seçim `a.ticaret` (kayda girmez).

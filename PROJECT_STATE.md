@@ -25,6 +25,7 @@ Sıra tabanlı (tur = gün, mevsim 5 gün, yıl 20 gün), 5 çağ, Önder eylemi
 - **Bina evrimi** (yerinde dönüşüm, %70, `evrim:<uid>` kuyruğu, `d.istatistik.evrim`): ayrıntı `docs/MIMARI.md`. Denge bulguları: `docs/DENGE_BULGULARI.md`. Uzun sim: `tests/yardimci/uzun_sim.js`.
 - Karar (2026-10-30): oyun SIRA TABANLI kalır. ÇOCUKLAR ÇALIŞMAZ: `d.halk` defteri, `COCUK_SURE`=5 tur, çalışma gücü = nüfus − çocuk (`calismaGucu`). Hane/yaşlanma/ölüm/isim BEKLİYOR (`docs/VATANDAS.md`).
 - Arayüz durumu doğrudan değiştirmez; `Oyun.komut(fn, ...)` çekirdek komutunu çağırır, her başarılı komut + tur sonu otomatik kayıt (`save/kayit.js`).
+- PWA (G4): build'de `tools/pwa/eklenti.js` → `dist/sw.js` (`ut-oyun-<hash>`, ilk/ ve olcum hariç); kayıt `src/pwa/kayit.js` (yalnız PROD, `?sw=0` kaçış), "Yeni sürüm hazır — Yenile". Ayrıntı `docs/PWA.md`; e2e `npm run e2e:pwa`.
 - Ticaret (G3): `ui/ticaret.js` modal (⚖ üst çubuk / Pazar-Liman kartı / Komşular); önizleme `takasOnizleme` (takasYap ile ortak `takasDenetle`).
 - Eksik (UI): Keşfet'te yön seçimi yok, ses yok; Ayarlar'daki grafik kalitesi (Yüksek/Standart/Performans) `sahne.kaliteAyarla`'ya bağlı; Önder/Araştırma sekmeleri eski düzende; açık tema denenmedi.
 - Render: GPU'lu telefonda fps ölçülmedi (SwiftShader'da dolu köy 220–300 ms/kare; bütçe 70 çizim çağrısı, 155 bin üçgen); WebGL1 yedeği yok (`textureGrad`).

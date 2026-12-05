@@ -160,6 +160,13 @@ export class Arayuz {
     this.toastTemizlikGuncelle();
     setTimeout(() => { el.remove(); this.toastTemizlikGuncelle(); }, sev === 'hata' ? 3500 : 4000);
   }
+  // G4: bekleyen yeni sürüm için kalıcı küçük bildirim (kendiliğinden kapanmaz); tek kez kurulur.
+  guncellemeBildir(onay) {
+    if (this.guncelEl) return;
+    const d = h('button', { onclick: () => { d.disabled = true; d.textContent = 'Yenileniyor…'; onay(); } }, 'Yenile');
+    this.guncelEl = h('div', { class: 'guncelleme', role: 'status' }, h('span', {}, 'Yeni sürüm hazır —'), d);
+    this.kok.append(this.guncelEl);
+  }
   toastTemizlikGuncelle() {
     this.toastEl.querySelector('.toast-temizle')?.remove();
     if (this.toastEl.querySelectorAll('.toast').length > 1) {

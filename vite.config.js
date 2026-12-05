@@ -1,5 +1,8 @@
+import { pwaEklentisi } from './tools/pwa/eklenti.js';
+
 export default {
   base: './',
+  plugins: [pwaEklentisi()], // G4: derleme sonunda dist/sw.js (docs/PWA.md)
   build: {
     outDir: 'dist',
     target: 'es2020',

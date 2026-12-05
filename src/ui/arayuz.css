@@ -78,6 +78,9 @@ button.tam-genislik { width: 100%; }
 .toast.iyi { border-left-color: var(--iyi); } .toast.iyi .toast-sim { color: var(--iyi); }
 .toast.uyari { border-left-color: var(--uyari); } .toast.uyari .toast-sim { color: var(--uyari); }
 .toast.hata { border-left-color: var(--kotu); } .toast.hata .toast-sim { color: var(--kotu); }
+.guncelleme { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px;
+  padding: 3px 4px 3px 12px; font-size: 0.9rem; background: var(--yuzey2); border: 1px solid var(--kenar); border-left: 4px solid var(--vurgu); border-radius: var(--r-k); box-shadow: 0 4px 16px rgba(0,0,0,.35); pointer-events: auto; max-width: 94vw; }
+.guncelleme button { min-height: 36px; padding: 0 14px; }
 .toast-temizle { pointer-events: auto; align-self: flex-start; min-height: 28px; min-width: 0; padding: 0 10px; font-size: 0.8rem; border-radius: 15px; background: var(--yuzey); color: var(--soluk); }
 .olay-acik .toasts { display: none; }
 .yerlesme .toasts { top: 36px; }

@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "test": "node --test",
-    "e2e": "node tests/e2e/oyna.mjs"
+    "e2e": "node tests/e2e/oyna.mjs",
+    "e2e:pwa": "node tests/e2e/pwa.mjs"
   },
   "dependencies": {
     "three": "0.158.0"
