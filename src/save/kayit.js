@@ -150,8 +150,13 @@ export function goc6to7(eski) {
   return { ...eski, istatistik: { ...ist, enYuksekNufus: Math.max(sayi(ist.enYuksekNufus), sayi(eski.nufus)) } };
 }
 
+// Sürüm 7 → 8 (G5): sefer = null (yolda sefer yok). Rakip sefer/haraç alanları isteğe bağlı (yoksa eklenmez).
+export function goc7to8(eski) {
+  return { ...eski, sefer: null };
+}
+
 // GOCLER[n]: sürüm n kaydını sürüm n+1'e çeviren saf fonksiyon.
-export const GOCLER = { 1: goc1to2, 2: goc2to3, 3: goc3to4, 4: goc4to5, 5: goc5to6, 6: goc6to7 };
+export const GOCLER = { 1: goc1to2, 2: goc2to3, 3: goc3to4, 4: goc4to5, 5: goc5to6, 6: goc6to7, 7: goc7to8 };
 
 export class KayitHatasi extends Error {}
 

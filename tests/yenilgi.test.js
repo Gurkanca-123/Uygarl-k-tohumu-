@@ -104,7 +104,7 @@ test('göç 5→6: yenilgi varsayılanı eklenir, sürüm 6 yüklenir', () => {
   assert.equal(goc5to6(ham).yenilgi.bitti, false);
   assert.equal(goc5to6({ ...ham, tehdit: { ...ham.tehdit, artArdaYenilgi: 5 } }).tehdit.artArdaYenilgi, YENILGI_ARDISIK - 1);
   const y = yukle(JSON.stringify(ham));
-  assert.equal(y.surum, 7); // 5→6→7 zinciri
+  assert.equal(y.surum, 8); // 5→6→7→8 zinciri
   assert.deepEqual(y.yenilgi, { nufusSayac: 0, huzurSayac: 0, bitti: false, neden: null, tur: null });
 });
 

@@ -17,7 +17,8 @@ import { RAKIP_IDLERI, RAKIP_KISILIKLERI, RAKIP_DURUMLARI, RAKIP_NIYET_TURLERI, 
 // Sürüm 4 (R07a): rakipler + rakipRng; göç GOCLER[3].
 // Sürüm 6 (R12b): yenilgi; göç GOCLER[5].
 // Sürüm 7: istatistik.enYuksekNufus + tehdit.sonAkin; göç GOCLER[6].
-export const DURUM_SURUM = 7;
+// Sürüm 8 (G5): sefer + rakip sefer/haraç alanları + 'haracli' durumu; göç GOCLER[7].
+export const DURUM_SURUM = 8;
 
 const idler = (t) => t.map((x) => x.id);
 const KAROKOD = new Set(KAROLAR.map((k) => k.kod));
@@ -115,8 +116,17 @@ export const DURUM_SEMASI = S.nesne({
     kesfedildi: 'mantik',
     // R10 (eksikse varsayılan; göç yok): savaşta ardışık püskürtme, son ordudan beri geçen gün.
     savasPuskurtme: S.sayi({ sinir: [0, Infinity], istege: true }), savasSayac: S.sayi({ sinir: [0, Infinity], istege: true }),
+    // Sürüm 8 (G5, isteğe bağlı): sefer bekleme bitiş günü, art arda sefer zaferi, haraç ödeme sayacı / son ödeme günü.
+    seferBekleme: S.sayi({ sinir: [0, Infinity], istege: true }), artArdaZafer: S.sayi({ sinir: [0, Infinity], istege: true }),
+    haracOdeme: S.sayi({ sinir: [0, Infinity], istege: true }), haracSon: S.sayi({ sinir: [0, Infinity], istege: true }),
   }, { varsayilan: { toprak: 2, iliski: 0, durum: 'baris', niyet: null, kesfedildi: false } })),
   rakipRng: S.sayi(),
+  // Sürüm 8 (G5): yoldaki sefer (yoksa null). Değerler gönderimde dondurulur.
+  sefer: S.nesne({
+    rakipId: S.metin({ izinli: RAKIP_IDLERI }), donus: S.sayi(), asker: S.sayi({ sinir: [0, Infinity] }),
+    sovalye: S.sayi({ sinir: [0, Infinity] }), saldiri: S.sayi({ sinir: [0, Infinity] }), savunma: S.sayi({ sinir: [0, Infinity] }),
+    sans: S.sayi({ sinir: [0, 1] }),
+  }, { bos: true }),
   // Sürüm 6 (R12b): yenilgi sayaçları/sonucu (eksikse varsayılan).
   yenilgi: S.nesne({ nufusSayac: S.sayi(), huzurSayac: S.sayi(), bitti: 'mantik',
     neden: S.metin({ izinli: YENILGI_NEDENLERI, bos: true }), tur: S.sayi({ bos: true }) },

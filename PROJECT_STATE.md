@@ -3,7 +3,8 @@
 **2026-12-04:** Depo özel; yayın Netlify `https://uygarlik-tohumu.netlify.app` (`netlify.toml`); GitHub Pages iş akışı özel depoda başarısız olur (devre dışı bırakma Gurkan onayı bekliyor). Claude bağlamı: `docs/CONTEXT.md`; plan: `docs/MASTER_PLAN.md`; ilerleme: `docs/PROGRESS.md`.
 
 **Durum (2026-10-28):** Ana oyun = ŞEHİR KURMA odaklı (tehdit/çit/iş dağıtımı dahil). Sefer, kahraman, komşu, ayı/tapınak (harabe) görevleri, mevsim görev kartları ve görsel savaş **ana daldan çıkarıldı**, `yan/savas-aksiyon` dalında duruyor (kullanıcı kararı: şehir kurmaya odaklan, bitince tekrar düşünülecek). Sıradaki: şehir kurma derinliği (bina/çağ içeriği, denge, bina modelleri).
-Testler: 249 (248 geçer + 1 `todo`, 2026-12-04). Tarayıcı testi: `npm run build && npm run e2e` (163 kontrol, `npm test`'e dahil değil). Varsayılan görünüm = stil BD (`?stil=eski` eski render; `?stil=a|b|c|d`).
+**G5 (2026-12-06):** oyuncu seferi ana dala (dar kapsam) geri geldi: `core/sefer.js` (`seferOnizleme`, `seferDuzenle`, tur adımı `o3` `adimSefer`), haraçlı rakip durumu `haracli` (rakip öder; `harac` = oyuncu öder), sabitler `SEFER_*`/`HARAC_*` `data/rakipler.js`'de; Komşular kartında ⚔ Sefer düzenle.
+Testler: 424 (423 geçer + 1 `todo`, 2026-12-06). Tarayıcı testi: `npm run build && npm run e2e` (163 kontrol, `npm test`'e dahil değil). Varsayılan görünüm = stil BD (`?stil=eski` eski render; `?stil=a|b|c|d`).
 
 ## Oyun (özet)
 Sıra tabanlı (tur = gün, mevsim 5 gün, yıl 20 gün), 5 çağ, Önder eylemi/tur, yenilgi yok, zafer sonrası serbest kip. 64×64 harita, keşif sisi.
@@ -49,5 +50,5 @@ Sıra tabanlı (tur = gün, mevsim 5 gün, yıl 20 gün), 5 çağ, Önder eylemi
 - Rol kuralı: tasarım/görsel ajanlarına "kıdemli oyun tasarımcısı/sanat yönetmeni" rolü ver. Fable yok → Opus tasarım/çekirdek, Sonnet UI/test, Haiku metin.
 
 ## Kayıt
-Sürüm 7 (v6→7: `istatistik.enYuksekNufus`, `tehdit.sonAkin`; zincir `GOCLER[1..6]`), alan beyaz listeli (`DURUM_SEMASI`), tipik ~2,5 KB, göç zinciri `GOCLER`.
+Sürüm 8 (v7→8: `sefer` null + rakipte isteğe bağlı sefer/haraç alanları; v6→7: `istatistik.enYuksekNufus`, `tehdit.sonAkin`; zincir `GOCLER[1..7]`), alan beyaz listeli (`DURUM_SEMASI`), tipik ~2,5 KB, göç zinciri `GOCLER`.
 G2: 3 yuva (`uygarlik-tohumu:yuva{n}` + `_yedek`, aktif `:aktifYuva`); eski `:otomatik` açılışta boşsa yuva 1'e kopyalanır (silinmez); dışa/içe aktar .json (≤ 5 MB) Kayıtlar sayfasında.

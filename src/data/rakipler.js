@@ -21,7 +21,8 @@ export const RAKIP_KISILIKLERI = {
   saldirgan: { buyume: 1.2, ticaret: 0.7, saldiri: 1.3 },
 };
 
-export const RAKIP_DURUMLARI = ['baris', 'gergin', 'savas', 'ittifak', 'harac'];
+// 'harac' = OYUNCU rakibe öder; 'haracli' (G5) = rakip OYUNCUYA öder (seferle boyun eğdirildi).
+export const RAKIP_DURUMLARI = ['baris', 'gergin', 'savas', 'ittifak', 'harac', 'haracli'];
 export const RAKIP_NIYET_TURLERI = ['ticaret_teklifi', 'hediye', 'harac_talebi', 'akin', 'savas_ilan', 'ittifak_teklifi'];
 export const RAKIP_IDLERI = Array.from({ length: RAKIP_SAYI }, (_, i) => `rakip_${i + 1}`);
 export const RAKIP_ILISKI_SINIR = 100; // iliski ∈ [-100, 100]
@@ -124,3 +125,31 @@ export const RAKIP_TAKAS = {
   iste: ['yiyecek', 'odun', 'odun', 'yiyecek', 'odun'],
   taban: 10, adim: 5,
 };
+
+// ---------- G5: oyuncunun komşuya seferi (src/core/sefer.js okur) ----------
+export const SEFER_SURE = 3;            // gönderimden dönüşe gün
+export const SEFER_BEKLEME = 20;        // aynı rakibe yeni sefer için bekleme (gün, rakip başına)
+export const SEFER_MIN_ASKER = 2;       // asker + şövalye toplamı en az
+export const SEFER_BINALAR = ['kisla', 'kale']; // işçileri sefere giden binalar (isciTuru asker / sovalye)
+export const SEFER_GUC = { asker: 7, sovalye: 12 }; // kişi başı saldırı katsayısı
+export const SEFER_CAG_CARPAN = 0.5;    // × (1 + cagSira × 0,5)
+export const SEFER_BULUS_CARPAN = 1.05; // aşağıdaki buluşların her biri için ×1,05
+export const SEFER_BULUSLAR = ['mizrak_ucu', 'tunc_dokum', 'demir_isleme', 'muhendislik'];
+export const SEFER_SAVUNMA_TABAN = 5;   // rakip savunması = guc × RAKIP_ZORLUK.saldiri + taban
+export const SEFER_YIPRANMA = { adim: 0.1, alt: 0.6 }; // savaşta × max(alt, 1 − adim × savasPuskurtme)
+export const SEFER_SANS_US = 2;         // şans = S^us / (S^us + D^us), kırpılır
+export const SEFER_SANS_ARALIK = [0.05, 0.95];
+export const SEFER_GANIMET_ORAN = 2;    // toplam ganimet = rakip guc × 2 …
+export const SEFER_GANIMET_TAVAN = 60;  // … en çok 60 (depo tavanını aşmaz)
+export const SEFER_GANIMET_PAY = { yiyecek: 0.4, sikke: 0.3, metal: 0.3 };
+export const SEFER_NUFUS_KAYIP = 0.1;   // zaferde rakip nüfusu −%10
+export const SEFER_ILISKI = { gonder: -10, zafer: -25, yenilgi: -15, ittifakBoz: -30 };
+export const SEFER_GUCLU_ZAFER = 2;     // saldırı ≥ 2 × savunma → güçlü zafer (haraca bağlanır)
+export const SEFER_ARDISIK_ZAFER = 2;   // ya da art arda 2 zafer
+export const SEFER_KARSI_SAVAS = 0.5;   // yenilgide (saldırgan ya da ilişki ≤ −50) rakibin savaş ilanı olasılığı
+export const SEFER_KARSI_ILISKI = -50;
+// Haraçlı rakip: her HARAC_ARALIK günde max(taban, round(guc / bolen)) sikke öder (tavanlı); ödeme başına ilişki −2.
+export const HARAC_ARALIK = 10;
+export const HARAC_MIKTAR = { kaynak: 'sikke', taban: 2, bolen: 4, tavan: 15 };
+export const HARAC_ILISKI = -2;
+export const HARAC_ISYAN = { taban: 0.08, adim: 0.04, iliski: -20 }; // şans = taban + önceki ödeme sayısı × adim

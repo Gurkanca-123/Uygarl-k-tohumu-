@@ -15,6 +15,7 @@ import { adimOlay } from './olay.js';
 import { adimTakvim } from './cag.js';
 import { adimTehdit } from './tehdit.js';
 import { adimRakip } from './rakip.js';
+import { adimSefer } from './sefer.js';
 import { adimYenilgi } from './yenilgi.js';
 
 export const YENILGI_KILIDI = 'Şehir düştü.';
@@ -47,6 +48,7 @@ export const ADIMLAR = [
   ['n', 'Olay', adimOlay],
   ['o', 'Takvim', adimTakvim],
   ['o2', 'Rakipler', adimRakip], // R07b ('p' oyuncu evresi, çekirdek dışında)
+  ['o3', 'Sefer', adimSefer], // G5: sefer dönüşü + haraçlı rakip ödemesi (yalnız gerekince rakipRng çeker)
   ['z', 'Yenilgi denetimi', adimYenilgi], // R12b: yalnız yenilgi açık zorlukta
 ];
 

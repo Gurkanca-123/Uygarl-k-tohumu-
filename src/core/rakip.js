@@ -60,7 +60,10 @@ function nufusArtis(k, m) {
   return Math.floor(k * m + EPS) - Math.floor(k * (m - 1) + EPS);
 }
 
+// G5: haraçlı rakip saldırı/haraç niyeti kurmaz (rng çekimi değişmez; yalnız uygunluk).
+const HARACLI_YASAK_NIYET = new Set(['akin', 'savas_ilan', 'harac_talebi']);
 function niyetUygun(n, r, d) {
+  if (r.durum === 'haracli' && HARACLI_YASAK_NIYET.has(n.tur)) return false;
   if (n.iliskiMin !== undefined && r.iliski < n.iliskiMin) return false;
   if (n.iliskiMax !== undefined && r.iliski > n.iliskiMax) return false;
   if (n.kisilik && !n.kisilik.includes(r.kisilik)) return false;
@@ -160,7 +163,7 @@ function rakipSaldirilari(d, bildirimler) {
 }
 
 // ---------- R09: diplomasi komutları (saf; {durum, hata?}; hatada durum değişmez) ----------
-const SABIT_DURUMLAR = new Set(['savas', 'ittifak', 'harac']);
+const SABIT_DURUMLAR = new Set(['savas', 'ittifak', 'harac', 'haracli']); // G5: 'haracli' = rakip oyuncuya öder
 export const RAKIP_GERGIN_ESIK = -20;   // ilişki bunun altında → 'gergin'
 export const RAKIP_BARIS_ESIK = -50;    // barış için ilişki bundan büyük olmalı
 export const RAKIP_ITTIFAK_ESIK = 50;   // ittifak teklifi için en az ilişki

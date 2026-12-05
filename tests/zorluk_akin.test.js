@@ -158,7 +158,7 @@ test('göç 6→7: v6 kayıt açılır, istatistik.enYuksekNufus dolar, diğer a
   assert.equal(goc6to7({ ...ham, istatistik: { enYuksekNufus: 30 } }).istatistik.enYuksekNufus, 30);
   assert.equal(goc6to7({ nufus: 4 }).istatistik.enYuksekNufus, 4);
   const y = yukle(JSON.stringify(ham));
-  assert.equal(y.surum, 7);
+  assert.equal(y.surum, 8);
   assert.equal(y.istatistik.enYuksekNufus, 12);
   assert.equal(y.istatistik.serbestKip, true);
   assert.equal(y.tehdit.sonAkin, 0);

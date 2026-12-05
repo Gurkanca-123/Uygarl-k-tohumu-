@@ -4,13 +4,14 @@ import { KAYNAK, kaynakAcik } from '../core/yardimci.js';
 import {
   rakipTeklifCevapla, rakipHediyeVer, rakipBarisIste, rakipSavasIlan, rakipIttifakTeklif, RAKIP_ITTIFAK_ESIK,
 } from '../core/rakip.js';
+import { seferOnizleme, seferDuzenle } from '../core/sefer.js';
 import { h } from './dom.js';
 
 const CAG_AD = Object.fromEntries(CAGLAR.map((c) => [c.id, c.ad]));
 const SANCAK = { rakip_1: '#c0392b', rakip_2: '#7d3c98', rakip_3: '#2e86c1' };
 const KISILIK_AD = { baris: 'Barışçı', tuccar: 'Tüccar', saldirgan: 'Saldırgan' };
-const DURUM_AD = { baris: 'Barış', gergin: 'Gergin', savas: 'Savaş', ittifak: 'İttifak', harac: 'Haraç veriyorsun' };
-const DURUM_RENK = { baris: '#5fa35f', gergin: '#d4a23a', savas: '#c0392b', ittifak: '#2e86c1', harac: '#9b7d5a' };
+const DURUM_AD = { baris: 'Barış', gergin: 'Gergin', savas: 'Savaş', ittifak: 'İttifak', harac: 'Haraç veriyorsun', haracli: 'Haraç ödüyor' };
+const DURUM_RENK = { baris: '#5fa35f', gergin: '#d4a23a', savas: '#c0392b', ittifak: '#2e86c1', harac: '#9b7d5a', haracli: '#c9a227' };
 const HEDIYE_MIKTAR = 5;
 
 const kaynakMetni = (x) => (x ? `${x.miktar} ${KAYNAK[x.kaynak]?.simge ?? ''} ${KAYNAK[x.kaynak]?.ad ?? x.kaynak}` : '');
@@ -54,6 +55,46 @@ function iliskiCubugu(v) {
     h('b', {}, v > 0 ? `+${v}` : `${v}`));
 }
 
+// G5: sefer bölümü. Arayüz durumu: a.seferAcik = önizlemesi açık rakip id, a.seferOnay = ittifak onayı bekleyen rakip id.
+const ganimetMetni = (g) => Object.entries(g).filter(([, m]) => m > 0)
+  .map(([k, m]) => `${m} ${KAYNAK[k]?.simge ?? ''} ${KAYNAK[k]?.ad ?? k}`).join(', ') || '—';
+
+function seferKapat(a) { a.seferAcik = null; a.seferOnay = null; a.yenile(); }
+
+function seferGonder(a, r, o) {
+  if (o.ittifakBozulur && a.seferOnay !== r.id) { a.seferOnay = r.id; a.yenile(); return; }
+  const sonuc = a.islem(seferDuzenle, r.id, { ittifakBoz: o.ittifakBozulur });
+  if (!sonuc?.hata) { a.seferAcik = null; a.seferOnay = null; a.yenile(); }
+}
+
+function seferBolumu(a, r) {
+  const d = a.d;
+  if (d.sefer?.rakipId === r.id) {
+    const kalan = Math.max(0, d.sefer.donus - d.tur);
+    return h('div', { class: 'sefer-yolda kucuk', 'data-sefer-yolda': r.id }, `⚔ Sefer yolda — dönüş ${kalan} gün`);
+  }
+  const o = seferOnizleme(d, r.id);
+  const acik = a.seferAcik === r.id && o.olur;
+  const dugme = h('button', { class: 'sefer-dugme', 'data-sefer': r.id, disabled: !o.olur || acik,
+    onclick: () => { a.seferAcik = r.id; a.seferOnay = null; a.yenile(); } }, '⚔ Sefer düzenle');
+  if (!o.olur) return h('div', { class: 'sefer' }, dugme, h('div', { class: 'sefer-kilit kucuk soluk' }, o.neden));
+  if (!acik) return h('div', { class: 'sefer' }, dugme);
+  const onay = o.ittifakBozulur && a.seferOnay === r.id;
+  return h('div', { class: 'sefer' },
+    h('div', { class: 'sefer-onizleme', 'data-sefer-onizleme': r.id },
+      h('div', {}, `Saldırı gücün ${Math.round(o.saldiri)} · Rakip savunması ${Math.round(o.savunma)}`),
+      h('div', {}, h('b', {}, `Kazanma şansı %${Math.round(o.sans * 100)}`)),
+      h('div', { class: 'kucuk' }, `Olası ganimet: ${ganimetMetni(o.ganimet)}`),
+      h('div', { class: 'kucuk' }, `Olası kayıp: kazanırsan 0–${o.kayipKazanirsa[1]}, kaybedersen ${o.kayipKaybedersen} asker`),
+      h('div', { class: 'kucuk soluk' }, `${o.sure} gün sürer; askerler bu sürede köyü savunmaz.`),
+      o.ittifakBozulur && !onay && h('div', { class: 'neden' }, `${r.ad} ile ittifakınız bozulacak.`),
+      h('div', { class: 'sefer-dugmeler' },
+        onay
+          ? h('button', { class: 'vurgu', 'data-sefer-onay': r.id, onclick: () => seferGonder(a, r, o) }, 'İttifak bozulacak — emin misin?')
+          : h('button', { class: 'vurgu', 'data-sefer-gonder': r.id, onclick: () => seferGonder(a, r, o) }, '⚔ Gönder'),
+        h('button', { 'data-sefer-vazgec': r.id, onclick: () => seferKapat(a) }, 'Vazgeç'))));
+}
+
 function rakipKarti(a, r) {
   const d = a.d;
   const niyet = r.niyet && r.niyet.bitis > d.tur ? r.niyet : null;
@@ -68,6 +109,7 @@ function rakipKarti(a, r) {
         h('b', {}, r.ad)),
       h('span', { class: 'kucuk', style: `color:${DURUM_RENK[r.durum] || 'inherit'}` }, DURUM_AD[r.durum] || r.durum)),
     h('div', { class: 'soluk kucuk' }, `${CAG_AD[r.cag] || r.cag} · ${KISILIK_AD[r.kisilik] || r.kisilik} · nüfus ${r.nufus} · ${gucMetni(r, d)}`),
+    r.durum === 'haracli' && h('div', { class: 'harac-rozet kucuk', 'data-haracli': r.id }, '💰 Haraç ödüyor'),
     iliskiCubugu(r.iliski || 0),
     niyet && h('div', { class: 'neden' }, niyetMetni(r),
       tehdit
@@ -81,7 +123,8 @@ function rakipKarti(a, r) {
       savasta && h('button', { onclick: () => a.islem(rakipBarisIste, r.id) }, '🏳 Barış iste'),
       !savasta && r.durum !== 'ittifak' && h('button', { disabled: !ittifakOlur, onclick: () => a.islem(rakipIttifakTeklif, r.id) },
         ittifakOlur ? '🛡 İttifak teklif et' : `🛡 İttifak (ilişki ≥ ${RAKIP_ITTIFAK_ESIK})`),
-      !savasta && h('button', { onclick: () => a.islem(rakipSavasIlan, r.id) }, '⚔ Savaş ilan et')));
+      !savasta && h('button', { onclick: () => a.islem(rakipSavasIlan, r.id) }, '⚔ Savaş ilan et')),
+    seferBolumu(a, r));
 }
 
 export function rakipSekmesi(a) {

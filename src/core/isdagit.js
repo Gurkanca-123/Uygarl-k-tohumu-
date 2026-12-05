@@ -1,6 +1,7 @@
 // İş dağıtımı: boştaki kişileri yuvalara (bina işçi yuvaları + serbest işler) kaynak ihtiyacına göre yerleştirir. Saf.
 // Elle yapılan mevcut atamalara dokunmaz; yalnız boşta olanları ekler. Otomatik kip (varsayılan KAPALI) her tur inşaattan sonra uygular.
 import { SERBEST_ISLER, ISDAGIT_ONCELIKLER } from '../data/denge.js';
+import { SEFER_BINALAR } from '../data/rakipler.js';
 import {
   BINA, kopya, kaynakAcik, depoTavani, binaIsi, isciYuvasi, issizSayisi, serbestAnahtar, bildir, olayKilitli, OLAY_KILIDI, hataDon,
 } from './yardimci.js';
@@ -38,6 +39,7 @@ export function dagitimOnerisi(d, oncelik = d.isDagitim?.oncelik || 'dengeli') {
   for (const b of d.binalar) {
     const t = BINA[b.id], yuva = isciYuvasi(b);
     if (!yuva || b.hasarli || (binaIsi(d, b) && binaIsi(d, b) !== 'evrim')) continue;
+    if (d.sefer && SEFER_BINALAR.includes(b.id)) continue; // G5: askerler seferde
     const bosYer = yuva - (d.atama[b.uid] || 0);
     if (bosYer > 0) yuvalar.push({ k: b.uid, kalan: bosYer, v: kisiDegeri(d, t, w), say: 0 });
   }

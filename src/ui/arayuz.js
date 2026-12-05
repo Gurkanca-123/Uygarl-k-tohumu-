@@ -36,7 +36,8 @@ const KALITELER = [['yuksek', 'Yüksek'], ['standart', 'Standart'], ['performans
 const ROZET_ZOOM = 1.0;
 // Ekranda toast olarak çıkan bildirim kodları (kalanı yalnız Günlük'e yazılır).
 const KRITIK_KOD = new Set(['zafer', 'cag_atlandi', 'tehdit_kusatma', 'onder_yarali', 'aclik', 'yenilgi_uyari', 'yenilgi']);
-const ONEMLI_KOD = new Set([...KRITIK_KOD, 'cag_hazir', 'bulus_tamam', 'tehdit_varis', 'tehdit_uyari', 'saldiri', 'yarali']);
+const ONEMLI_KOD = new Set([...KRITIK_KOD, 'cag_hazir', 'bulus_tamam', 'tehdit_varis', 'tehdit_uyari', 'saldiri', 'yarali',
+  'sefer_zafer', 'sefer_yenilgi', 'sefer_harac', 'sefer_karsi_savas', 'harac_isyan']); // G5: sefer sonucu ekranda
 const SEVIYE_SIMGE = { iyi: '✔', uyari: '⚠', hata: '✖', bilgi: 'ℹ' };
 
 export class Arayuz {

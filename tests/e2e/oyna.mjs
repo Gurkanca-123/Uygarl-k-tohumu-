@@ -592,6 +592,109 @@ async function ticaretSenaryosu(tarayici, ad, vp, dokunmatik = true) {
   await ctx.close();
 }
 
+// G5: Komşular kartından sefer (önizleme → Gönder → yolda → 3 gün → sonuç; kilit nedeni; taşma).
+async function seferSenaryosu(tarayici, ad, vp, dokunmatik = true) {
+  console.log(`\n== ${ad} ==`);
+  const ctx = await tarayici.newContext({ viewport: vp, deviceScaleFactor: 1, hasTouch: dokunmatik, isMobile: dokunmatik });
+  const sayfa = await ctx.newPage();
+  const hatalar = [];
+  sayfa.on('pageerror', (e) => hatalar.push(String(e)));
+  sayfa.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
+  await sayfa.goto(URL);
+  await sayfa.waitForSelector('.menu');
+  await sayfa.evaluate(() => localStorage.clear());
+  await sayfa.locator('button', { hasText: 'Yeni Oyun' }).first().click();
+  await sayfa.locator('.menu button', { hasText: 'Normal' }).first().click();
+  await sayfa.waitForSelector('.ust .chip');
+  await sayfa.waitForTimeout(300);
+  const tikla = (loc) => (dokunmatik ? loc.tap() : loc.click());
+  const P = '.pencere.sag.acik';
+  const kart = `${P} [data-rakip="rakip_1"]`;
+  // Antik çağ, olay/tehdit yok, nüfus 40; `kisla` ise 4 askerli Kışla; rakip_1 keşfedilmiş (nüfus 25, Antik, barış).
+  const hazirla = (kisla) => sayfa.evaluate((k) => {
+    const o = window.__oyun, d = o.oyun.durum;
+    d.cag = 'antik'; d.zorluk = 'normal'; d.olay.aktif = null; if (d.tehdit) d.tehdit.aktif = null; d.degistiriciler = [];
+    d.nufus = 40; d.halk = []; d.atama = {}; d.sefer = null; d.kaynaklar.sikke = Math.max(d.kaynaklar.sikke || 0, 30); // kışla bakımı (1 sikke/gün)
+    for (const b of ['mizrak_ucu', 'tunc_dokum', 'demir_isleme']) if (!d.buluslar.includes(b)) d.buluslar.push(b);
+    d.binalar = d.binalar.filter((b) => b.id !== 'kisla');
+    if (k) { const m = d.binalar[0]; d.binalar.push({ uid: 'e2e_kisla', id: 'kisla', x: m.x + 4, y: m.y - 4, seviye: 1, insaKalan: 0, hasarli: false }); d.atama.e2e_kisla = 4; }
+    d.rakipler = d.rakipler.map((r, i) => (i ? r : { ...r, kesfedildi: true, cag: 'antik', nufus: 25, guc: 63, iliski: 0, durum: 'baris', niyet: null, kisilik: 'baris', seferBekleme: 0, artArdaZafer: 0 }));
+    const a = o.arayuz; a.ticaretAcik = false; a.tehditAcik = false; a.secim = null; a.seferAcik = null; a.seferOnay = null; a.menuAcik = false;
+    a.yenile();
+  }, kisla);
+  const olcu = () => sayfa.evaluate(([p, k]) => {
+    const el = document.querySelector(p), g = el?.querySelector('.govde') || el, c = document.querySelector(k)?.getBoundingClientRect();
+    return { yatay: Math.max(0, (g?.scrollWidth || 0) - (g?.clientWidth || 0)), sayfaYatay: document.documentElement.scrollWidth - innerWidth,
+      kartSag: c?.right ?? 0, pencereSag: el?.getBoundingClientRect().right ?? 0 };
+  }, [P, kart]);
+
+  // 1) Kışla yok: düğme kapalı + kilit nedeni
+  await hazirla(false);
+  await tikla(sayfa.locator('.sekmeler button[data-sekme="komsu"]'));
+  await sayfa.waitForSelector(kart);
+  const d0 = sayfa.locator(`${kart} [data-sefer]`);
+  const kilit0 = await sayfa.locator(`${kart} .sefer-kilit`).innerText();
+  kontrol(`${ad}: kışla yokken ⚔ Sefer düzenle kapalı, neden "${kilit0.trim()}"`, await d0.isDisabled() && /Kışla gerekli/.test(kilit0));
+
+  // 2) Kışla + 4 asker: önizleme metinleri
+  await hazirla(true);
+  await sayfa.waitForSelector(`${kart} [data-sefer]:not([disabled])`);
+  await tikla(sayfa.locator(`${kart} [data-sefer]`));
+  await sayfa.waitForSelector(`${kart} .sefer-onizleme`);
+  const oniz = (await sayfa.locator(`${kart} .sefer-onizleme`).innerText()).replace(/\s+/g, ' ');
+  kontrol(`${ad}: önizleme güç/şans/ganimet/kayıp/süre yazar`, /Saldırı gücün \d+ · Rakip savunması \d+/.test(oniz) && /Kazanma şansı %\d+/.test(oniz)
+    && /Olası ganimet/.test(oniz) && /kazanırsan 0–1, kaybedersen 2 asker/.test(oniz) && /3 gün sürer; askerler bu sürede köyü savunmaz/.test(oniz), oniz.slice(0, 160));
+  const sans = Number((oniz.match(/Kazanma şansı %(\d+)/) || [])[1]);
+  kontrol(`${ad}: Normal Antik 4 asker vs nüfus 25 → şans %45–65 (${sans})`, sans >= 45 && sans <= 65);
+  const o1 = await olcu();
+  kontrol(`${ad}: sefer önizlemesinde yatay taşma yok`, o1.yatay === 0 && o1.sayfaYatay <= 0 && o1.kartSag <= Math.min(vp.width, o1.pencereSag) + 1, JSON.stringify(o1));
+  const gonderKutu = await sayfa.locator(`${kart} [data-sefer-gonder]`).boundingBox();
+  kontrol(`${ad}: Gönder düğmesi ≥36px`, !!gonderKutu && gonderKutu.height >= 35.5, JSON.stringify(gonderKutu));
+  await tikla(sayfa.locator(`${kart} [data-sefer-gonder]`));
+  await sayfa.waitForSelector(`${kart} [data-sefer-yolda]`);
+  const yolda = await sayfa.locator(`${kart} [data-sefer-yolda]`).innerText();
+  const durum1 = await sayfa.evaluate(() => { const d = window.__oyun.oyun.durum; return { sefer: d.sefer, tur: d.tur }; });
+  kontrol(`${ad}: Gönder → kartta "Sefer yolda — dönüş 3 gün"`, /Sefer yolda — dönüş 3 gün/.test(yolda) && durum1.sefer?.rakipId === 'rakip_1', yolda);
+
+  // 3) 3 gün ilerlet → sonuç bildirimi, bekleme kilidi
+  for (let i = 0; i < 3; i++) {
+    await sayfa.evaluate(() => { const o = window.__oyun; o.oyun.durum.olay.aktif = null; if (o.oyun.durum.tehdit) o.oyun.durum.tehdit.aktif = null; o.oyun.gunuBitir(); });
+    await sayfa.waitForTimeout(120);
+  }
+  await sayfa.evaluate(() => { const o = window.__oyun; o.oyun.durum.olay.aktif = null; o.arayuz.yenile(); });
+  const sonuc = await sayfa.evaluate(() => {
+    const o = window.__oyun, g = o.oyun.gecmis.find((b) => b.kod === 'sefer_zafer' || b.kod === 'sefer_yenilgi');
+    return { sefer: o.oyun.durum.sefer, kod: g?.kod, metin: g?.metin, bekleme: o.oyun.durum.rakipler[0].seferBekleme, tur: o.oyun.durum.tur };
+  });
+  kontrol(`${ad}: 3 gün sonra sefer döner, sonuç günlükte (${sonuc.kod})`, sonuc.sefer === null && !!sonuc.kod && /seferi/.test(sonuc.metin || ''), sonuc.metin);
+  const toast = await sayfa.locator('.toast', { hasText: 'seferi' }).count();
+  kontrol(`${ad}: sonuç toast olarak görünür`, toast >= 1);
+  if (!(await sayfa.locator(kart).count())) await tikla(sayfa.locator('.sekmeler button[data-sekme="komsu"]'));
+  await sayfa.waitForSelector(`${kart} .sefer-kilit`);
+  const kilit1 = await sayfa.locator(`${kart} .sefer-kilit`).innerText();
+  kontrol(`${ad}: dönüş sonrası bekleme kilidi "${kilit1.trim()}"`, /Bekleme: \d+ gün/.test(kilit1) && await sayfa.locator(`${kart} [data-sefer]`).isDisabled());
+  const o2 = await olcu();
+  kontrol(`${ad}: kilitli kartta yatay taşma yok`, o2.yatay === 0 && o2.sayfaYatay <= 0, JSON.stringify(o2));
+
+  // 4) İttifak: Gönder önce onay ister (ikinci dokunuş), Vazgeç kapatır; haraçlı rozet
+  await hazirla(true);
+  await sayfa.evaluate(() => { const o = window.__oyun; o.oyun.durum.rakipler[0].durum = 'ittifak'; o.oyun.durum.rakipler[0].iliski = 60; o.arayuz.yenile(); });
+  await tikla(sayfa.locator(`${kart} [data-sefer]`));
+  await tikla(sayfa.locator(`${kart} [data-sefer-gonder]`));
+  const onay = sayfa.locator(`${kart} [data-sefer-onay]`);
+  kontrol(`${ad}: ittifakta Gönder → "İttifak bozulacak — emin misin?"`, (await onay.count()) === 1 && /İttifak bozulacak — emin misin\?/.test(await onay.innerText())
+    && await sayfa.evaluate(() => window.__oyun.oyun.durum.sefer === null));
+  await tikla(sayfa.locator(`${kart} [data-sefer-vazgec]`));
+  kontrol(`${ad}: Vazgeç önizlemeyi kapatır, sefer gönderilmez`, (await sayfa.locator(`${kart} .sefer-onizleme`).count()) === 0 && await sayfa.evaluate(() => window.__oyun.oyun.durum.sefer === null));
+  await sayfa.evaluate(() => { const o = window.__oyun; o.oyun.durum.rakipler[0].durum = 'haracli'; o.arayuz.yenile(); });
+  const rozet = await sayfa.locator(`${kart} [data-haracli]`).count();
+  const kilit2 = await sayfa.locator(`${kart} .sefer-kilit`).innerText();
+  kontrol(`${ad}: haraçlı rakipte "💰 Haraç ödüyor" rozeti + kilit`, rozet === 1 && /Zaten haraç ödüyor/.test(kilit2));
+  if (process.env.EKRAN_YAZ === '1') await sayfa.screenshot({ path: `${EKRAN}/sefer-${vp.width}.png` });
+  kontrol(`${ad}: konsol hatası yok`, hatalar.length === 0, hatalar.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
 const SADECE = process.env.SADECE === 'tehdit'; // yalnız tehdit senaryoları (hızlı yineleme)
 let cikis = 0;
 try {
@@ -607,6 +710,8 @@ try {
   if (!SADECE) await ticaretSenaryosu(tarayici, 'ticaret 844×390', { width: 844, height: 390 });
   if (!SADECE) await ticaretSenaryosu(tarayici, 'ticaret 720×360', { width: 720, height: 360 });
   if (!SADECE) await ticaretSenaryosu(tarayici, 'ticaret masaüstü 1280×720', { width: 1280, height: 720 }, false);
+  if (!SADECE) await seferSenaryosu(tarayici, 'sefer 844×390', { width: 844, height: 390 });
+  if (!SADECE) await seferSenaryosu(tarayici, 'sefer masaüstü 1280×720', { width: 1280, height: 720 }, false);
   await tehditSenaryosu(tarayici, 'tehdit 1000×450 dpr2', { width: 1000, height: 450 }, 2, 'p1000');
   await tehditSenaryosu(tarayici, 'tehdit 844×390', { width: 844, height: 390 }, 1, 'p844');
   if (!SADECE) { // ?stil=eski: eski düz görünüm (son işleme yok)

@@ -61,6 +61,7 @@ export function yeniOyun(tohum = VARSAYILAN_TOHUM, { zorluk = VARSAYILAN_ZORLUK 
     isDagitim: { oto: false, oncelik: 'dengeli' }, // otomatik iş dağıtımı (varsayılan KAPALI)
     rakipler: rakip.rakipler,
     rakipRng: rakip.rng,
+    sefer: null, // G5: yoldaki sefer
     yenilgi: { nufusSayac: 0, huzurSayac: 0, bitti: false, neden: null, tur: null },
   };
   kesifUygula(d, { x: mx + merkez.boyut[0] / 2, y: my + merkez.boyut[1] / 2 }, GORUS_BASLANGIC);

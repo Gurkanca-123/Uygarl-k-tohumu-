@@ -7,6 +7,7 @@ import {
   BINA, mevcutCag, calisanBinalar, binaKurulu, seviyeEtki, etkinAtama, bulusEtkileri, etkinDegistiriciler, sinirla,
   bildir, zar, serbestAnahtar,
 } from './yardimci.js';
+import { SEFER_BINALAR } from '../data/rakipler.js';
 import { huzurEkle } from './huzur.js';
 import { kayipUygula } from './nufus.js';
 import { sinirKenarinda } from '../world/yerlestir.js';
@@ -56,7 +57,7 @@ export function savunmaDokum(d) {
     if (t.cevre) continue;
     let s = (t.savunma || 0) * seviyeEtki(b);
     if (t.savunmaKenar && sinirKenarinda(d, b)) s += t.savunmaKenar * seviyeEtki(b);
-    if (t.isciSavunma) {
+    if (t.isciSavunma && !(d.sefer && SEFER_BINALAR.includes(b.id))) { // G5: seferdeki askerler köyü savunmaz
       let c = 1;
       for (const e of bulusEtkileri(d, 'isciSavunmaCarpani')) if (e.hedef === `isciTuru:${t.isciTuru}`) c *= e.deger;
       s += (etkin[b.uid] || 0) * t.isciSavunma * c;

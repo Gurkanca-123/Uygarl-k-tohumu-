@@ -274,7 +274,7 @@ export function akinRakibi(d) {
   if (!t || d.tur + 1 < AKIN_ILK_GUN || z.akinAralik == null) return null;
   if (d.tur - (d.tehdit.sonAkin || 0) < z.akinAralik) return null;
   if (z.turler && !z.turler.includes(t.tur)) return null;
-  const adaylar = (d.rakipler || []).filter((r) => r && r.durum !== 'ittifak' && (r.iliski || 0) < AKIN_ILISKI_MAX);
+  const adaylar = (d.rakipler || []).filter((r) => r && r.durum !== 'ittifak' && r.durum !== 'haracli' && (r.iliski || 0) < AKIN_ILISKI_MAX);
   if (!adaylar.length) return null;
   return adaylar.reduce((en, r) => {
     const fark = (r.iliski || 0) - (en.iliski || 0);

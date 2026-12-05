@@ -12,6 +12,7 @@ import {
   isciYuvasi, SERBEST, SERBEST_ONEK, olayKilitli, OLAY_KILIDI, hataDon, depoTavani,
 } from './yardimci.js';
 import { yenilgiAcik } from './yenilgi.js';
+import { SEFER_BINALAR } from '../data/rakipler.js';
 
 // Penceredeki kayıplar: tur > d.tur − KAYIP_PENCERE (bu tur dahil son 3 tur).
 export function penceredekiKayip(d) {
@@ -107,6 +108,7 @@ export function isAta(durum, hedef, adet) {
     const t = BINA[b.id];
     const yuva = isciYuvasi(b);
     if (yuva === 0) return hataDon(durum, `${t.ad} işçi almaz.`);
+    if (durum.sefer && SEFER_BINALAR.includes(b.id)) return hataDon(durum, 'Askerler seferde.'); // G5
     if (adet > yuva) return hataDon(durum, `${t.ad} en çok ${yuva} işçi alır.`);
   }
   const toplam = Object.entries(durum.atama).reduce((a, [k, n]) => a + (k === hedef ? 0 : n), 0) + adet;
