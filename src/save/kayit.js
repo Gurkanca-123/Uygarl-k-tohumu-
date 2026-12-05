@@ -15,10 +15,63 @@ import { kesifUygula } from '../world/kesif.js';
 import { tehditVarsayilan } from '../core/tehdit.js';
 import { rakipBaslangic } from '../data/rakipler.js';
 import { TEHDIT_GOC_NEFES, VARSAYILAN_ZORLUK, YENILGI_ARDISIK } from '../data/denge.js';
+import { takvim } from '../core/takvim.js';
 
 export const KAYIT_SURUM = DURUM_SURUM;
 // yedek (R12b): yenilgiden hemen önceki durum; bitmiş (yenilgi.bitti) durumla asla ezilmez.
 export const ANAHTARLAR = { otomatik: KAYIT_ANAHTAR_OTOMATIK, elle: KAYIT_ANAHTAR_ELLE, yedek: KAYIT_ANAHTAR_OTOMATIK + '_yedek' };
+
+// G2: kayıt yuvaları. Yuva n (1..YUVA_SAYISI) kendi otomatik + yedek anahtarını kullanır; aktif yuva ayrı anahtarda.
+// Eski ANAHTARLAR (tek yuva) dışa açık kalır; yuva parametresi verilmeyen fonksiyonlar onu kullanır (geri uyum).
+export const YUVA_SAYISI = 3;
+const ONEK = 'uygarlik-tohumu:';
+export const AKTIF_YUVA_ANAHTAR = ONEK + 'aktifYuva';
+export const ICE_AKTAR_SINIR = 5 * 1024 * 1024; // 5 MB (karakter sayısı; tipik kayıt ~2,5 KB)
+const YEDEK_EKI = '_yedek';
+
+export const gecerliYuva = (n) => Number.isInteger(n) && n >= 1 && n <= YUVA_SAYISI;
+
+export function yuvaAnahtarlari(n) {
+  if (!gecerliYuva(n)) throw new KayitHatasi('Geçersiz yuva');
+  return { otomatik: `${ONEK}yuva${n}`, yedek: `${ONEK}yuva${n}${YEDEK_EKI}` };
+}
+
+// Yuva numarası (1..3), anahtar nesnesi ({ otomatik, yedek }) ya da boş (eski ANAHTARLAR) kabul eder.
+function anahtarCoz(yuva) {
+  if (yuva == null) return ANAHTARLAR;
+  if (typeof yuva === 'object') return yuva;
+  return yuvaAnahtarlari(yuva);
+}
+
+export function aktifYuvaOku(depo) {
+  let v;
+  try { v = depo.getItem(AKTIF_YUVA_ANAHTAR); } catch { v = null; }
+  const n = Number(v);
+  return v != null && gecerliYuva(n) ? n : 1;
+}
+
+// Dönüş: yazma başarılıysa true.
+export function aktifYuvaYaz(depo, n) {
+  if (!gecerliYuva(n)) throw new KayitHatasi('Geçersiz yuva');
+  try { depo.setItem(AKTIF_YUVA_ANAHTAR, String(n)); return true; } catch { return false; }
+}
+
+// Tek yuvadan yuvalara göç (açılışta, idempotent, kayıpsız): eski otomatik/yedek yalnız yuva 1'in karşılığı boşsa
+// kopyalanır; eski anahtarlar SİLİNMEZ. Yalnız bilinen anahtarlar okunur ('ilk:' önekli karşılaştırma kopyasına
+// ve anahtar listesine dokunulmaz). Dönüş: kopyalanan eski anahtarlar.
+export function yuvaGocu(depo) {
+  const y1 = yuvaAnahtarlari(1);
+  const tasinan = [];
+  for (const [eski, yeni] of [[ANAHTARLAR.otomatik, y1.otomatik], [ANAHTARLAR.yedek, y1.yedek]]) {
+    try {
+      const m = depo.getItem(eski);
+      if (m == null || depo.getItem(yeni) != null) continue;
+      depo.setItem(yeni, m);
+      tasinan.push(eski);
+    } catch { /* depo erişilemez: eski kayıt yerinde kalır, sonraki açılışta yeniden denenir */ }
+  }
+  return tasinan;
+}
 
 const BINA = Object.fromEntries(BINALAR.map((b) => [b.id, b]));
 const KARO = Object.fromEntries(KAROLAR.map((k) => [k.id, k]));
@@ -129,29 +182,38 @@ export function yukle(metin, gocler = GOCLER, hedefSurum = KAYIT_SURUM) {
 }
 
 export function kaydet(depo, anahtar, durum) {
-  if (anahtar === ANAHTARLAR.yedek && durum?.yenilgi?.bitti) throw new KayitHatasi('Bitmiş oyun yedeğe yazılamaz');
+  if (String(anahtar).endsWith(YEDEK_EKI) && durum?.yenilgi?.bitti) throw new KayitHatasi('Bitmiş oyun yedeğe yazılamaz');
   depo.setItem(anahtar, serialize(durum));
 }
 
 // R12b: tur sonucu yenilgiyse (önceki değilse) önceki durumu yedek yuvasına yazar. Dönüş: yazıldıysa true.
-export function yedekAl(depo, onceki, yeni) {
+// `yuva`: 1..3 ya da { otomatik, yedek }; verilmezse eski tek yuva anahtarları (aşağıdaki yuva parametreleri de böyle).
+export function yedekAl(depo, onceki, yeni, yuva) {
   if (!yeni?.yenilgi?.bitti || onceki?.yenilgi?.bitti) return false;
-  try { kaydet(depo, ANAHTARLAR.yedek, onceki); return true; } catch { return false; }
+  try { kaydet(depo, anahtarCoz(yuva).yedek, onceki); return true; } catch { return false; }
 }
 
-export function yedekVar(depo) {
-  try { return depo.getItem(ANAHTARLAR.yedek) != null; } catch { return false; }
+// G2: `tohum` verilirse yedek yalnız aynı oyuna (aynı tohum) aitse sayılır — yuvaya yeni oyun/içe aktarma yapılınca
+// eski oyunun yedeği silinmez ama "Son kayda dön" başka oyuna götürmez.
+const yedekTohumu = (metin) => { try { return JSON.parse(metin)?.tohum; } catch { return undefined; } };
+export function yedekVar(depo, yuva, tohum) {
+  try {
+    const m = depo.getItem(anahtarCoz(yuva).yedek);
+    return m != null && (tohum === undefined || yedekTohumu(m) === tohum);
+  } catch { return false; }
 }
 
 // R12b "Son kayda dön": yedeği okur (doğrulanmış), otomatik yuvaya yazar. Dönüş: { durum, hata? } (yoksa durum null).
-export function sonKayadaDon(depo) {
+export function sonKayadaDon(depo, yuva, tohum) {
+  const ak = anahtarCoz(yuva);
   let metin;
-  try { metin = depo.getItem(ANAHTARLAR.yedek); } catch { metin = null; }
+  try { metin = depo.getItem(ak.yedek); } catch { metin = null; }
   if (metin == null) return { durum: null, hata: 'Yedek kayıt yok.' };
+  if (tohum !== undefined && yedekTohumu(metin) !== tohum) return { durum: null, hata: 'Bu oyuna ait yedek kayıt yok.' };
   let durum;
   try { durum = yukle(metin); } catch { return { durum: null, hata: 'Yedek kayıt okunamadı.' }; }
   if (durum.yenilgi?.bitti) return { durum: null, hata: 'Yedek kayıt geçersiz.' };
-  try { kaydet(depo, ANAHTARLAR.otomatik, durum); } catch { return { durum, kayitHatasi: true }; }
+  try { kaydet(depo, ak.otomatik, durum); } catch { return { durum, kayitHatasi: true }; }
   return { durum };
 }
 
@@ -171,10 +233,38 @@ export function oku(depo, anahtar, yeniTohum) {
 
 // §1.2 p: otomatik kayıt çekirdeğin dışında, çağıran katmanda yapılır. Tur ilerler, hata yoksa otomatik yuvaya yazılır.
 // Yazma başarısızsa (ör. depo dolu) fırlatmaz; ilerlemiş durum `kayitHatasi: true` ile döner.
-export function turIlerletVeKaydet(depo, durum) {
+export function turIlerletVeKaydet(depo, durum, yuva) {
+  const ak = anahtarCoz(yuva);
   const sonuc = turIlerlet(durum);
   if (sonuc.hata) return sonuc;
-  yedekAl(depo, durum, sonuc.durum);
-  try { kaydet(depo, ANAHTARLAR.otomatik, sonuc.durum); } catch { return { ...sonuc, kayitHatasi: true }; }
+  yedekAl(depo, durum, sonuc.durum, ak);
+  try { kaydet(depo, ak.otomatik, sonuc.durum); } catch { return { ...sonuc, kayitHatasi: true }; }
   return sonuc;
+}
+
+// G2 dışa aktar: yuvadaki kaydı doğrulayıp yeniden serialize eder. Yuva boş/bozuksa KayitHatasi fırlatır.
+// Dönüş: { dosyaAdi, metin }.
+export function disaAktar(depo, n) {
+  const ak = yuvaAnahtarlari(n);
+  let ham;
+  try { ham = depo.getItem(ak.otomatik); } catch { ham = null; }
+  if (ham == null) throw new KayitHatasi(`Yuva ${n} boş`);
+  const durum = yukle(ham);
+  return { dosyaAdi: `uygarlik-tohumu-yuva${n}-gun${takvim(durum.tur).gun}-${durum.cag}.json`, metin: serialize(durum) };
+}
+
+// G2 içe aktar: metni yukle() ile doğrular; geçersizse { hata } (depo değişmez). Geçerliyse yuvanın otomatik
+// anahtarına yazar, { durum } döner. Yedek yalnız yenilgi öncesi turda dolar (yedekAl); içe aktarma yedeğe yazmaz,
+// yenilgiyle bitmiş kayıt da böylece yedeğe girmez.
+export function iceAktar(depo, n, metin) {
+  const ak = yuvaAnahtarlari(n);
+  if (typeof metin !== 'string' || !metin.trim()) return { hata: 'Dosya boş ya da okunamadı.' };
+  if (metin.length > ICE_AKTAR_SINIR) return { hata: 'Dosya çok büyük (en çok 5 MB).' };
+  let durum;
+  try { durum = yukle(metin); } catch (e) {
+    if (!(e instanceof KayitHatasi)) throw e;
+    return { hata: `Kayıt içe aktarılamadı: ${e.message}.` };
+  }
+  try { kaydet(depo, ak.otomatik, durum); } catch { return { hata: 'Kayıt yazılamadı (depo dolu olabilir).' }; }
+  return { durum };
 }

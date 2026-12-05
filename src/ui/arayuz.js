@@ -1,6 +1,7 @@
 // Arayüz kabuğu: üst çubuk, sağ sekmeli panel, alt şerit, bilgi kartı, yerleştirme modu, olay penceresi, günlük, menü, toast.
 import { KAYNAKLAR } from '../data/kaynaklar.js';
 import { BINALAR } from '../data/binalar.js';
+import { CAGLAR } from '../data/caglar.js';
 import { OLAYLAR } from '../data/olaylar.js';
 import { insaEt, insaEtCok, olayCoz, cagAtla } from '../core/komutlar.js';
 import { yik, tasi, evrimYap, evrimCok } from '../core/komutlar.js';
@@ -48,6 +49,7 @@ export class Arayuz {
     this.insaKat = 'hepsi'; this.insaSadeceAcik = false;
     this.secim = null; this.yerlestirme = null; this.yikOnay = null; this.evrimOnay = null; this.kervanSecim = null; this.tehditAcik = false; this.tehditKucuk = false; this.sonTehditId = null;
     this.menuAcik = false; this.menuSayfa = 'ana'; this.yeniOnay = false; this.gunlukAcik = false; this.zaferGoster = null;
+    this.kayitOnay = null; this.hedefYuva = null; // G2 Kayıtlar sayfası: yuva onayı { n, tip: 'yeni'|'ice' }, yeni oyunun hedef yuvası
     this.scrollTop = {}; this.sonSekme = null; this.kapaliBolum = new Set();
     this.ogretici = new Ogretici(this);
     donusPerdesiKur();
@@ -679,22 +681,29 @@ export class Arayuz {
     setTimeout(() => el.remove(), 15000);
   }
   menu() {
+    const yuva = this.oyun.aktifYuva;
     const var_ = this.oyun.kayitVar();
     const ozet = this.oyun.kayitOzeti();
     const oyunda = !!this.d;
-    const kapat = () => { this.menuAcik = false; this.menuSayfa = 'ana'; this.yeniOnay = false; this.yenile(); };
-    const devam = () => { const m = this.oyun.devam(); this.menuAcik = false; this.menuSayfa = 'ana'; if (m) this.hata(m); this.sahneOdak(); this.yenile(); this.tamEkranOner(); };
+    const kapat = () => { this.menuAcik = false; this.menuSayfa = 'ana'; this.yeniOnay = false; this.kayitOnay = null; this.hedefYuva = null; this.yenile(); };
+    const devam = () => {
+      const m = this.oyun.devam(); this.menuAcik = false; this.menuSayfa = 'ana'; this.kayitOnay = null; if (m) this.hata(m);
+      this.secim = null; this.yerlestirme = null; this.sahne.yerlestirme(null); this.sahneOdak(); this.yenile(); this.tamEkranOner();
+    };
+    // G2: Kayıtlar sayfasından gelindiyse hedefYuva'ya, yoksa aktif yuvaya başlar.
     const yeniBaslat = (zorluk) => {
-      this.oyun.yeni(zorluk); this.menuAcik = false; this.menuSayfa = 'ana'; this.yeniOnay = false; this.secim = null; this.yerlestirme = null; this.sahne.yerlestirme(null);
+      this.oyun.yeni(zorluk, this.hedefYuva ?? this.oyun.aktifYuva); this.hedefYuva = null; this.kayitOnay = null;
+      this.menuAcik = false; this.menuSayfa = 'ana'; this.yeniOnay = false; this.secim = null; this.yerlestirme = null; this.sahne.yerlestirme(null);
       this.pencere = 'kapali'; this.kaydetUi(); this.sahneOdak(); this.ogretici.sifirla(); this.yenile(); this.tamEkranOner();
     };
     const zorlukSec = () => { this.yeniOnay = false; this.menuSayfa = 'zorluk'; this.yenile(); };
     let baslik = 'Uygarlık Tohumu', ikon = '🌱', govde;
     if (this.menuSayfa === 'ayar') { baslik = 'Ayarlar'; ikon = '⚙️'; govde = this.ayarSayfasi(); }
     else if (this.menuSayfa === 'hakkinda') { baslik = 'Hakkında'; ikon = 'ℹ️'; govde = this.hakkindaSayfasi(); }
+    else if (this.menuSayfa === 'kayitlar') { baslik = 'Kayıtlar'; ikon = '💾'; govde = this.kayitlarSayfasi(devam, zorlukSec); }
     else if (this.menuSayfa === 'zorluk') {
       baslik = 'Zorluk seç'; ikon = '⚖️';
-      govde = [h('p', { class: 'alt-yazi soluk' }, 'Zorluk sonradan düşürülebilir, yükseltilemez.'),
+      govde = [h('p', { class: 'alt-yazi soluk' }, `Zorluk sonradan düşürülebilir, yükseltilemez. · Yuva ${this.hedefYuva ?? yuva}`),
         h('div', { class: 'menu-izgara' }, Object.entries(ZORLUK).sort((a, b) => a[1].sira - b[1].sira).map(([id, z]) =>
           h('button', { class: `genis${id === VARSAYILAN_ZORLUK ? ' vurgu' : ''}`, onclick: () => yeniBaslat(id) },
             h('b', {}, z.ad), h('div', { class: 'soluk kucuk' }, z.aciklama))))];
@@ -704,17 +713,18 @@ export class Arayuz {
         h('p', { class: 'alt-yazi soluk' }, 'Çadırdan Orta Çağ\'a şehir kur.'),
         h('div', { class: 'menu-izgara' },
           h('button', { class: 'vurgu genis', disabled: !var_, onclick: devam },
-            var_ ? `▶ Devam${ozet ? ` · Gün ${ozet.tur + 1}` : ''}` : '▶ Devam (kayıt yok)'),
+            var_ ? `▶ Devam · Yuva ${yuva}${ozet ? ` · Gün ${ozet.tur + 1}` : ''}` : `▶ Devam (Yuva ${yuva} boş)`),
           this.yeniOnay
-            ? h('div', { class: 'onay genis' }, h('div', {}, 'Mevcut kayıt silinecek. Emin misin?'),
+            ? h('div', { class: 'onay genis' }, h('div', {}, `Yuva ${yuva}'deki kayıt silinecek. Emin misin?`),
               h('div', { class: 'dugmeler' }, h('button', { onclick: () => { this.yeniOnay = false; this.yenile(); } }, 'Vazgeç'), h('button', { class: 'kotu', onclick: zorlukSec }, 'Evet, yeni oyun')))
             : h('button', { onclick: () => { if (var_) { this.yeniOnay = true; this.yenile(); } else zorlukSec(); } }, '🌱 Yeni Oyun'),
+          this.yeniOnay ? null : h('button', { onclick: () => { this.menuSayfa = 'kayitlar'; this.kayitOnay = null; this.yenile(); } }, '💾 Kayıtlar'),
           this.yeniOnay ? null : h('button', { onclick: () => { this.menuSayfa = 'ayar'; this.yenile(); } }, '⚙️ Ayarlar'),
           this.yeniOnay ? null : this.tamEkranDugme('', true),
           this.yeniOnay ? null : h('button', { onclick: () => { this.menuSayfa = 'hakkinda'; this.yenile(); } }, 'ℹ️ Hakkında'),
           oyunda && !this.yeniOnay ? h('button', { onclick: kapat }, '↩ Oyuna dön') : null)];
     }
-    const geri = this.menuSayfa !== 'ana' ? () => { this.menuSayfa = 'ana'; this.yenile(); } : null;
+    const geri = this.menuSayfa !== 'ana' ? () => { this.menuSayfa = 'ana'; this.kayitOnay = null; this.hedefYuva = null; this.yenile(); } : null;
     const kabuk = this.pencereKabuk({ baslik, ikon, govde, sinif: 'modal menu acik', kapat: oyunda ? (geri || kapat) : geri, kapatSimge: geri ? '‹' : '✕' });
     return h('div', { class: 'perde', onclick: (e) => { if (e.target === e.currentTarget && oyunda) kapat(); } }, kabuk);
   }
@@ -739,7 +749,71 @@ export class Arayuz {
     return [
       h('p', {}, 'Uygarlık Tohumu: bir göçebe kampından Orta Çağ krallığına uzanan, sıra tabanlı şehir kurma oyunu.'),
       h('p', { class: 'soluk' }, 'Her tur bir gündür; Önder günde bir eylem yapar. Kaynakları dengele, halkı mutlu tut, çağ atla.'),
-      h('p', { class: 'soluk kucuk' }, 'Kayıt bu tarayıcıda saklanır; her başarılı işlemde otomatik kaydedilir.')];
+      h('p', { class: 'soluk kucuk' }, 'Kayıtlar bu tarayıcıda 3 ayrı yuvada saklanır; her başarılı işlemde etkin yuvaya otomatik kaydedilir. Kayıtlar sayfasından bir yuvayı .json dosyası olarak dışa aktarabilir, başka bir cihaza içe aktarabilirsin.')];
+  }
+
+  // G2: kayıt yuvaları. Her yuva bir kart: özet + Aç / Yeni oyun / Dışa aktar / İçe aktar. Onaylar this.kayitOnay = { n, tip }.
+  kayitlarSayfasi(devam, zorlukSec) {
+    const oyun = this.oyun;
+    const aktif = oyun.aktifYuva;
+    const onay = this.kayitOnay;
+    const yenidenCiz = () => this.yenile();
+    const disaAktar = (n) => {
+      const r = oyun.disaAktar(n);
+      if (r.hata) { this.hata(r.hata); return; }
+      const url = URL.createObjectURL(new Blob([r.metin], { type: 'application/json' }));
+      const a = h('a', { href: url, download: r.dosyaAdi, style: 'display:none' });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.toast([{ metin: `Yuva ${n} dışa aktarıldı.`, seviye: 'iyi' }]);
+    };
+    const dosyaOku = async (n, girdi) => {
+      const dosya = girdi.files?.[0];
+      girdi.value = '';
+      if (!dosya) return;
+      if (dosya.size > 5 * 1024 * 1024) { this.hata('Dosya çok büyük (en çok 5 MB).'); return; }
+      let metin;
+      try { metin = await dosya.text(); } catch { this.hata('Dosya okunamadı.'); return; }
+      const r = oyun.iceAktar(n, metin);
+      this.kayitOnay = null;
+      if (r.hata) { this.hata(r.hata); yenidenCiz(); return; }
+      if (n === oyun.durumYuva && this.d) { this.secim = null; this.yerlestirme = null; this.sahne.yerlestirme(null); }
+      this.toast([{ metin: `Kayıt Yuva ${n}'e aktarıldı.`, seviye: 'iyi' }]);
+      yenidenCiz();
+    };
+    const girdiAc = (n) => document.querySelector(`.yuva-dosya[data-yuva="${n}"]`)?.click();
+    const kart = (oz, i) => {
+      const n = i + 1;
+      const cag = oz && CAGLAR.find((c) => c.id === oz.cag);
+      const z = oz && ZORLUK[oz.zorluk];
+      const bilgi = oz
+        ? [h('b', {}, `Yuva ${n}`), ` · Gün ${(Number(oz.tur) || 0) + 1} · ${cag?.ad || oz.cag} · 👥 ${oz.nufus ?? '?'}${z ? ` · ${z.ad}` : ''}`,
+          oz.yenilgi ? h('span', { class: 'etiket' }, 'Düştü') : null]
+        : [h('b', {}, `Yuva ${n}`), h('span', { class: 'soluk' }, ' · Boş')];
+      const onayVar = onay && onay.n === n;
+      const dugmeler = onayVar
+        ? h('div', { class: 'onay yuva-onay' },
+          h('div', {}, onay.tip === 'yeni' ? `Yuva ${n}'deki kayıt silinecek. Emin misin?` : `Yuva ${n}'deki kayıt dosyadakiyle değişecek. Emin misin?`),
+          h('div', { class: 'dugmeler' },
+            h('button', { onclick: () => { this.kayitOnay = null; yenidenCiz(); } }, 'Vazgeç'),
+            h('button', { class: 'kotu', onclick: () => {
+              if (onay.tip === 'yeni') { this.kayitOnay = null; this.hedefYuva = n; zorlukSec(); } else girdiAc(n);
+            } }, onay.tip === 'yeni' ? 'Evet, yeni oyun' : 'Evet, dosya seç')))
+        : h('div', { class: 'yuva-d' },
+          oz ? h('button', { class: 'vurgu-yumusak', onclick: () => { oyun.yuvaSec(n); devam(); } }, '▶ Aç') : null,
+          h('button', { onclick: () => {
+            if (oz) { this.kayitOnay = { n, tip: 'yeni' }; yenidenCiz(); } else { this.hedefYuva = n; zorlukSec(); }
+          } }, '🌱 Yeni oyun'),
+          oz ? h('button', { onclick: () => disaAktar(n) }, '⬇ Dışa aktar') : null,
+          h('button', { onclick: () => { if (oz) { this.kayitOnay = { n, tip: 'ice' }; yenidenCiz(); } else girdiAc(n); } }, '⬆ İçe aktar'));
+      return h('div', { class: `oge yuva${n === aktif ? ' aktif' : ''}`, 'data-yuva': String(n) },
+        h('div', { class: 'yuva-bilgi' }, ...bilgi, n === aktif ? h('span', { class: 'etiket' }, 'Etkin') : null),
+        dugmeler,
+        h('input', { type: 'file', class: 'yuva-dosya', 'data-yuva': String(n), accept: '.json,application/json', hidden: true,
+          onchange: (e) => dosyaOku(n, e.currentTarget) }));
+    };
+    return [h('div', { class: 'yuva-liste' }, oyun.yuvaOzetleri().map(kart)),
+      h('p', { class: 'soluk kucuk' }, 'Kayıtlar bu tarayıcıda saklanır. Dışa aktarılan .json dosyası başka cihazda içe aktarılabilir.')];
   }
 
   sahneOdak() {

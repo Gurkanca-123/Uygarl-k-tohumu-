@@ -1,9 +1,15 @@
 # CHANGELOG_DEV (yalnız son kayıtlar; eskiler `docs/CHANGELOG_ARSIV.md`)
 
+## 2026-12-05 — G2: 3 kayıt yuvası + dosyaya dışa/içe aktarma (Opus 5.5)
+- `save/kayit.js`: `YUVA_SAYISI`=3, `yuvaAnahtarlari(n)` (`uygarlik-tohumu:yuva{n}` + `_yedek`), `aktifYuvaOku/Yaz` (`uygarlik-tohumu:aktifYuva`, yoksa 1), `yuvaGocu` (eski otomatik/yedek → boşsa yuva 1'e kopya; eskiler silinmez, yalnız bilinen anahtarlar, idempotent), `disaAktar(depo,n)` → `{ dosyaAdi, metin }`, `iceAktar(depo,n,metin)` (yukle ile doğrular; > 5 MB/bozuk/yeni sürüm → `{ hata }`, depo değişmez; yedeğe yazmaz). `yedekAl/yedekVar/sonKayadaDon/turIlerletVeKaydet` isteğe bağlı yuva parametresi (yoksa eski `ANAHTARLAR`); yedek koruması `_yedek` ekli her anahtarda. Kayıt biçimi v7 değişmedi.
+- `ui/oyun.js`: kurucuda göç; `aktifYuva` + `durumYuva` (açık oyun kendi yuvasına kaydeder), `yuvaOzetleri`, `yuvaSec`, `yeni(zorluk, n)`, `disaAktar`, `iceAktar` (açık oyunun yuvasına aktarılırsa açık oyun yenilenir).
+- `ui/arayuz.js` + `.css`: ana menü "💾 Kayıtlar" → `menuSayfa 'kayitlar'` (yuva kartları: Aç / Yeni oyun (onay) / ⬇ Dışa aktar (Blob indirme) / ⬆ İçe aktar (gizli file input, dolu yuvada onay)); Devam "Yuva N · Gün G"; Yeni Oyun onayı yuva numaralı; Hakkında metni.
+- Test: yeni `tests/kayit_yuva.test.js` (+13); `oyun_kayit` yuva 1 anahtarına uyarlandı. npm test 397 geçer + 1 todo, build geçti. e2e'ye `kayitSenaryosu` (844×390, 720×360) eklendi — çalıştırılmadı, tarayıcıda denenmedi.
+
 ## 2026-12-05 — Zorluk başına yenilgi/tehdit/akın + en yüksek nüfus, kayıt v7 (Opus 5.5)
-- `denge.js` ZORLUK: `yenilgiArdisik` (3/5/3/3), `tehditIlkGun` (18/18/15/15), `akinAralik` (40/25/16/11); yeni `AKIN_ILK_GUN`=40, `AKIN_ILISKI_MAX`=20. `YENILGI_ARDISIK`/`TEHDIT_DOGUM_ILK_GUN` geriye uyum için kalır (alan yoksa motor bunlara düşer; goc5to6 sabitle aynen).
-- `yenilgi.js` `yenilgiArdisik(d)`: düşüş eşiği + "Bir yenilgi daha…" uyarısı zorluktan. `tehdit.js`: `tehditIlkGun(d)`; `akinRakibi(d)` — gerginlik dolunca (gün ≥ 40, `tur − sonAkin ≥ akinAralik`, `turler` süzgeci) keşfedilmiş, ittifak dışı, ilişki < 20 en düşük ilişkili rakip (eşitlikte id) normal tehdit yerine `rakip_akini` doğurur, rng çekmez. `tehditDogur` her rakip_akini'de `T.sonAkin = tur`; şema + `tehditVarsayilan` `sonAkin: 0`. Görünüm `aktif.ad` = `tehditAdi` ("Rakip akını (AD)").
-- `istatistik.enYuksekNufus`: yeniOyun başlangıç nüfusu, `turIlerlet` sonunda max. Kayıt v7 (`goc6to7`). UI: zafer penceresi + Çağ paneli (zafer çağı) "En yüksek nüfus" satırı.
+- `denge.js` ZORLUK: `yenilgiArdisik` (3/5/3/3), `tehditIlkGun` (18/18/15/15), `akinAralik` (40/25/20/14; G1 ayarı); yeni `AKIN_ILK_GUN`=40, `AKIN_ILISKI_MAX`=20. `YENILGI_ARDISIK`/`TEHDIT_DOGUM_ILK_GUN` geriye uyum için kalır (alan yoksa motor bunlara düşer; goc5to6 sabitle aynen).
+- `yenilgi.js` `yenilgiArdisik(d)`: düşüş eşiği + "Bir yenilgi daha…" uyarısı zorluktan. `tehdit.js`: `tehditIlkGun(d)`; `akinRakibi(d)` — gerginlik dolunca (gün ≥ 40, `tur − sonAkin ≥ akinAralik`, `turler` süzgeci) ittifak dışı (keşif şartı yok), ilişki < 20 en düşük ilişkili rakip (eşitlikte id) normal tehdit yerine `rakip_akini` doğurur, rng çekmez. `tehditDogur` her rakip_akini'de `T.sonAkin = tur`; şema + `tehditVarsayilan` `sonAkin: 0`. Görünüm `aktif.ad` = `tehditAdi` ("Rakip akını (AD)").
+- `istatistik.enYuksekNufus`: yeniOyun başlangıç nüfusu, `turIlerlet` sonunda max. Kayıt v7 (`goc6to7`). UI: zafer penceresi + Çağ paneli (her çağ) "En yüksek nüfus" satırı. Göçebe geçiş bedeli odun 22/taş 13 (bot 48/50, test eşiği 43). Panel başlığı "AD akını".
 - Test: yeni `tests/zorluk_akin.test.js` (+13); sürüm 6→7 ve yenilgi eşiği zorluk alanına uyarlandı (rakip/tehdit/tehdit_caglar/zorluk/yenilgi). npm test 384 geçer + 1 todo (bot Normal 50 tohum: aralıkta 40/50, eşik ≥40) + build geçti; tarayıcıda/e2e denenmedi.
 
 ## 2026-12-05 — S9a S8 kusurları + yoğun köyde yaya dağılımı (Opus 5.5)
@@ -19,13 +25,3 @@
 - Yeni `render/gun_dongusu.js` (saf): `gunEvresi(t, 420)` → {aksam, gece} (gündüz %62, akşam, gece, şafak; sürekli), `isikGucu`, `gunParametresi` (`?saat=gun|aksam|gece` sabit, `?gece=0` hep gündüz). `sahne.js` döngüsü her kare stil + `SPRITE_ISIK_U.uIsik`'i günceller (stil yoksa ışık 0).
 - `stil.js`: tüm kiplerde `sicak()` sonrası `gunTonu()` (uAksam/uGece): akşam turuncu-pembe ×0.85 + mor gölge; gece ×0.45, lacivert, doygunluk −%30, parlak-sıcak pikseller korunur. `sprite.js`: SPRITE_ISIK kimliklerinde `<id>_isik.webp` maskesi doku ile birlikte yüklenir (hata → sessiz); maskeli malzemede fragment'e titreyen sıcak pencere ışığı (önbellek anahtarı `spriteDerin|isik`, maskesiz shader aynen).
 - Test: yeni `tests/gun_dongusu.test.js` (+5), `stil_sicak.test.js` regex'i gunTonu'ya uyarlandı. npm test (360 geçer, 1 todo) + build geçti; tarayıcıda görsel olarak denenmedi.
-
-## 2026-12-04 — S7c Görünürlük düzeltmesi: sprite derinlik eğimi + görünür yaya ağı (Muhendis)
-- `sprite.js` `spriteDerinlikEgimi`: sprite derinliği uv.y ile geri itilir (alt 0.28g, üst 0.9g) → önündeki yaya/duman/ağaç artık örtülmüyor.
-- `koy.js`: `spriteEngelleri` + `noktaOrtulu` + `yayaAgi` — yayalar yalnız ekranda görünen yürünür zemin düğümlerinde/aralarında yürür; boştaki halk merkez çevresinde dönmüyor; figürler düz boyalı (MeshBasic); duman daha dolgun/opak (sprite bacası ×1.5).
-- `stil.js` sıcaklık: serin gölge + altın ışık, varsayılan 0.8. Test: koy/sprite S7c testleri.
-
-## 2026-12-04 — S7a Köy canlılığı: sprite baca dumanı + yürüyen yayalar (Opus 5.5)
-- `sprite.js` `S(cag, genislik, taban, duman)`: 13 girişe baca noktası [u, v, s?]; `binalar.js` `spriteDumani` bunları kamera ekran eksenlerine (sahne.js OFSET ∝ (1,1,1) → sağ (1,0,-1), yukarı (-1,2,-1)) çevirir. Hasarlı: tek az 'is'; kapalı: duman yok.
-- `koy.js`: işçi ölçeği 1.3 → 1.9, `FIGUR_MAX` 90; yaya katmanı (`yayaSayisi`, `yayaKapilari`): görünür bina kapıları arasında düz yürüyüş, 1–3 sn bekleme, merkez/konut ağırlıklı, hash ile deterministik. Test: sprite.test.js (+2), yeni koy.test.js. Tarayıcıda görsel olarak denenmedi.
-

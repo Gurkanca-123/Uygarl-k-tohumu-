@@ -1,5 +1,14 @@
 # CHANGELOG ARŞİVİ (aşama 0–3 ayrıntıları)
 
+## 2026-12-04 — S7c Görünürlük düzeltmesi: sprite derinlik eğimi + görünür yaya ağı (Muhendis)
+- `sprite.js` `spriteDerinlikEgimi`: sprite derinliği uv.y ile geri itilir (alt 0.28g, üst 0.9g) → önündeki yaya/duman/ağaç artık örtülmüyor.
+- `koy.js`: `spriteEngelleri` + `noktaOrtulu` + `yayaAgi` — yayalar yalnız ekranda görünen yürünür zemin düğümlerinde/aralarında yürür; boştaki halk merkez çevresinde dönmüyor; figürler düz boyalı (MeshBasic); duman daha dolgun/opak (sprite bacası ×1.5).
+- `stil.js` sıcaklık: serin gölge + altın ışık, varsayılan 0.8. Test: koy/sprite S7c testleri.
+
+## 2026-12-04 — S7a Köy canlılığı: sprite baca dumanı + yürüyen yayalar (Opus 5.5)
+- `sprite.js` `S(cag, genislik, taban, duman)`: 13 girişe baca noktası [u, v, s?]; `binalar.js` `spriteDumani` bunları kamera ekran eksenlerine (sahne.js OFSET ∝ (1,1,1) → sağ (1,0,-1), yukarı (-1,2,-1)) çevirir. Hasarlı: tek az 'is'; kapalı: duman yok.
+- `koy.js`: işçi ölçeği 1.3 → 1.9, `FIGUR_MAX` 90; yaya katmanı (`yayaSayisi`, `yayaKapilari`): görünür bina kapıları arasında düz yürüyüş, 1–3 sn bekleme, merkez/konut ağırlıklı, hash ile deterministik. Test: sprite.test.js (+2), yeni koy.test.js. Tarayıcıda görsel olarak denenmedi.
+
 ## 2026-12-04 — S7b Sıcak ışık + su hareketi (Opus 5.5)
 - `stil.js`: tüm kiplerin son işlemine `sicak()` derecelendirmesi (uSicak, varsayılan 0,6; `?sicak=0` kapatır, `?sicak=0..1`): gölge → sıcak kahve, ışık → altın, doygunluk +%6, parlaklık korunur (sprite'lar dahil). `sahne.js` güneş 0xffe4bf / gök 0xd8e2f2; `cag_atmosfer.js` Taş Devri/Antik/Orta Çağ güneş+gök ılımlı ısıtıldı.
 - `harita.js`: su malzemesine kıyı öznitelikleri (`kiyiVerisi`: kenar/köşe kara, BFS uzaklık) → nabız atan köpük bandı + kayan ışık benekleri (kıyıdan uzakta söner); çimen/yol karolarına lekeli çim tonu. Not: varsayılan `bd`'de harita ağları gizli (su `stil_bd.js`'te), bu iki etki yalnız `?stil=eski|a|b|c`'de görünür.

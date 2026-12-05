@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { yeniOyun } from '../src/core/oyun_durumu.js';
-import { turIlerletVeKaydet, ANAHTARLAR, oku } from '../src/save/kayit.js';
+import { turIlerletVeKaydet, ANAHTARLAR, oku, yuvaAnahtarlari } from '../src/save/kayit.js';
 import { Oyun } from '../src/ui/oyun.js';
 
 const mapDepo = (m = new Map()) => ({ m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) });
@@ -30,7 +30,8 @@ test('Oyun.mevsimSonu: YENİ durum kaydedilir', () => {
   const r = oyun.mevsimSonu();
   assert.ok(!r.hata, r.hata);
   assert.ok(oyun.durum.tur > 1);
-  assert.equal(JSON.parse(depo.getItem(ANAHTARLAR.otomatik)).tur, oyun.durum.tur);
+  // G2: Oyun otomatik kaydı aktif yuvaya (varsayılan 1) yazar.
+  assert.equal(JSON.parse(depo.getItem(yuvaAnahtarlari(1).otomatik)).tur, oyun.durum.tur);
 });
 
 test('Oyun.gunuBitir: kayıt hatası yalnız bir kez bildirilir, oyun ilerler; düzelince bayrak sessizce iner', () => {

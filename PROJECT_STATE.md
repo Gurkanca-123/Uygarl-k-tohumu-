@@ -25,7 +25,7 @@ Sıra tabanlı (tur = gün, mevsim 5 gün, yıl 20 gün), 5 çağ, Önder eylemi
 - **Bina evrimi** (yerinde dönüşüm, %70, `evrim:<uid>` kuyruğu, `d.istatistik.evrim`): ayrıntı `docs/MIMARI.md`. Denge bulguları: `docs/DENGE_BULGULARI.md`. Uzun sim: `tests/yardimci/uzun_sim.js`.
 - Karar (2026-10-30): oyun SIRA TABANLI kalır. ÇOCUKLAR ÇALIŞMAZ: `d.halk` defteri, `COCUK_SURE`=5 tur, çalışma gücü = nüfus − çocuk (`calismaGucu`). Hane/yaşlanma/ölüm/isim BEKLİYOR (`docs/VATANDAS.md`).
 - Arayüz durumu doğrudan değiştirmez; `Oyun.komut(fn, ...)` çekirdek komutunu çağırır, her başarılı komut + tur sonu otomatik kayıt (`save/kayit.js`).
-- Eksik (UI): takas arayüzü yok, Keşfet'te yön seçimi yok, kayıt tek yuva, ses yok; Ayarlar'daki grafik kalitesi (Yüksek/Standart/Performans) `sahne.kaliteAyarla`'ya bağlı; Önder/Araştırma sekmeleri eski düzende; açık tema denenmedi.
+- Eksik (UI): takas arayüzü yok, Keşfet'te yön seçimi yok, ses yok; Ayarlar'daki grafik kalitesi (Yüksek/Standart/Performans) `sahne.kaliteAyarla`'ya bağlı; Önder/Araştırma sekmeleri eski düzende; açık tema denenmedi.
 - Render: GPU'lu telefonda fps ölçülmedi (SwiftShader'da dolu köy 220–300 ms/kare; bütçe 70 çizim çağrısı, 155 bin üçgen); WebGL1 yedeği yok (`textureGrad`).
 - Başlangıç kaynağı `BASLANGIC_KAYNAK` (yiyecek 10, odun 6, deri 2): ilk Çadır ilk günde kurulur; öğretici ilk 5 günü anlatır.
 - Bot (50 tohum): Göçebe 24/28/34 tur, 47/50 hedef aralıkta (20–32); denge ayarı aşama 7.
@@ -48,3 +48,4 @@ Sıra tabanlı (tur = gün, mevsim 5 gün, yıl 20 gün), 5 çağ, Önder eylemi
 
 ## Kayıt
 Sürüm 7 (v6→7: `istatistik.enYuksekNufus`, `tehdit.sonAkin`; zincir `GOCLER[1..6]`), alan beyaz listeli (`DURUM_SEMASI`), tipik ~2,5 KB, göç zinciri `GOCLER`.
+G2: 3 yuva (`uygarlik-tohumu:yuva{n}` + `_yedek`, aktif `:aktifYuva`); eski `:otomatik` açılışta boşsa yuva 1'e kopyalanır (silinmez); dışa/içe aktar .json (≤ 5 MB) Kayıtlar sayfasında.

@@ -243,3 +243,10 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - Ölçüm aracı: `node tests/yardimci/denge_olc.js [tohum] [gün] [strateji] [çağ]` (önce/sonra tabloları ut-report/oynanis/denge-*.md).
 - Özet (8 tohum): pasif Normal yeni oyun düşüş günü ortanca 63→101; çağ başlangıcından 60 günde pasif Normal düşüş Taş 8/8→0, Bronz 1/8→0, Orta Çağ 5/8→0. Zor/Çok Zor pasif hâlâ çoğunlukla düşüyor. Orta-geç akın/100 gün (hazırlıklı) Normal ~1→2,4–3,4; Zor ~1,5→3–3,6; Çok Zor ~1,2→3,5–4,5.
 - e2e `oyna.mjs`: Yeni Oyun artık zorluk sayfası açtığı için 'Normal' tıklaması eklendi (eski kırık); 163/163.
+
+## G2 — 3 kayıt yuvası + dışa/içe aktar (5 Ara 2026, Claude $2.55)
+- `uygarlik-tohumu:yuva1..3` (+ `_yedek`), aktif yuva `uygarlik-tohumu:aktifYuva`. Açılışta tek seferlik kayıpsız göç: eski otomatik + yedek → Yuva 1 (yuva boşsa; eski anahtarlar silinmez). `ilk:` anahtarlarına dokunulmaz (canlı benzeri denemede doğrulandı).
+- Menü → 💾 Kayıtlar: her yuvada Aç / Yeni oyun (onaylı) / ⬇ Dışa aktar (.json indir) / ⬆ İçe aktar (dosya seç; yukle() doğrulaması, ≤5 MB, dolu yuvada onay). Devam düğmesi "Yuva N · Gün G".
+- Yedek tohum denetimi: yuvaya başka oyun gelince eski oyunun yedeği silinmez ama "Son kayda dön" yalnız aynı oyunun yedeğini açar.
+- Test: 399 (398 + 1 todo); e2e 187/187 (yeni Kayıtlar senaryosu 844×390 + 720×360).
+- Sıradaki: G3 ticaret, G4 PWA (başlanmadı). CHANGELOG_DEV son 5 kayda indirildi.

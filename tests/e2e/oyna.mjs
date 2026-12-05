@@ -2,7 +2,7 @@
 // Kullanım: npm run build && npm run e2e
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 const gerek = createRequire(import.meta.url);
 let playwright;
 try { playwright = gerek('playwright'); } catch { playwright = gerek(`${process.env.PLAYWRIGHT_DIR || '/node-tools/node_modules'}/playwright`); }
@@ -405,6 +405,75 @@ async function tehditSenaryosu(tarayici, ad, vp, dpr, ekranAd) {
   await ctx.close();
 }
 
+// G2 Kayıtlar sayfası: 3 yuva, mevcut oyun Yuva 1'de, Yuva 2'de yeni oyun, Yuva 1'e dönüş, dışa aktar (indirme), içe aktar → Yuva 3.
+async function kayitSenaryosu(tarayici, ad, vp) {
+  console.log(`\n== ${ad} ==`);
+  const ctx = await tarayici.newContext({ viewport: vp, hasTouch: true, isMobile: true, deviceScaleFactor: 1, acceptDownloads: true });
+  const sayfa = await ctx.newPage();
+  const hatalar = [];
+  sayfa.on('pageerror', (e) => hatalar.push(String(e)));
+  await sayfa.goto(URL);
+  await sayfa.waitForSelector('.menu');
+  await sayfa.evaluate(() => localStorage.clear());
+  await sayfa.locator('button', { hasText: 'Yeni Oyun' }).first().click();
+  await sayfa.locator('.menu button', { hasText: 'Normal' }).first().click();
+  await sayfa.waitForSelector('.ust .chip');
+  // Yuvalar tohumla ayırt edilir (tur ilerletilmez: olay/tehdit penceresi menüyü örtmesin).
+  const t1 = await sayfa.evaluate(() => window.__oyun.oyun.durum.tohum);
+  const ls = (k) => sayfa.evaluate((a) => localStorage.getItem(a), k);
+  const tohumu = async (k) => { const m = await ls(k); return m ? JSON.parse(m).tohum : null; };
+  const kayitlarAc = async () => {
+    await sayfa.evaluate(() => { const a = window.__oyun.arayuz; a.menuAcik = true; a.menuSayfa = 'ana'; a.yenile(); });
+    await sayfa.locator('.menu button', { hasText: 'Kayıtlar' }).click();
+    await sayfa.waitForSelector('.menu .oge.yuva');
+  };
+  const yuva = (n) => sayfa.locator(`.menu .oge.yuva[data-yuva="${n}"]`);
+  await kayitlarAc();
+  const y1Metin = await yuva(1).innerText();
+  kontrol(`${ad}: Kayıtlar sayfasında 3 yuva görünür`, (await sayfa.locator('.menu .oge.yuva').count()) === 3);
+  kontrol(`${ad}: mevcut oyun Yuva 1'de ve etkin`, /Gün 1/.test(y1Metin) && (await tohumu('uygarlik-tohumu:yuva1')) === t1 && (await yuva(1).getAttribute('class')).includes('aktif') && /Boş/.test(await yuva(2).innerText()), y1Metin.replace(/\s+/g, ' '));
+  const kutular = await sayfa.locator('.menu .oge.yuva button').evaluateAll((el) => el.map((b) => { const r = b.getBoundingClientRect(); return { h: r.height, b: r.bottom, r: r.right }; }));
+  kontrol(`${ad}: yuva düğmeleri ≥36px ve yatay taşmaz`, kutular.every((k) => k.h >= 35.5 && k.r <= vp.width + 1), JSON.stringify(kutular.map((k) => Math.round(k.h))));
+  const gov = await sayfa.locator('.menu .govde').evaluate((g) => ({ kayar: getComputedStyle(g).overflowY, alt: g.getBoundingClientRect().bottom }));
+  kontrol(`${ad}: Kayıtlar gövdesi kaydırılabilir ve ekrana sığar`, gov.kayar === 'auto' && gov.alt <= vp.height + 1, JSON.stringify(gov));
+  // Yuva 2'de yeni oyun (boş yuva: onaysız zorluk sayfası)
+  await yuva(2).locator('button', { hasText: 'Yeni oyun' }).click();
+  await sayfa.locator('.menu button', { hasText: 'Normal' }).first().click();
+  await sayfa.waitForTimeout(200);
+  const s2 = await sayfa.evaluate(() => ({ aktif: window.__oyun.oyun.aktifYuva, tohum: window.__oyun.oyun.durum.tohum, menu: !!document.querySelector('.menu') }));
+  const t2 = s2.tohum;
+  kontrol(`${ad}: Yuva 2'de yeni oyun başlar, Yuva 1 korunur`, s2.aktif === 2 && t2 !== t1 && !s2.menu && (await tohumu('uygarlik-tohumu:yuva2')) === t2
+    && (await tohumu('uygarlik-tohumu:yuva1')) === t1 && (await ls('uygarlik-tohumu:aktifYuva')) === '2', JSON.stringify(s2));
+  // Yuva 1'e dönüş
+  await kayitlarAc();
+  kontrol(`${ad}: Yuva 2 etkin görünür`, (await yuva(2).getAttribute('class')).includes('aktif'));
+  await yuva(1).locator('button', { hasText: 'Aç' }).click();
+  await sayfa.waitForTimeout(200);
+  const s1 = await sayfa.evaluate(() => ({ aktif: window.__oyun.oyun.aktifYuva, tohum: window.__oyun.oyun.durum.tohum, menu: !!document.querySelector('.menu') }));
+  kontrol(`${ad}: Yuva 1'e geri dönülür`, s1.aktif === 1 && s1.tohum === t1 && !s1.menu && (await tohumu('uygarlik-tohumu:yuva2')) === t2, JSON.stringify(s1));
+  // Ana menüdeki Devam etkin yuvayı gösterir
+  await sayfa.evaluate(() => { const a = window.__oyun.arayuz; a.menuAcik = true; a.menuSayfa = 'ana'; a.yenile(); });
+  const devamMetin = await sayfa.locator('.menu button', { hasText: 'Devam' }).first().innerText();
+  kontrol(`${ad}: Devam düğmesi "Yuva 1 · Gün 1" gösterir (${devamMetin})`, /Yuva 1/.test(devamMetin) && /Gün 1/.test(devamMetin));
+  // Dışa aktar → indirme
+  await kayitlarAc();
+  const [indirme] = await Promise.all([sayfa.waitForEvent('download'), yuva(1).locator('button', { hasText: 'Dışa aktar' }).click()]);
+  const dosyaAdi = indirme.suggestedFilename();
+  const yol = await indirme.path();
+  const metin = yol ? readFileSync(yol, 'utf8') : '';
+  kontrol(`${ad}: dışa aktarma .json indirir (${dosyaAdi})`, /^uygarlik-tohumu-yuva1-gun1-[a-z_]+\.json$/.test(dosyaAdi) && metin !== '' && JSON.parse(metin).tohum === t1);
+  // İçe aktar → Yuva 3 (boş: onaysız)
+  await sayfa.locator('.menu input.yuva-dosya[data-yuva="3"]').setInputFiles({ name: dosyaAdi, mimeType: 'application/json', buffer: Buffer.from(metin) });
+  await sayfa.waitForFunction(() => localStorage.getItem('uygarlik-tohumu:yuva3') != null, null, { timeout: 3000 }).catch(() => {});
+  kontrol(`${ad}: içe aktarma Yuva 3'e yazar ve listede görünür`, (await tohumu('uygarlik-tohumu:yuva3')) === t1 && /Gün 1/.test(await yuva(3).innerText()));
+  // Bozuk dosya: hata, yuva değişmez
+  await sayfa.locator('.menu input.yuva-dosya[data-yuva="2"]').setInputFiles({ name: 'bozuk.json', mimeType: 'application/json', buffer: Buffer.from('{bozuk') });
+  await sayfa.waitForTimeout(300);
+  kontrol(`${ad}: bozuk dosya hata verir, Yuva 2 değişmez`, (await sayfa.locator('.toast.hata').count()) >= 1 && (await tohumu('uygarlik-tohumu:yuva2')) === t2);
+  kontrol(`${ad}: Kayıtlar konsol hatası vermez`, hatalar.length === 0, hatalar.slice(0, 2).join(' | '));
+  await ctx.close();
+}
+
 const SADECE = process.env.SADECE === 'tehdit'; // yalnız tehdit senaryoları (hızlı yineleme)
 let cikis = 0;
 try {
@@ -415,6 +484,8 @@ try {
   if (!SADECE) await yerlesimSenaryosu(tarayici, 'yerleşim 1000×450 dpr2', { width: 1000, height: 450 }, 2, 'p1000');
   if (!SADECE) await yerlesimSenaryosu(tarayici, 'yerleşim 844×390', { width: 844, height: 390 }, 1, 'p844');
   if (!SADECE) await yerlesimSenaryosu(tarayici, 'yerleşim 720×360', { width: 720, height: 360 }, 1, 'p720');
+  if (!SADECE) await kayitSenaryosu(tarayici, 'kayıtlar 844×390', { width: 844, height: 390 });
+  if (!SADECE) await kayitSenaryosu(tarayici, 'kayıtlar 720×360', { width: 720, height: 360 });
   await tehditSenaryosu(tarayici, 'tehdit 1000×450 dpr2', { width: 1000, height: 450 }, 2, 'p1000');
   await tehditSenaryosu(tarayici, 'tehdit 844×390', { width: 844, height: 390 }, 1, 'p844');
   if (!SADECE) { // ?stil=eski: eski düz görünüm (son işleme yok)
