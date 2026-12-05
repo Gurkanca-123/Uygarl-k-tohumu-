@@ -35,7 +35,8 @@ test('gunEvresi: t=0 gündüz, 0.8·periyot tam gece, akşamda 0<gece<1, şafakt
     assert.ok(Math.abs(e.gece - onceki.gece) < 0.05 && Math.abs(e.aksam - onceki.aksam) < 0.05, `t=${t}`);
     onceki = e;
   }
-  assert.equal(isikGucu({ aksam: 1, gece: 0 }), 0.45);
+  assert.equal(isikGucu({ aksam: 1, gece: 0 }), 0.7); // S9a: 0.45 → 0.7
+  assert.ok(Math.abs(isikGucu({ aksam: 0.5, gece: 0.2 }) - 0.55) < 1e-9);
   assert.equal(isikGucu({ aksam: 1, gece: 1 }), 1);
 });
 
@@ -94,6 +95,29 @@ test('spriteMalzeme: maskeli kimlikte fragment uIsik içerir (derinlik eğimi ko
   assert.doesNotMatch(sk.fragmentShader, /uIsik/);
   assert.match(sk.vertexShader, /uniform float uDerinG;/);
   assert.equal(k.customProgramCacheKey(), 'spriteDerin');
+
+  // S9a: faz bina başına — vertex shader modelMatrix[3].xz'den türetir, varying ile fragment'e; faz uniform'u yok
+  assert.match(sh.vertexShader, /varying float vIsikFaz;/);
+  assert.match(sh.vertexShader, /fract\(modelMatrix\[3\]\.xz \*/);
+  assert.match(sh.vertexShader, /vIsikFaz = fract\(/);
+  assert.match(sh.fragmentShader, /varying float vIsikFaz;/);
+  assert.match(sh.fragmentShader, /sin\(uZaman \* 7\.3 \+ vIsikFaz\)/);
+  assert.doesNotMatch(sh.fragmentShader, /uIsikFaz/);
+  assert.equal(sh.uniforms.uIsikFaz, undefined);
+  assert.ok(sh.vertexShader.indexOf('vIsikFaz = ') > sh.vertexShader.indexOf('void main'), 'faz main içinde hesaplanır');
+  assert.doesNotMatch(sk.vertexShader, /vIsikFaz/); // maskesizde vertex de yalın
+
+  // S9a: hasarlı/kapalı (renk ≠ beyaz) malzemede ışık yok; beyaz malzeme etkilenmez, önbellek renk başına ayrı
+  for (const renk of [0x8c8070, 0xb8b8bc]) {
+    const mr = spriteMalzeme('han', dHan, renk);
+    assert.notEqual(mr, m);
+    assert.equal(mr.userData.isikMaske, null);
+    assert.equal(mr.customProgramCacheKey(), 'spriteDerin');
+    const sr = derle(mr);
+    assert.doesNotMatch(sr.fragmentShader, /uIsik/);
+    assert.equal(spriteMalzeme('han', dHan, renk), mr, 'önbellekten');
+  }
+  assert.equal(spriteMalzeme('han', dHan), m, 'beyaz malzeme maskeli kalır');
 
   // maske sonradan kalkarsa malzeme yeniden kurulur (maskesiz program)
   spriteTestAyarla('han', dHan);

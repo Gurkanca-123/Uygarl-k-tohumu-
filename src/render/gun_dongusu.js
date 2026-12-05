@@ -24,8 +24,8 @@ export function gunEvresi(t, periyot = GUN_PERIYOT) {
   return { aksam: 0.35 * Math.sin(Math.PI * w), gece: 1 - ss(w) };
 }
 
-// Pencere/ateş ışığı gücü (sprite uIsik): gece + 0.45·akşam, 0..1
-export const isikGucu = (e) => Math.min(1, e.gece + 0.45 * e.aksam);
+// Pencere/ateş ışığı gücü (sprite uIsik): gece + 0.7·akşam, 0..1 (S9a: akşam 0.45 → 0.7, pencereler daha erken yanar)
+export const isikGucu = (e) => Math.min(1, e.gece + 0.7 * e.aksam);
 
 // URL: `?saat=gun|aksam|gece` sabit evre (ekran görüntüsü), `?gece=0` hep gündüz; aksi/geçersiz → null (döngü).
 const SABIT = { gun: { aksam: 0, gece: 0 }, aksam: { aksam: 1, gece: 0.35 }, gece: { aksam: 0, gece: 1 } };

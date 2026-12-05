@@ -7,7 +7,7 @@ const hic = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => hic }) };
 const { spriteTestAyarla } = await import('../src/render/sprite.js');
 const { insaatTestAyarla, insaatAsamasi, INSAAT_BINA } = await import('../src/render/insaat.js');
-const { binaModeli } = await import('../src/render/binalar.js');
+const { binaModeli, ZEMIN_Y } = await import('../src/render/binalar.js');
 const { bitenBinalar, tozYayicilari, parlamaOrnekleri, TOZ, PARLAMA } = await import('../src/render/koy.js');
 
 const { BINALAR } = await import('../src/data/binalar.js');
@@ -76,11 +76,17 @@ test('ortak dokular yokken 3D taslak + insaatBekliyor; yüklenince yenidenKur sp
   assert.deepEqual(spritelar(yeni).map((x) => x.name), ['temel']);
 });
 
-test('bitenBinalar: i* → \'\' yakalanır; ilk kurulumda boş; diğer geçişler yok', () => {
+test('bitenBinalar (S9a): yalnız i* → \'\'; k geçişi, ilk kurulum, bina sayısı/çağ değişimi yok; karede en çok 3', () => {
   assert.deepEqual(bitenBinalar(new Map(), [{ uid: 'b1', kod: '' }]), []);
-  const onceki = new Map([['b1', 'i3'], ['b2', 'i1'], ['b3', ''], ['b4', 'i2'], ['b5', 'h']]);
+  const onceki = new Map([['b1', 'i3'], ['b2', 'i1'], ['b3', ''], ['b4', 'i2'], ['b5', 'h'], ['b6', 'i0']]);
   const simdi = [{ uid: 'b1', kod: '' }, { uid: 'b2', kod: 'i2' }, { uid: 'b3', kod: '' }, { uid: 'b4', kod: 'k' }, { uid: 'b5', kod: '' }, { uid: 'b6', kod: '' }];
-  assert.deepEqual(bitenBinalar(onceki, simdi), ['b1', 'b4']);
+  assert.deepEqual(bitenBinalar(onceki, simdi), ['b1', 'b6']); // b4 'k' → parlama yok
+  assert.deepEqual(bitenBinalar(onceki, simdi, { cagDegisti: true }), []);
+  assert.deepEqual(bitenBinalar(onceki, [...simdi, { uid: 'b7', kod: 'i0' }]), [], 'bina sayısı değişti → tam yeniden kurulum');
+  assert.deepEqual(bitenBinalar(onceki, simdi.slice(1)), []);
+  const cok = Array.from({ length: 6 }, (_, i) => `c${i}`);
+  assert.equal(bitenBinalar(new Map(cok.map((u) => [u, 'i3'])), cok.map((uid) => ({ uid, kod: '' }))).length, PARLAMA.enCok);
+  assert.equal(PARLAMA.enCok, 3);
 });
 
 test('tozYayicilari: yalnız inşaattaki sprite binalar, bina başına TOZ.adet, tip 5, ön kenar dibinde', () => {
@@ -105,4 +111,16 @@ test('parlamaOrnekleri: kıvılcım + halka + ışıma, hepsi aynı başlangıç
   assert.ok(PARLAMA.kivilcim >= 10 && PARLAMA.kivilcim <= 14);
   assert.ok(o.every((e) => e[4] === 10));
   assert.deepEqual(o.slice(-2).map((e) => e[5]), [1, 2]);
+  // S9a: kameraya (1,1,1) yönünde g·0.9 kaydırılmış (ortografikte ekranda yer aynı, derinlik sprite düzleminde)
+  const k = (2 * PARLAMA.onKaydir) / Math.sqrt(3);
+  assert.equal(PARLAMA.onKaydir, 0.9);
+  for (const e of o) { assert.ok(Math.abs(e[0] - (3 + k)) < 1e-9); assert.ok(Math.abs(e[2] - (4 + k)) < 1e-9); }
+  assert.ok(Math.abs(o.at(-2)[1] - (ZEMIN_Y + 0.03 + k)) < 1e-9);
+});
+
+test('S9a parlama malzemesi: derinlik testi açık, yazma kapalı (öndeki binayı örtmez)', async () => {
+  const { KoyCizim } = await import('../src/render/koy.js');
+  const kc = new KoyCizim(new THREE.Group());
+  assert.equal(kc.parlama.material.depthTest, true);
+  assert.equal(kc.parlama.material.depthWrite, false);
 });

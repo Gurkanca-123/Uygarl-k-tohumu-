@@ -52,20 +52,20 @@ export const SPRITE_LISTE = {
   su_kemeri: S('antik', 0.95, 0.2),
   hamam: S('antik', 1.0, 0.15),
   kutuphane: S('antik', 1.0, 0.15),
-  tiyatro: S('antik', 1.0, 0.2),
-  kisla: S('antik', 1.05, 0.15),
+  tiyatro: S('antik', 1.0, 0.2), // S9 yeniden üretildi
+  kisla: S('antik', 1.0, 0.2), // S9 üretildi (sade Antik kışla)
   // Orta Çağ (sur_parcasi çevre zinciri → 3D kalır)
-  sehir_meydani: S('ortacag', 1.0, 0.2, [[0.27, 0.18, 0.8]]),
+  sehir_meydani: S('ortacag', 1.0, 0.2), // S9 yeniden: kemerli belediye + saat kulesi (bacası yok)
   yari_ahsap_ev: S('ortacag', 1.3, 0.15, [[0.27, 0.15], [0.6, 0.1, 0.8]]),
   ciftlik: S('ortacag', 1.0, 0.2, [[0.27, 0.15]]),
   degirmen: S('ortacag', 0.9, 0.15),
   dokuma_atolyesi: S('ortacag', 1.2, 0.2, [[0.68, 0.06]]),
   manastir: S('ortacag', 1.0, 0.2),
-  lonca_binasi: S('ortacag', 1.0, 0.15),
+  lonca_binasi: S('ortacag', 1.0, 0.15), // S9 üretildi (açık sıvalı yarı ahşap)
   han: S('ortacag', 1.0, 0.15, [[0.52, 0.12]]),
   darussifa: S('ortacag', 1.0, 0.15),
   kale: S('ortacag', 1.0, 0.15),
-  katedral: S('ortacag', 0.9, 0.2),
+  katedral: S('ortacag', 1.0, 0.2), // S9 yeniden: sade, tek kuleli
 };
 const CAG_SIRA = Object.fromEntries(CAGLAR.map((c) => [c.id, c.sira]));
 
@@ -163,37 +163,44 @@ export function spriteOnyukle(cag) {
 // (merkez + 0.62g: zemin hâlâ arkada), üst kenar ≈ bina merkezi. Ortografik kamerada görünüm z'si = (1,1,1) yönü.
 export const SPRITE_DERIN = { alt: 0.28, ust: 0.9 }; // g katı: düzlemden geri itme (alt kenar, üst kenar)
 // S8a: maske verilirse aynı onBeforeCompile fragment'e gece pencere ışığı ekler (alfa testi sonrası, opak piksellerde):
-// isik = maske.r · uIsik · titre; titre = 0.85 + 0.15·(iki frekanslı sinüs, malzemeye özgü faz). Maskesiz → shader aynen.
+// isik = maske.r · uIsik · titre; titre = 0.85 + 0.15·(iki frekanslı sinüs). Maskesiz → shader aynen.
+// S9a: faz BİNA başına — malzeme kimlik başına paylaşıldığından faz uniform olamaz; vertex shader sprite'ın dünya
+// konumundan (modelMatrix[3].xz) hash ile türetir, varying vIsikFaz ile fragment'e geçirir (aynı tip binalar ayrı titrer).
 export const SPRITE_ISIK_RENK = [1.0, 0.5, 0.14];
+export const SPRITE_ISIK_FAZ_VS = `
+\t{ vec2 fq = fract(modelMatrix[3].xz * vec2(0.1031, 0.1137));
+\t  fq += dot(fq, fq.yx + 33.33);
+\t  vIsikFaz = fract((fq.x + fq.y) * fq.x) * 6.2832; }`;
 export const spriteIsikFragmani = () => `
-\t{ float titre = 0.85 + 0.15 * (0.6 * sin(uZaman * 7.3 + uIsikFaz) + 0.4 * sin(uZaman * 13.1 + uIsikFaz * 2.7));
+\t{ float titre = 0.85 + 0.15 * (0.6 * sin(uZaman * 7.3 + vIsikFaz) + 0.4 * sin(uZaman * 13.1 + vIsikFaz * 2.7));
 \t  float isik = texture2D(uIsikMaske, vMapUv).r * uIsik * titre * smoothstep(0.3, 0.9, diffuseColor.a);
 \t  outgoingLight += vec3(${SPRITE_ISIK_RENK.map((v) => v.toFixed(2)).join(', ')}) * isik * 2.2; }`;
-export function spriteDerinlikEgimi(m, g, maske = null, faz = 0) {
+export function spriteDerinlikEgimi(m, g, maske = null) {
   m.userData.derinG = g;
   m.userData.isikMaske = maske;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uDerinG = { value: g };
-    sh.vertexShader = 'uniform float uDerinG;\n' + sh.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;',
-      `mvPosition.z -= mix(${SPRITE_DERIN.alt.toFixed(3)}, ${SPRITE_DERIN.ust.toFixed(3)}, uv.y) * uDerinG;\n\tgl_Position = projectionMatrix * mvPosition;`);
+    sh.vertexShader = 'uniform float uDerinG;\n' + (maske ? 'varying float vIsikFaz;\n' : '') + sh.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;',
+      `mvPosition.z -= mix(${SPRITE_DERIN.alt.toFixed(3)}, ${SPRITE_DERIN.ust.toFixed(3)}, uv.y) * uDerinG;\n\tgl_Position = projectionMatrix * mvPosition;${maske ? SPRITE_ISIK_FAZ_VS : ''}`);
     if (!maske) return;
-    Object.assign(sh.uniforms, SPRITE_ISIK_U, { uZaman: ORTAK.uZaman, uIsikMaske: { value: maske }, uIsikFaz: { value: faz } });
-    sh.fragmentShader = 'uniform sampler2D uIsikMaske; uniform float uIsik; uniform float uZaman; uniform float uIsikFaz;\n'
+    Object.assign(sh.uniforms, SPRITE_ISIK_U, { uZaman: ORTAK.uZaman, uIsikMaske: { value: maske } });
+    sh.fragmentShader = 'uniform sampler2D uIsikMaske; uniform float uIsik; uniform float uZaman; varying float vIsikFaz;\n'
       + sh.fragmentShader.replace('outgoingLight = diffuseColor.rgb;', `outgoingLight = diffuseColor.rgb;${spriteIsikFragmani()}`);
   };
   m.customProgramCacheKey = () => (maske ? 'spriteDerin|isik' : 'spriteDerin');
 }
-const kimlikFaz = (id) => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 9973; return (h / 9973) * 6.2832; };
+// S9a: renkli malzeme (hasarlı 'h' / kapalı 'k': SPRITE_RENK ≠ beyaz) ışık maskesi almaz → gece pencereler yanmaz.
+// Önbellek anahtarı `${id}|${renk}` renge göre ayrı; maskesiz program anahtarı 'spriteDerin'.
 export function spriteMalzeme(id, doku, renk = 0xffffff) {
   const k = `${id}|${renk}`;
-  const maske = maskeler.get(id) ?? null;
+  const maske = renk === 0xffffff ? (maskeler.get(id) ?? null) : null;
   let m = malzemeler.get(k);
   if (!m || m.map !== doku || m.userData.isikMaske !== maske) {
     m?.dispose();
     // yumuşak alfa: kaide kenarındaki solma görünsün; sıralama three'nin saydam sıralamasıyla (renderOrder yok)
     m = new THREE.SpriteMaterial({ map: doku, transparent: true, alphaTest: 0.3, depthWrite: true, toneMapped: false, color: renk });
     m.color.multiplyScalar(SPRITE_PARLAKLIK); // son geçişin serin gölge tonu el boyamasını karartıyor; hafif telafi
-    spriteDerinlikEgimi(m, BINALAR.find((b) => b.id === id)?.boyut?.[0] ?? 1, maske, kimlikFaz(id) + (renk % 97) * 0.37);
+    spriteDerinlikEgimi(m, BINALAR.find((b) => b.id === id)?.boyut?.[0] ?? 1, maske);
     malzemeler.set(k, m);
   }
   return m;

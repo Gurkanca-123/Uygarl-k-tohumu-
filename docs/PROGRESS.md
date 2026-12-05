@@ -217,3 +217,12 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - S7 kalanı: yayalar zaten suya girmiyor (yaya ağı düğüm + kenar örnekleri `YURUNUR_KARO` ile süzülüyor); yoğun köy dağılımı bu turda yapılmadı.
 - Ekranlar: `ut-report/sprite/canlilik/s8/` (`karsilastir-gece-ortacag-yakin-{masa,tel}.jpg`, `karsilastir-aksam-gece-*`, `karsilastir-insaat-{bronz,antik,ortacag}-{masa,tel}.jpg`). Test 368 geçer + 1 todo, build temiz.
 - Kalan: aynı türdeki binalar aynı fazda titrer; hasarlı/kapalı binaların penceresi de yanar; parlama derinlik testsiz (önündeki binanın üstünden görünür); akşam pencereleri zayıf; tamamlanma parlaması yalnız birim testte doğrulandı (ekran görüntüsü yok); yoğun köyde yaya dağılımı.
+
+## S9 — Cila: S8 kusurları, yaya dağılımı, 5 zayıf sprite (5 Ara 2026, Claude $2.62: S9a; sprite/maske Mühendis)
+- Pencere ışığı: faz artık bina konumundan (vertex shader, `modelMatrix[3].xz` hash) → aynı tip binalar ayrı titrer; hasarlı/kapalı binalar ışımaz; akşam gücü 0.45→0.7.
+- Bitiş parıltısı: derinlik testi açık (öndeki binanın arkasında kalır), kendi binasının önüne g·0.9 kaydırılır; yalnız `i*`→`''` (kapalıya geçiş, ilk kurulum, çağ/bina sayısı değişimi tetiklemez; karede ≤3).
+- Yaya dağılımı: yol karoları + bina arası boş karolar aday düğüm, baş görünüyorsa kabul, merkeze uzaklıkla azalan ağırlık (köy dışı ≤0.15), son 2 dk çok seçilen hedef cezası. Gerçek oyunda ölçüm (NUFUS 36, 8 sn örnek): köy kutusu içinde %22 → %56–61, 1 karodan fazla dışarıda %45–48 → %7–19. Su/dağ yasağı aynen.
+- Sprite'lar (GenerateImage → kes.py, 205 px ton eşleme, WebP; eski kaynaklar `docs/referans/uretilen/<id>_s4.jpg`): tiyatro (mat taş, çimsiz), katedral (sade tek kule), kışla (sade Antik: sütunlu sundurma + talim avlusu), şehir meydanı (kemerli belediye + saat kulesi + çeşme; bacasız → duman testi 12), lonca (açık sıvalı yarı ahşap, çekiç tabelası). Lonca pencere maskesi elle (`isik.py` `ELLE`); kışla maskesi gürültülü → yok.
+- CHANGELOG_DEV 71 kayıttan 5'e indirildi, eskiler `docs/CHANGELOG_ARSIV.md` başına.
+- Ekranlar: `ut-report/sprite/s9/` (`karsilastir-koy-{antik,ortacag}-{genel,yakin}-{tel,masa}.jpg`, `karsilastir-bina-*`, `koy-ortacag-{gece,aksam}-*`, `bina-*-gece-*`). Test 371 + 1 todo, build temiz.
+- Kalan: yayaların bir kısmı hâlâ köy önündeki çayırda (kutunun 1 karo yakınında); lonca bu kamera açısında kalenin arkasında; katedral ekranda büyük duruyor (ölçek 1.0, gerekirse 0.9); parıltı ve titreme durağan ekranda görülemez (video yok).

@@ -105,7 +105,7 @@ test('sprite: doku varken tamam/hasarlı/kapalı durumda Sprite grubu', () => {
 
 test('sprite dumanı (S7a): duman verilen girişlerde tamam → baca dumanı, hasarlı → az is, kapalı → yok', () => {
   const dumanli = Object.entries(SPRITE_LISTE).filter(([, b]) => b.duman);
-  assert.equal(dumanli.length, 13);
+  assert.equal(dumanli.length, 12); // S9: yeni sehir_meydani bacasız
   for (const [id, bilgi] of dumanli) {
     spriteTestAyarla(id, sahteDoku());
     const b = { id, uid: 1, x: 4, y: 4, seviye: 1 };

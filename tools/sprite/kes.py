@@ -50,11 +50,12 @@ H = {
 # Üretilen (GenerateImage, docs/referans/uretilen/<id>.jpg; 1024 px, düz koyu arka plan): tüm kare, küçültülür
 for _n in ['sifaci_cadiri', 'magara_resmi', 'totem', 'alet_yapimcisi', 'kerpic_ev', 'koy_meydani', 'pazar_yeri', 'mabet',
            'agora', 'mermer_ocagi', 'bag_bahce', 'liman', 'su_kemeri', 'tiyatro',
-           'sulanan_tarla', 'demirci', 'sehir_meydani', 'ciftlik', 'dokuma_atolyesi', 'manastir', 'katedral']:   # S4: tahil_bahcesi / eritme_firini ile aynı çizimden ayrıldı
+           'sulanan_tarla', 'demirci', 'sehir_meydani', 'ciftlik', 'dokuma_atolyesi', 'manastir', 'katedral',
+           'kisla', 'lonca_binasi']:   # S9: tiyatro/katedral/sehir_meydani yeniden üretildi (eskiler <id>_s4.jpg), kisla/lonca katalog kesiminden üretilene geçti   # S4: tahil_bahcesi / eritme_firini ile aynı çizimden ayrıldı
   H[_n] = ('G:' + _n, 0, 1024, 0, 1024, (18, 42), 0.05)
 # çim kaidesi silme kapsamı (üretilenler): 'tam' = tüm görüntüde yeşil zemin saydam (ilk 8); 'alt' = kesilenler gibi yalnız alt bant; 'yok'
 CIM = {'agora': 'alt', 'mermer_ocagi': 'alt', 'su_kemeri': 'alt', 'tiyatro': 'alt', 'bag_bahce': 'yok', 'liman': 'yok', 'sulanan_tarla': 'yok', 'demirci': 'yok',
-       'sehir_meydani': 'alt', 'ciftlik': 'alt', 'dokuma_atolyesi': 'alt', 'manastir': 'alt', 'katedral': 'alt'}
+       'sehir_meydani': 'alt', 'ciftlik': 'alt', 'dokuma_atolyesi': 'alt', 'manastir': 'alt', 'katedral': 'alt', 'kisla': 'alt', 'lonca_binasi': 'alt'}
 # üretilen görsel önce katalog çözünürlüğüne indirilir (1024 -> G_PX), sonra kesilenler gibi 3x büyütülür:
 # aynı yumuşaklık/fırça izi → kesilen sprite'larla ton ve detay farkı azalır
 G_PX = int(os.environ.get('G_PX', 205))

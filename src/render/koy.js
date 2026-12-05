@@ -69,69 +69,122 @@ export function noktaOrtulu(x, z, engeller, yukseklik = 0.12) {
   }
   return false;
 }
-// Görünür yaya ağı: bina çevresinde aday düğümler → görünür + yürünebilir olanlar; komşu = ≤ 4.5 karo ve yol boyunca görünür.
+// ---------- S9a yoğun köyde yaya dağılımı ----------
+// Yoğun köyde zemin çoğunlukla sprite'larla örtülü → eski ağda düğümler köy kenarına/ön meydana yığılıyordu. Şimdi:
+// (a) adaylar = bina çevresi + 'yol' karoları + iki bina arasındaki boş karoların merkezleri + seyrek ızgara; düğüm,
+//     ayağı YA DA başı (figür boyu `bas` yukarıda) görünüyorsa kabul (figürün başı görünür);
+// (b) ağırlık köy merkezine uzaklıkla azalır; köy kutusundan `disPay` karodan fazla dışarıdakiler en çok `disTavan`;
+// (c) yaya hedef seçerken son `pencere` sn'de çok seçilen düğümler `ceza` ile seyrekleşir (yoğunluk dengesi).
+export const YAYA_AG = { bas: 0.3, disPay: 1, disTavan: 0.15, yol: 1.6, aralik: 1.4, izgara: 0.7, ceza: 0.35, pencere: 120 };
+// Tüm binaların sınır kutusu (karo kenar koordinatı; x1/z1 = son karonun dış kenarı) ya da null.
+export function koyKutusu(d) {
+  if (!d.binalar.length) return null;
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const b of d.binalar) { const [g, h] = BINA[b.id]?.boyut || [1, 1]; x0 = Math.min(x0, b.x); z0 = Math.min(z0, b.y); x1 = Math.max(x1, b.x + g); z1 = Math.max(z1, b.y + h); }
+  return { x0, z0, x1, z1 };
+}
+export const kutuDisinda = (x, z, k, pay = 0) => x < k.x0 - pay || x > k.x1 + pay || z < k.z0 - pay || z > k.z1 + pay;
+// taban × 1/(1 + 1.5·(r/R)²): merkezde taban, kutu köşesinde ≈ taban/2.5; kutudan > disPay dışarıda ≤ disTavan.
+export function dugumAgirligi(x, z, kutu, taban) {
+  const cx = (kutu.x0 + kutu.x1) / 2, cz = (kutu.z0 + kutu.z1) / 2;
+  const R = Math.max(1.5, Math.hypot(kutu.x1 - kutu.x0, kutu.z1 - kutu.z0) / 2);
+  const r = Math.hypot(x - cx, z - cz) / R;
+  const w = taban / (1 + 1.5 * r * r);
+  return kutuDisinda(x, z, kutu, YAYA_AG.disPay) ? Math.min(w, YAYA_AG.disTavan) : w;
+}
+// Ayak ya da baş görünüyorsa (yalnız tam örtülüyse false).
+export const dugumGorunur = (x, z, engeller) => !noktaOrtulu(x, z, engeller) || !noktaOrtulu(x, z, engeller, YAYA_AG.bas);
+const YOL_KOD = 'y';
+// Görünür yaya ağı: aday düğümler → görünür + yürünebilir olanlar; komşu = ≤ 3.2 karo ve yol boyunca (en az baş) görünür.
 export function yayaAgi(d, engeller) {
-  const n = d.harita.boyut, iz = izgara(d);
-  const yurunur = (x, z) => {
-    const tx = Math.floor(x), tz = Math.floor(z);
+  const n = d.harita.boyut, iz = izgara(d), kutu = koyKutusu(d);
+  if (!kutu) return [];
+  const karoBelek = new Map(); // gorunurKaro keşif bitlerini her çağrıda çözer → karo başına bir kez
+  const yurunurKaro = (tx, tz) => {
     if (tx < 0 || tz < 0 || tx >= n || tz >= n || iz[tz * n + tx]) return false;
-    const k = gorunurKaro(d, tx, tz);
-    return YURUNUR_KARO.has(k); // orman (ağaç örter), su, dağ, kayalık hariç
+    const i = tz * n + tx;
+    if (!karoBelek.has(i)) karoBelek.set(i, YURUNUR_KARO.has(gorunurKaro(d, tx, tz))); // orman (ağaç örter), su, dağ, kayalık hariç
+    return karoBelek.get(i);
   };
+  const yurunur = (x, z) => yurunurKaro(Math.floor(x), Math.floor(z));
+  const dolu = (tx, tz) => tx >= 0 && tz >= 0 && tx < n && tz < n && !!iz[tz * n + tx];
   const dugum = [], gor = new Set();
+  const ekle = (x, z, taban, tur) => {
+    const a = `${Math.round(x * 4)},${Math.round(z * 4)}`;
+    if (gor.has(a)) return;
+    gor.add(a);
+    if (!yurunur(x, z) || !dugumGorunur(x, z, engeller)) return;
+    dugum.push({ x, z, w: dugumAgirligi(x, z, kutu, taban), tur, komsu: [] });
+  };
+  const titret = (x, z, s) => [(hash(Math.round(x * 10), Math.round(z * 10)) - 0.5) * s, (hash(Math.round(z * 10), Math.round(x * 10) + 5) - 0.5) * s];
+  // bina çevresi (kameraya bakan köşe/kenarlar ağırlıklı)
   for (const b of d.binalar) {
     const t = BINA[b.id];
     if (!t || t.cevre) continue;
     const [g, h] = t.boyut;
     const agirlik = KAPI_AGIRLIK[t.tur] ?? 1;
-    for (const [ox, oz] of [[g + 0.3, h + 0.3], [g / 2, h + 0.4], [g + 0.4, h / 2], [-0.3, h + 0.3], [g + 0.3, -0.3], [g + 1.2, h + 1.2], [g / 2, h + 1.3], [g + 1.3, h / 2]]) {
-      const x = b.x + ox, z = b.y + oz, a = `${Math.round(x * 4)},${Math.round(z * 4)}`;
-      if (gor.has(a)) continue;
-      gor.add(a);
-      if (!yurunur(x, z) || noktaOrtulu(x, z, engeller)) continue;
-      dugum.push({ x, z, w: agirlik, komsu: [] });
-    }
+    for (const [ox, oz] of [[g + 0.3, h + 0.3], [g / 2, h + 0.4], [g + 0.4, h / 2], [-0.3, h + 0.3], [g + 0.3, -0.3], [g + 1.2, h + 1.2], [g / 2, h + 1.3], [g + 1.3, h / 2]]) ekle(b.x + ox, b.y + oz, agirlik, 'bina');
   }
-  // köy çevresi: bina kutusunun 3 karo dışına kadar seyrek ızgara (görünür ön meydan/çayır yürüyüşü)
-  if (d.binalar.length) {
-    let x0 = n, z0 = n, x1 = 0, z1 = 0;
-    for (const b of d.binalar) { const [g, h] = BINA[b.id]?.boyut || [1, 1]; x0 = Math.min(x0, b.x); z0 = Math.min(z0, b.y); x1 = Math.max(x1, b.x + g); z1 = Math.max(z1, b.y + h); }
-    const adim = Math.max(0.9, Math.sqrt(((x1 - x0 + 5) * (z1 - z0 + 5)) / 160));
-    for (let z = z0 - 2; z <= z1 + 3; z += adim) for (let x = x0 - 2; x <= x1 + 3; x += adim) {
-      const jx = x + (hash(Math.round(x * 10), Math.round(z * 10)) - 0.5) * 0.4, jz = z + (hash(Math.round(z * 10), Math.round(x * 10) + 5) - 0.5) * 0.4;
-      if (!yurunur(jx, jz) || noktaOrtulu(jx, jz, engeller)) continue;
-      dugum.push({ x: jx, z: jz, w: jx + jz > x1 + z1 - 1 ? 1.2 : 0.4, komsu: [] }); // ön (kameraya yakın) taraf daha sık
-    }
+  // yol karoları (köy kutusunun 2 karo çevresine kadar)
+  for (const [k, kod] of Object.entries(d.harita.degisim || {})) {
+    if (kod !== YOL_KOD) continue;
+    const tx = Number(k) % n, tz = Math.floor(Number(k) / n);
+    if (kutuDisinda(tx + 0.5, tz + 0.5, kutu, 2)) continue;
+    const [jx, jz] = titret(tx, tz, 0.2);
+    ekle(tx + 0.5 + jx, tz + 0.5 + jz, YAYA_AG.yol, 'yol');
+  }
+  // iki bina arasındaki boş karolar: x ya da z ekseninde her iki yanda 2 karo içinde bina
+  for (let tz = kutu.z0 - 1; tz <= kutu.z1; tz++) for (let tx = kutu.x0 - 1; tx <= kutu.x1; tx++) {
+    if (dolu(tx, tz) || !yurunurKaro(tx, tz)) continue;
+    const xArada = (dolu(tx - 1, tz) || dolu(tx - 2, tz)) && (dolu(tx + 1, tz) || dolu(tx + 2, tz));
+    const zArada = (dolu(tx, tz - 1) || dolu(tx, tz - 2)) && (dolu(tx, tz + 1) || dolu(tx, tz + 2));
+    if (!xArada && !zArada) continue;
+    const [jx, jz] = titret(tx + 0.3, tz + 0.7, 0.3);
+    ekle(tx + 0.5 + jx, tz + 0.5 + jz, YAYA_AG.aralik, 'aralik');
+  }
+  // seyrek ızgara: kutu içi + 2 karo çevre (dışta adım 1.6× → kenar seyrek)
+  const adim = Math.max(0.9, Math.sqrt(((kutu.x1 - kutu.x0 + 4) * (kutu.z1 - kutu.z0 + 4)) / 160));
+  for (let z = kutu.z0 - 2; z <= kutu.z1 + 2; z += adim) for (let x = kutu.x0 - 2; x <= kutu.x1 + 2; x += adim) {
+    const dis = kutuDisinda(x, z, kutu, 0);
+    if (dis && hash(Math.round(x * 10) + 7, Math.round(z * 10)) > 0.4) continue; // dışarıda ~%40
+    const [jx, jz] = titret(x, z, 0.4);
+    ekle(x + jx, z + jz, YAYA_AG.izgara, 'izgara');
   }
   for (let i = 0; i < dugum.length; i++) for (let j = i + 1; j < dugum.length; j++) {
     const a = dugum[i], b = dugum[j], uz = Math.hypot(a.x - b.x, a.z - b.z);
     if (uz > 3.2 || uz < 0.4) continue;
     let iyi = true;
-    const adim = Math.max(2, Math.ceil(uz / 0.35));
-    for (let k = 1; k < adim && iyi; k++) {
-      const x = a.x + (b.x - a.x) * (k / adim), z = a.z + (b.z - a.z) * (k / adim);
-      if (!yurunur(x, z) || noktaOrtulu(x, z, engeller)) iyi = false;
+    const ad = Math.max(2, Math.ceil(uz / 0.35));
+    for (let k = 1; k < ad && iyi; k++) {
+      const x = a.x + (b.x - a.x) * (k / ad), z = a.z + (b.z - a.z) * (k / ad);
+      if (!yurunur(x, z) || !dugumGorunur(x, z, engeller)) iyi = false;
     }
     if (iyi) { a.komsu.push(j); b.komsu.push(i); }
   }
   return dugum.filter((x) => x.komsu.length).length ? dugum : [];
 }
-// ağırlıklı komşu seçimi (r ∈ [0,1)); geldiği düğümü (mümkünse) seçmez
-function komsuSec(ag, i, r, onceki = -1) {
+// yoğunluk cezalı etkin ağırlık (sayac[j] = son `pencere` sn'deki seçilme sayısı)
+export const etkinAgirlik = (ag, j, sayac) => ag[j].w / (1 + YAYA_AG.ceza * (sayac?.[j] || 0));
+// ağırlıklı komşu seçimi (r ∈ [0,1)); geldiği düğümü (mümkünse) seçmez; sayac verilirse yoğun düğümler cezalı
+export function komsuSec(ag, i, r, onceki = -1, sayac = null) {
   let k = ag[i].komsu.filter((j) => j !== onceki);
   if (!k.length) k = ag[i].komsu;
   if (!k.length) return i;
-  const top = k.reduce((s, j) => s + ag[j].w, 0);
+  return agirlikliSec(ag, k, r, sayac);
+}
+export function agirlikliSec(ag, adaylar, r, sayac = null) {
+  const top = adaylar.reduce((s, j) => s + etkinAgirlik(ag, j, sayac), 0);
   let acc = 0;
-  for (const j of k) { acc += ag[j].w; if (r * top < acc) return j; }
-  return k[k.length - 1];
+  for (const j of adaylar) { acc += etkinAgirlik(ag, j, sayac); if (r * top < acc) return j; }
+  return adaylar[adaylar.length - 1];
 }
 
 // ---------- S8b inşaat tozu + bitiş parlaması (ince ayar sabitleri) ----------
 // TOZ: bina başına `adet` döngüsel parçacık, ömür `omur` sn → bir parçacık / (omur/adet) sn; olc = ayak izi g ile ölçeklenir.
 export const TOZ = { adet: 3, omur: 1.8, yayilma: 0.32, yukselme: 0.16, boy: 0.34, opaklik: 0.6, olc: 0.8 };
 // PARLAMA: tamamlanınca `sure` sn; `kivilcim` adet altın/beyaz kıvılcım + 1 zemin halkası + 1 ışıma.
-export const PARLAMA = { sure: 1.2, kivilcim: 12 };
+// S9a: enCok = bir karede en çok parlama; onKaydir = kameraya (1,1,1) kaydırma (g katı, sprite düzlemiyle aynı derinlik).
+export const PARLAMA = { sure: 1.2, kivilcim: 12, enCok: 3, onKaydir: 0.9 };
 // İnşaattaki sprite binada en az bu kadar işçi figürü (önyüzde) çalışır.
 export const INSAAT_ISCI_MIN = 2;
 // Önyüz yayı (açı 0 = +x, π/2 = +z); yarıçap köşede ayak izi dışına çıkacak kadar açılır (kare köşesi g/√2 > g/2).
@@ -139,11 +192,12 @@ const ON_ACI = [0.2, Math.PI / 2 - 0.2];
 const onAci = (a) => Math.min(ON_ACI[1], Math.max(ON_ACI[0], a));
 export const onYaricap = (r, aci) => r * (1 + 0.45 * Math.max(0, Math.sin(2 * aci)));
 
-// Önceki durum kodları (uid → kod) ile şimdiki karşılaştırılır; inşaat ('i*') → tamam ('' ya da kapalı 'k') geçenler.
-// İlk kurulumda (önceki boş) hiçbir şey dönmez.
-export function bitenBinalar(onceki, simdi) {
-  if (!onceki?.size) return [];
-  return simdi.filter(({ uid, kod }) => (onceki.get(uid) ?? '').startsWith('i') && (kod === '' || kod === 'k')).map((x) => x.uid);
+// Önceki durum kodları (uid → kod) ile şimdiki karşılaştırılır; yalnız gerçek inşaat bitişi: 'i*' → ''.
+// 'k' (kapalı) geçişi sayılmaz. Tam yeniden kurulumda hiçbiri: önceki boş (ilk kurulum/kayıt yükleme), bina sayısı
+// değişti ya da çağ değişti (cagDegisti). Bir karede en çok PARLAMA.enCok.
+export function bitenBinalar(onceki, simdi, { cagDegisti = false } = {}) {
+  if (!onceki?.size || cagDegisti || onceki.size !== simdi.length) return [];
+  return simdi.filter(({ uid, kod }) => (onceki.get(uid) ?? '').startsWith('i') && kod === '').map((x) => x.uid).slice(0, PARLAMA.enCok);
 }
 // Yalnız inşaattaki sprite binalar: kameraya bakan iki kenarın (+x, +z) dibinde toz yayıcıları [x,y,z, tohum, olc, 5, hiz].
 export function tozYayicilari(modeller) {
@@ -161,11 +215,13 @@ export function tozYayicilari(modeller) {
   return out;
 }
 // Tek bina için parlama örnekleri [x,y,z, tohum, başlangıç, tip, ölçek].
+// S9a: derinlik testi açık → konumlar kameraya (1,1,1) yönünde g·onKaydir kaydırılır (ortografik: ekranda yer aynı):
+// kendi sprite'ının (uv.y ile geri itilmiş) önünde, öndeki başka binaların arkasında kalır.
 export function parlamaOrnekleri(x, z, g, tepe, baslangic) {
-  const out = [];
-  for (let k = 0; k < PARLAMA.kivilcim; k++) out.push([x, ZEMIN_Y + 0.05, z, hash(k, 61 + Math.round(x * 13 + z * 7)), baslangic, 0, g]);
-  out.push([x, ZEMIN_Y + 0.03, z, 0, baslangic, 1, g]);
-  out.push([x, (ZEMIN_Y + (tepe ?? ZEMIN_Y + g)) / 2, z, 0, baslangic, 2, g]);
+  const out = [], k0 = g * PARLAMA.onKaydir, ox = E_N.x * k0, oy = E_N.y * k0, oz = E_N.z * k0;
+  for (let k = 0; k < PARLAMA.kivilcim; k++) out.push([x + ox, ZEMIN_Y + 0.05 + oy, z + oz, hash(k, 61 + Math.round(x * 13 + z * 7)), baslangic, 0, g]);
+  out.push([x + ox, ZEMIN_Y + 0.03 + oy, z + oz, 0, baslangic, 1, g]);
+  out.push([x + ox, (ZEMIN_Y + (tepe ?? ZEMIN_Y + g)) / 2 + oy, z + oz, 0, baslangic, 2, g]);
   return out;
 }
 
@@ -332,12 +388,13 @@ export class KoyCizim {
     this.kar = parcacikMesh(false); this.kar.renderOrder = 9;
     this.kar.visible = false;
     grup.add(this.duman, this.ates, this.kar);
-    // S8b bitiş parlaması: ayrı toplamalı (additive) mesh; derinlik testi yok (bina sprite'ının önünde görünsün)
+    // S8b bitiş parlaması: ayrı toplamalı (additive) mesh. S9a: derinlik testi açık (öndeki binayı örtmez), yazma kapalı;
+    // kendi binasının önünde kalması parlamaOrnekleri'ndeki kameraya kaydırmayla.
     this.parlama = parcacikMesh(true);
     this.parlama.material.dispose();
     this.parlama.material = new THREE.ShaderMaterial({
       uniforms: { uZaman: ORTAK.uZaman }, vertexShader: PARLAMA_VS, fragmentShader: PARLAMA_FS,
-      transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+      transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
     });
     this.parlama.renderOrder = 10;
     this.parlamalar = []; // [{ bitis, ornekler }]
@@ -405,8 +462,9 @@ export class KoyCizim {
     this.sonD = d; this.sonModeller = modeller;
     // bitiş parlaması: önceki kayıtta inşaatta olan, şimdi tamamlanmış binalar
     const simdi = modeller.map(({ b, model }) => ({ uid: b.uid, kod: model.userData.durum ?? '' }));
-    const biten = new Set(bitenBinalar(this.oncekiDurum, simdi));
+    const biten = new Set(bitenBinalar(this.oncekiDurum, simdi, { cagDegisti: this.oncekiCag !== undefined && this.oncekiCag !== d.cag }));
     this.oncekiDurum = new Map(simdi.map((x) => [x.uid, x.kod]));
+    this.oncekiCag = d.cag;
     if (biten.size) {
       const t0 = ORTAK.uZaman.value;
       for (const { b, model } of modeller) {
@@ -484,10 +542,16 @@ export class KoyCizim {
     this.ag = ag;
     const baslar = ag.map((x, i) => i).filter((i) => ag[i].komsu.length);
     const yaya = baslar.length ? Math.min(FIGUR_MAX - this.figurler.length, yayaSayisi(d.nufus, this.figurler.length)) : 0;
+    // S9a yoğunluk dengesi: düğüm başına son YAYA_AG.pencere sn'deki seçilme sayısı (başlangıç yerleşimi de sayılır)
+    this.secimSay = new Array(ag.length).fill(0);
+    this.secimGecmis = [];
     for (let j = 0; j < yaya; j++) {
       const i = this.figurler.length;
-      const kaynak = baslar[Math.floor(hash(i, 21) * baslar.length)];
-      const hedef = komsuSec(ag, kaynak, hash(i, 22));
+      const kaynak = agirlikliSec(ag, baslar, hash(i, 21), this.secimSay); // ağırlıklı + yoğunluk cezalı → kenara yığılmaz
+      this.secimSay[kaynak]++;
+      const hedef = komsuSec(ag, kaynak, hash(i, 22), -1, this.secimSay);
+      this.secimSay[hedef]++;
+      this.secimGecmis.push([-Infinity, kaynak], [-Infinity, hedef]); // ilk tikte düşer: yerleşim cezası kalıcı olmasın
       const ilerleme = hash(i, 23); // başlangıçta yolun bir yerinde
       const x = ag[kaynak].x + (ag[hedef].x - ag[kaynak].x) * ilerleme, z = ag[kaynak].z + (ag[hedef].z - ag[kaynak].z) * ilerleme;
       this.figurler.push({ yaya: true, x, z, kapi: hedef, onceki: kaynak, adim: 0, bekle: 0, yon: Math.atan2(ag[hedef].z - z, ag[hedef].x - x), hiz: 0.35 + hash(i, 24) * 0.15, faz: hash(i, 8) * 10 });
@@ -521,6 +585,12 @@ export class KoyCizim {
     if (this.parlamalar.length && this.parlamalar.some((p) => p.bitis < t)) {
       this.parlamalar = this.parlamalar.filter((p) => p.bitis >= t);
       parcacikDoldur(this.parlama, this.parlamalar.flatMap((p) => p.ornekler));
+    }
+    const gecmis = this.secimGecmis;
+    if (gecmis?.length && gecmis[0][0] < t - YAYA_AG.pencere) { // pencereden çıkan seçimler sayaçtan düşer
+      let k = 0;
+      while (k < gecmis.length && gecmis[k][0] < t - YAYA_AG.pencere) this.secimSay[gecmis[k++][1]]--;
+      gecmis.splice(0, k);
     }
     for (const p of this.pervaneler) p.rotation.z -= dt * 0.9;
     const { m4, q, v, s, Y } = this;
@@ -568,7 +638,12 @@ export class KoyCizim {
     let y = ZEMIN_Y;
     if (f.bekle > 0) {
       f.bekle -= dt;
-      if (f.bekle <= 0) { f.adim++; const yeni = komsuSec(this.ag, f.kapi, hash(i * 131 + f.adim, 31), f.onceki); f.onceki = f.kapi; f.kapi = yeni; }
+      if (f.bekle <= 0) {
+        f.adim++;
+        const yeni = komsuSec(this.ag, f.kapi, hash(i * 131 + f.adim, 31), f.onceki, this.secimSay);
+        this.secimSay[yeni]++; this.secimGecmis.push([t, yeni]);
+        f.onceki = f.kapi; f.kapi = yeni;
+      }
     } else {
       const dx = k.x - f.x, dz = k.z - f.z, uz = Math.hypot(dx, dz), adim = f.hiz * dt;
       if (uz <= adim) { f.x = k.x; f.z = k.z; f.bekle = hash(i * 131 + f.adim, 33) < 0.5 ? 0.05 : 1 + hash(i * 131 + f.adim, 32) * 2; } // yarısı durmadan devam eder
