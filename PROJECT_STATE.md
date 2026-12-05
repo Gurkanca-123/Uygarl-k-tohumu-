@@ -17,7 +17,7 @@ Sıra tabanlı (tur = gün, mevsim 5 gün, yıl 20 gün), 5 çağ, Önder eylemi
 ## Çekirdek API (UI'nın kullanacağı)
 - `yeniOyun(tohum)`, `turIlerlet(durum)` → `{ durum, bildirimler, hata? }`, `mevsimSonunaIlerlet`.
 - Komutlar (`src/core/komutlar.js`, `insa.js`): `isAta, insaEt, yukselt, evrimYap, evrimCok, onar, yik, tasi, ormanTemizle, yolYap, yolKaldir, arastirmaSec,
-  onderEylemiSec, olayCoz, cagAtla, vergiAyarla, takasYap, evrimYap, evrimCok` → `{ durum, hata? }` (hata Türkçe, durum değişmez).
+  onderEylemiSec, olayCoz, cagAtla, vergiAyarla, takasYap, evrimYap, evrimCok` → `{ durum, hata? }` (hata Türkçe, durum değişmez). Okuma: `takasKosullari`, `takasOnizleme`.
 - Okuma: `src/world/` (`gorunurKaro`, `uygunYerler`, `yerUygunMu`, `kesifli`), `takvim(tur)`.
 - Bekleyen olay varken `olayCoz` dışı komutlar kilitli.
 
@@ -25,7 +25,8 @@ Sıra tabanlı (tur = gün, mevsim 5 gün, yıl 20 gün), 5 çağ, Önder eylemi
 - **Bina evrimi** (yerinde dönüşüm, %70, `evrim:<uid>` kuyruğu, `d.istatistik.evrim`): ayrıntı `docs/MIMARI.md`. Denge bulguları: `docs/DENGE_BULGULARI.md`. Uzun sim: `tests/yardimci/uzun_sim.js`.
 - Karar (2026-10-30): oyun SIRA TABANLI kalır. ÇOCUKLAR ÇALIŞMAZ: `d.halk` defteri, `COCUK_SURE`=5 tur, çalışma gücü = nüfus − çocuk (`calismaGucu`). Hane/yaşlanma/ölüm/isim BEKLİYOR (`docs/VATANDAS.md`).
 - Arayüz durumu doğrudan değiştirmez; `Oyun.komut(fn, ...)` çekirdek komutunu çağırır, her başarılı komut + tur sonu otomatik kayıt (`save/kayit.js`).
-- Eksik (UI): takas arayüzü yok, Keşfet'te yön seçimi yok, ses yok; Ayarlar'daki grafik kalitesi (Yüksek/Standart/Performans) `sahne.kaliteAyarla`'ya bağlı; Önder/Araştırma sekmeleri eski düzende; açık tema denenmedi.
+- Ticaret (G3): `ui/ticaret.js` modal (⚖ üst çubuk / Pazar-Liman kartı / Komşular); önizleme `takasOnizleme` (takasYap ile ortak `takasDenetle`).
+- Eksik (UI): Keşfet'te yön seçimi yok, ses yok; Ayarlar'daki grafik kalitesi (Yüksek/Standart/Performans) `sahne.kaliteAyarla`'ya bağlı; Önder/Araştırma sekmeleri eski düzende; açık tema denenmedi.
 - Render: GPU'lu telefonda fps ölçülmedi (SwiftShader'da dolu köy 220–300 ms/kare; bütçe 70 çizim çağrısı, 155 bin üçgen); WebGL1 yedeği yok (`textureGrad`).
 - Başlangıç kaynağı `BASLANGIC_KAYNAK` (yiyecek 10, odun 6, deri 2): ilk Çadır ilk günde kurulur; öğretici ilk 5 günü anlatır.
 - Bot (50 tohum): Göçebe 24/28/34 tur, 47/50 hedef aralıkta (20–32); denge ayarı aşama 7.

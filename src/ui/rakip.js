@@ -86,8 +86,10 @@ function rakipKarti(a, r) {
 
 export function rakipSekmesi(a) {
   const liste = (a.d.rakipler || []).filter((r) => r && r.kesfedildi);
+  // G3: Ticaret penceresi (takas + komşu teklifleri) sekmenin üstünden de açılır.
+  const ticaret = h('button', { class: 'tam-genislik vurgu-yumusak', 'data-ticaret': 'komsu', style: 'margin-bottom:6px', onclick: () => a.ticaretAc() }, '⚖ Ticaret');
   if (!liste.length) {
-    return h('div', {}, h('div', { class: 'oge soluk' }, "Henüz komşu bir halkla karşılaşmadınız. Önder'in Keşfet eylemiyle çevreyi tarayın."));
+    return h('div', {}, ticaret, h('div', { class: 'oge soluk' }, "Henüz komşu bir halkla karşılaşmadınız. Önder'in Keşfet eylemiyle çevreyi tarayın."));
   }
-  return h('div', {}, h('h4', {}, `Komşular (${liste.length})`), liste.map((r) => rakipKarti(a, r)));
+  return h('div', {}, ticaret, h('h4', {}, `Komşular (${liste.length})`), liste.map((r) => rakipKarti(a, r)));
 }

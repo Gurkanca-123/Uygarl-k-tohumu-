@@ -362,3 +362,32 @@ button.vurgu-yumusak { border-color: var(--vurgu); background: rgba(230, 173, 60
 .is-oncelik { flex-wrap: nowrap; } .is-oncelik .kat { min-height: 36px; padding: 0 6px; font-size: 12px; white-space: nowrap; }
 .is-eylem { display: flex; gap: 6px; } .is-eylem > button { flex: 1 1 0; min-width: 0; }
 .is-eylem .buyuk { font-size: 13px; padding: 0 8px; }
+
+/* ---------- G3: Ticaret penceresi ---------- */
+.chip.ticaret-d { cursor: pointer; min-height: 36px; min-width: 36px; padding: 0 8px; justify-content: center; }
+.chip.ticaret-d.teklif { border-color: var(--vurgu); background-color: rgba(230, 173, 60, 0.14); } .chip.ticaret-d.teklif b { color: var(--vurgu); }
+.modal.ticaret { width: min(34rem, 92vw); }
+.tc-ust { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; margin-bottom: 6px; }
+.tc-sinir { color: var(--soluk); font-size: 0.9rem; }
+.tc-kilit { font-size: 1.05rem; font-weight: 700; color: var(--uyari); background: rgba(240, 180, 76, 0.12); border: 1px solid var(--uyari);
+  border-radius: var(--r-k); padding: 8px 10px; margin-bottom: 6px; line-height: 1.3; }
+.tc-satir { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; min-width: 0; }
+.tc-etiket { flex: none; width: 3.4rem; color: var(--soluk); font-size: 0.9rem; }
+.tc-cipler { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; }
+.tc-cip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; min-width: 0; padding: 0 9px; border-radius: 18px; font-size: 0.9rem; white-space: nowrap; }
+.tc-cip b { font-weight: 600; opacity: 0.85; }
+.tc-cip.secili { background: var(--vurgu-koyu); border-color: var(--vurgu-ac); color: #fff; font-weight: 700; }
+.tc-cip.secili b { opacity: 1; }
+.tc-adim { flex: none; width: 44px; min-height: 40px; padding: 0; font-size: 1.35rem; font-weight: 700; border-radius: 20px; }
+.tc-deger { min-width: 3ch; text-align: center; font-size: 1.2rem; }
+.tc-encok { flex: none; min-height: 40px; padding: 0 12px; margin-left: auto; white-space: nowrap; }
+.tc-onizleme { font-size: 1.1rem; font-weight: 700; text-align: center; padding: 6px; margin-bottom: 6px; background: rgba(0, 0, 0, 0.2); border-radius: var(--r-k); overflow-wrap: anywhere; }
+.tc-yap { min-height: 44px; font-size: 1.1rem; margin-top: 2px; }
+.tc-teklif { margin-top: 10px; }
+.tc-dugmeler { display: flex; gap: 6px; margin-top: 4px; } .tc-dugmeler button { flex: 1 1 0; min-height: 36px; min-width: 0; }
+@media (max-height: 420px) {
+  .modal.ticaret { width: min(40rem, 94vw); }
+  .tc-cip { padding: 0 7px; font-size: 0.85rem; } .tc-cip .tc-ad { display: none; } /* yatay telefonda yalnız simge + stok (ad title'da) */
+  .tc-kilit { padding: 6px 8px; font-size: 1rem; }
+}
+.modal.ticaret .p-bas { min-height: 38px; } /* ✕ de ≥36px dokunma alanı */

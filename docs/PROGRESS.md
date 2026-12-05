@@ -250,3 +250,9 @@ Cila notu: rakip konutları orman karolarında ağaç altında kalıyor (rakip k
 - Yedek tohum denetimi: yuvaya başka oyun gelince eski oyunun yedeği silinmez ama "Son kayda dön" yalnız aynı oyunun yedeğini açar.
 - Test: 399 (398 + 1 todo); e2e 187/187 (yeni Kayıtlar senaryosu 844×390 + 720×360).
 - Sıradaki: G3 ticaret, G4 PWA (başlanmadı). CHANGELOG_DEV son 5 kayda indirildi.
+
+## G3 — Ticaret penceresi (6 Ara 2026, Claude $2.80)
+- `src/ui/ticaret.js` (yeni): oran + kaynak bina ("Pazar Yeri: 3 ver → 2 al"), "Bu tur N/20 birim", ver/al kaynak çipleri (stoklu, aynı kaynak seçilemez), miktar −/+ (adım = oran), En çok, önizleme "18 🪵 Odun → 12 🔨 Alet" + depo taşma uyarısı, Takas yap; kilitliyse neden (Pazar Yeri yok / ticaret kapalı (kuşatma) / tur sınırı doldu / olay). Alt bölüm: karşılaşılmış komşuların ticaret teklifleri (Kabul/Reddet).
+- Açılış: Pazar Yeri/Liman kartı, Komşular sekmesi üstü, üst çubukta ⚖ (yalnız takas açıkken ya da bekleyen teklif varken; teklif sayısıyla).
+- Çekirdek: `takasOnizleme(d, ver, al, miktar)` (kilit, oran, kalan, enCok, alinan, tasan, hata); `takasYap` davranışı/metinleri aynı.
+- Test: 403 (402 + 1 todo); e2e 253/253 (ticaret 844×390, 720×360, 1280×720). Ekranlar ut-report/oynanis/g3-*.

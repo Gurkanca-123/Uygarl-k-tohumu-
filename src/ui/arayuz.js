@@ -22,6 +22,7 @@ import {
 } from './paneller.js';
 import { Ogretici } from './ogretici.js';
 import { rakipSekmesi } from './rakip.js';
+import { ticaretPenceresi, ticaretGorunur, ticaretTeklifleri } from './ticaret.js';
 import { EYLEMLER } from '../data/eylemler.js';
 import { VARSAYILAN_EYLEM, YORGUNLUK_MAX, ZORLUK, VARSAYILAN_ZORLUK } from '../data/denge.js';
 
@@ -49,6 +50,7 @@ export class Arayuz {
     this.insaKat = 'hepsi'; this.insaSadeceAcik = false;
     this.secim = null; this.yerlestirme = null; this.yikOnay = null; this.evrimOnay = null; this.kervanSecim = null; this.tehditAcik = false; this.tehditKucuk = false; this.sonTehditId = null;
     this.menuAcik = false; this.menuSayfa = 'ana'; this.yeniOnay = false; this.gunlukAcik = false; this.zaferGoster = null;
+    this.ticaretAcik = false; this.ticaret = null; // G3 Ticaret penceresi; seçim { ver, al, miktar } yalnız arayüzde (kayda girmez)
     this.kayitOnay = null; this.hedefYuva = null; // G2 Kayıtlar sayfası: yuva onayı { n, tip: 'yeni'|'ice' }, yeni oyunun hedef yuvası
     this.scrollTop = {}; this.sonSekme = null; this.kapaliBolum = new Set();
     this.ogretici = new Ogretici(this);
@@ -315,6 +317,16 @@ export class Arayuz {
   }
 
 
+  // G3: Ticaret penceresi (modal). Aynı anda bir büyük pencere: sekme penceresi, bina kartı ve tehdit penceresi kapanır.
+  ticaretAc() {
+    if (this.yerlestirme) return;
+    this.ticaretAcik = true; this.gunlukAcik = false; this.tehditAcik = false; this.yikOnay = null;
+    if (this.secim) { this.secim = null; this.sahne.secim(null); }
+    if (this.pencere !== 'kapali') { this.pencere = 'kapali'; this.kaydetUi(); }
+    this.yenile();
+  }
+  ticaretKapat() { this.ticaretAcik = false; this.yenile(); }
+
   tehditTikla() {
     this.tehditAcik = !this.tehditAcik;
     if (this.tehditAcik) { this.secim = null; this.tehditKucuk = false; if (this.pencere !== 'kapali') { this.pencere = 'kapali'; this.kaydetUi(); } }
@@ -488,6 +500,11 @@ export class Arayuz {
     ];
     const tc = tehditCipi(d, () => this.tehditTikla());
     if (tc) durumlar.unshift(tc);
+    if (ticaretGorunur(d)) { // G3: yalnız takas açıksa ya da bekleyen komşu teklifi varsa
+      const n = ticaretTeklifleri(d).length;
+      durumlar.unshift(h('button', { class: `chip ticaret-d${n ? ' teklif' : ''}`, 'data-ticaret': 'ust', title: n ? `Ticaret · ${n} teklif` : 'Ticaret', 'aria-label': 'Ticaret', onclick: () => this.ticaretAc() },
+        h('span', { class: 'sim' }, '⚖'), n ? h('b', {}, n) : null));
+    }
     if (d.istatistik?.serbestKip) durumlar.unshift(h('div', { class: 'chip dolu' }, '🏆 Serbest'));
     const gunler = [0, 1, 2, 3, 4].map((i) => h('i', { class: i < t.mevsimGunu ? 'dolu' : '' }));
     this.ustEl.replaceChildren(
@@ -610,6 +627,11 @@ export class Arayuz {
           h('div', { class: 'satir', style: 'display:flex;justify-content:space-between;gap:12px;margin-bottom:8px' },
             h('span', { class: 'soluk' }, 'En yüksek nüfus'), h('b', {}, String(Math.max(d.istatistik?.enYuksekNufus || 0, d.nufus || 0)))),
           h('button', { class: 'vurgu tam-genislik', onclick: () => { this.zaferGoster = false; this.yenile(); } }, 'Serbest kipte devam et')] }));
+    } else if (this.ticaretAcik && !this.yerlestirme) {
+      anahtar = 'ticaret';
+      const kapat = () => this.ticaretKapat();
+      ic = h('div', { class: 'perde', onclick: (e) => { if (e.target === e.currentTarget) kapat(); } },
+        this.pencereKabuk({ ...ticaretPenceresi(this), sinif: 'modal ticaret acik', kapat }));
     } else if (this.gunlukAcik) { ic = this.gunluk(); anahtar = 'gunluk'; }
     const gir = anahtar && anahtar !== this.modalAnahtar;
     this.modalAnahtar = anahtar;

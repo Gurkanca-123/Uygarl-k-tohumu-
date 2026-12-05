@@ -396,6 +396,7 @@ export function binaKarti(a, b) {
   const evrimMal = evrimHedef ? evrimMaliyeti(d, evrimHedef.id) : null;
   const evrimYok = evrimNeden || (evrimMal && !kaynakYeter(d, evrimMal) ? `Kaynak yetersiz: ${eksikMetni(d, evrimMal)} eksik.` : null);
   const topluUid = evrimHedef ? d.binalar.filter((x) => x.id === b.id && !evrimEdilebilirMi(d, x.uid)).map((x) => x.uid) : [];
+  if (t.takas) dugmeler.push(h('button', { class: 'vurgu-yumusak', 'data-ticaret': 'kart', onclick: () => a.ticaretAc() }, '⚖ Ticaret')); // G3
   if (t.tur !== 'merkez') {
     if (evrimHedef) {
       const onayE = a.evrimOnay === b.uid;

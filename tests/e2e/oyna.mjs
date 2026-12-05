@@ -474,6 +474,124 @@ async function kayitSenaryosu(tarayici, ad, vp) {
   await ctx.close();
 }
 
+// G3 Ticaret penceresi: Pazar Yeri kurulu + kaynaklı durum (window.__oyun ile doğrudan atama), ⚖ açılır, ver/al seç, En çok, Takas yap,
+// tur sınırı dolunca kilit; Pazar Yeri yokken kilit nedeni; açılış yerleri (bina kartı, Komşular), düğmeler ≥36px, yatay taşma yok.
+async function ticaretSenaryosu(tarayici, ad, vp, dokunmatik = true) {
+  console.log(`\n== ${ad} ==`);
+  const ctx = await tarayici.newContext({ viewport: vp, deviceScaleFactor: 1, hasTouch: dokunmatik, isMobile: dokunmatik });
+  const sayfa = await ctx.newPage();
+  const hatalar = [];
+  sayfa.on('pageerror', (e) => hatalar.push(String(e)));
+  sayfa.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
+  await sayfa.goto(URL);
+  await sayfa.waitForSelector('.menu');
+  await sayfa.evaluate(() => localStorage.clear());
+  await sayfa.locator('button', { hasText: 'Yeni Oyun' }).first().click();
+  await sayfa.locator('.menu button', { hasText: 'Normal' }).first().click();
+  await sayfa.waitForSelector('.ust .chip');
+  await sayfa.waitForTimeout(300);
+  const tikla = (loc) => (dokunmatik ? loc.tap() : loc.click());
+  const pencere = '.perde .modal.ticaret';
+  // Ortak durum: Bronz çağı, olay/tehdit yok, kaynaklar; `pazar` ise çalışan Pazar Yeri eklenir.
+  const hazirla = (pazar) => sayfa.evaluate((p) => {
+    const o = window.__oyun, d = o.oyun.durum;
+    d.cag = 'bronz'; d.olay.aktif = null; if (d.tehdit) d.tehdit.aktif = null; d.degistiriciler = [];
+    Object.assign(d.kaynaklar, { yiyecek: 50, odun: 60, tas: 30, deri: 10, kil: 0 });
+    d.istatistik = { ...d.istatistik }; delete d.istatistik.takas;
+    d.binalar = d.binalar.filter((b) => b.id !== 'pazar_yeri');
+    if (p) { const m = d.binalar[0]; d.binalar.push({ uid: 'e2e_pazar', id: 'pazar_yeri', x: m.x + 4, y: m.y + 4, seviye: 1, insaKalan: 0, hasarli: false }); }
+    const a = o.arayuz; a.ticaretAcik = false; a.ticaret = null; a.tehditAcik = false; a.secim = null; a.pencere = 'kapali'; a.menuAcik = false;
+    a.yenile();
+  }, pazar);
+  const stok = () => sayfa.evaluate(() => { const k = window.__oyun.oyun.durum.kaynaklar; return { odun: k.odun, kil: k.kil }; });
+  const olcu = () => sayfa.evaluate((s) => {
+    const p = document.querySelector(s), g = p?.querySelector('.govde');
+    const dugmeler = [...(p?.querySelectorAll('button') || [])].map((b) => { const r = b.getBoundingClientRect(); return { h: r.height, w: r.width, sag: r.right, metin: b.textContent.trim().slice(0, 12) }; });
+    const r = p?.getBoundingClientRect();
+    return { var: !!p, kayar: g ? getComputedStyle(g).overflowY : null, yatay: Math.max(0, (g?.scrollWidth || 0) - (g?.clientWidth || 0)), sayfaYatay: document.documentElement.scrollWidth - innerWidth,
+      sag: r?.right ?? 0, alt: r?.bottom ?? 0, dugmeler };
+  }, pencere);
+
+  // 1) Pazar Yeri yok: üst çubukta ⚖ görünmez; Komşular sekmesinden açılır, kilit nedeni yazar, kontroller kapalı
+  await hazirla(false);
+  kontrol(`${ad}: Pazar Yeri ve teklif yokken üst çubukta ⚖ görünmez`, (await sayfa.locator('.ust [data-ticaret="ust"]').count()) === 0);
+  await tikla(sayfa.locator('.sekmeler button[data-sekme="komsu"]'));
+  await sayfa.waitForSelector('.pencere.sag.acik [data-ticaret="komsu"]');
+  kontrol(`${ad}: Komşular sekmesinin üstünde ⚖ Ticaret düğmesi var`, (await sayfa.locator('.pencere.sag.acik [data-ticaret="komsu"]').innerText()).includes('Ticaret'));
+  await tikla(sayfa.locator('.pencere.sag.acik [data-ticaret="komsu"]'));
+  await sayfa.waitForSelector(pencere);
+  const kilit0 = await sayfa.locator(`${pencere} [data-tc="kilit"]`).innerText();
+  kontrol(`${ad}: Pazar Yeri yokken kilit nedeni görünür (${kilit0.trim()})`, /Pazar Yeri yok/.test(kilit0));
+  kontrol(`${ad}: kilitliyken Takas yap ve kaynak çipleri devre dışı`, await sayfa.locator(`${pencere} [data-tc="yap"]`).isDisabled() && await sayfa.locator(`${pencere} .tc-cip`).first().isDisabled());
+  kontrol(`${ad}: ticaret açılınca sekme penceresi kapanır (tek büyük pencere)`, await sayfa.evaluate(() => window.__oyun.arayuz.pencere === 'kapali'));
+  await tikla(sayfa.locator(`${pencere} .p-bas button[aria-label="Kapat"]`));
+  await sayfa.waitForTimeout(150);
+  kontrol(`${ad}: ✕ ile kapanır`, (await sayfa.locator(pencere).count()) === 0);
+
+  // 2) Pazar Yeri kurulu: bina kartında ⚖ Ticaret; üst çubukta ⚖ görünür ve açar
+  await hazirla(true);
+  await sayfa.evaluate(() => window.__oyun.arayuz.binaSec('e2e_pazar'));
+  await sayfa.waitForSelector('.pencere.kart [data-ticaret="kart"]');
+  kontrol(`${ad}: Pazar Yeri kartında ⚖ Ticaret düğmesi var`, (await sayfa.locator('.pencere.kart [data-ticaret="kart"]').count()) === 1);
+  await sayfa.evaluate(() => window.__oyun.arayuz.secimiKaldir());
+  const ustD = sayfa.locator('.ust [data-ticaret="ust"]');
+  const ustKutu = (await ustD.count()) ? await ustD.boundingBox() : null;
+  kontrol(`${ad}: Pazar Yeri varken üst çubukta ⚖ görünür (≥36px)`, !!ustKutu && ustKutu.height >= 35.5 && ustKutu.width >= 35.5, JSON.stringify(ustKutu));
+  await tikla(ustD);
+  await sayfa.waitForSelector(pencere);
+  await sayfa.waitForTimeout(300); // açılış animasyonu (ölçüler ölçeklenmesin)
+  const ust = await sayfa.locator(`${pencere} .tc-ust`).innerText();
+  kontrol(`${ad}: oran ve sınır yazar (${ust.replace(/\s+/g, ' ')})`, /Pazar Yeri/.test(ust) && /3 ver → 2 al/.test(ust) && /Bu tur 20\/20 birim/.test(ust));
+  kontrol(`${ad}: açıkken kilit satırı yok`, (await sayfa.locator(`${pencere} [data-tc="kilit"]`).count()) === 0);
+  // ver = odun, al = kil; aynı kaynak karşı satırda seçilemez
+  await tikla(sayfa.locator(`${pencere} [data-tc="ver"] [data-kaynak="odun"]`));
+  await tikla(sayfa.locator(`${pencere} [data-tc="al"] [data-kaynak="kil"]`));
+  kontrol(`${ad}: Al satırında verilen kaynak seçilemez`, await sayfa.locator(`${pencere} [data-tc="al"] [data-kaynak="odun"]`).isDisabled());
+  await tikla(sayfa.locator(`${pencere} [data-tc="encok"]`));
+  const miktar = (await sayfa.locator(`${pencere} [data-tc="miktar"]`).innerText()).trim();
+  const oniz = await sayfa.locator(`${pencere} [data-tc="onizleme"]`).innerText();
+  kontrol(`${ad}: En çok = 18 (tur sınırı 20, 3'ün katı); önizleme "18 🪵 Odun → 12 🧱 Kil"`, miktar === '18' && /18 .*Odun → 12 .*Kil/.test(oniz), `${miktar} · ${oniz}`);
+  // − / + adımı = 3
+  await tikla(sayfa.locator(`${pencere} button[aria-label="Azalt"]`));
+  const azalan = (await sayfa.locator(`${pencere} [data-tc="miktar"]`).innerText()).trim();
+  await tikla(sayfa.locator(`${pencere} button[aria-label="Artır"]`));
+  kontrol(`${ad}: − / + adımı 3`, azalan === '15' && (await sayfa.locator(`${pencere} [data-tc="miktar"]`).innerText()).trim() === '18', azalan);
+  const o1 = await olcu();
+  const kucuk = o1.dugmeler.filter((b) => b.h < 35.5);
+  kontrol(`${ad}: penceredeki düğmeler ≥36px`, o1.dugmeler.length > 5 && kucuk.length === 0, JSON.stringify(kucuk.slice(0, 4)));
+  kontrol(`${ad}: pencere kaydırılabilir, yatay taşma yok, ekrana sığar`, o1.kayar === 'auto' && o1.yatay === 0 && o1.sayfaYatay <= 0 && o1.sag <= vp.width + 1 && o1.alt <= vp.height + 1, JSON.stringify({ ...o1, dugmeler: undefined }));
+  await tikla(sayfa.locator(`${pencere} [data-tc="yap"]`));
+  await sayfa.waitForTimeout(150);
+  const s1 = await stok();
+  kontrol(`${ad}: Takas yap → stok değişir (odun 60→42, kil 0→12)`, s1.odun === 42 && s1.kil === 12, JSON.stringify(s1));
+  const kilit1 = (await sayfa.locator(`${pencere} [data-tc="kilit"]`).count()) ? await sayfa.locator(`${pencere} [data-tc="kilit"]`).innerText() : '';
+  kontrol(`${ad}: tur sınırı dolunca kilit nedeni görünür (${kilit1.trim()})`, /sınırı doldu/.test(kilit1) && /Bu tur 2\/20/.test(await sayfa.locator(`${pencere} .tc-ust`).innerText()));
+  kontrol(`${ad}: sınır doluyken Takas yap devre dışı`, await sayfa.locator(`${pencere} [data-tc="yap"]`).isDisabled());
+  // Komşu teklifi (rakip varsa): satır + Kabul/Reddet
+  const rakipVar = await sayfa.evaluate(() => {
+    const o = window.__oyun, d = o.oyun.durum, r = d.rakipler?.[0];
+    if (!r) return false;
+    r.kesfedildi = true;
+    r.niyet = { tur: 'ticaret_teklifi', dogus: d.tur, bitis: d.tur + 3, ver: { kaynak: 'tas', miktar: 5 }, iste: { kaynak: 'deri', miktar: 4 } };
+    o.arayuz.yenile(); return true;
+  });
+  if (rakipVar) {
+    const satir = sayfa.locator(`${pencere} [data-teklif]`);
+    kontrol(`${ad}: komşu teklifi verir/ister satırıyla görünür`, (await satir.count()) === 1 && /Verir: 5 .*Taş.*İster: 4 .*Deri/.test(await satir.innerText()));
+    await tikla(satir.locator('button', { hasText: 'Kabul' }));
+    await sayfa.waitForTimeout(150);
+    const k2 = await sayfa.evaluate(() => window.__oyun.oyun.durum.kaynaklar);
+    kontrol(`${ad}: Kabul → taş +5, deri −4; "Şu an teklif yok."`, k2.tas === 35 && k2.deri === 6 && /Şu an teklif yok/.test(await sayfa.locator(`${pencere} .tc-teklif`).innerText()), JSON.stringify({ tas: k2.tas, deri: k2.deri }));
+  } else kontrol(`${ad}: teklif yokken "Şu an teklif yok."`, /Şu an teklif yok/.test(await sayfa.locator(`${pencere} .tc-teklif`).innerText()));
+  if (process.env.EKRAN_YAZ === '1') await sayfa.screenshot({ path: `${EKRAN}/ticaret-${vp.width}.png` });
+  // Kapat; seçim (ver/al/miktar) kayda girmez
+  await sayfa.evaluate(() => window.__oyun.arayuz.ticaretKapat());
+  const kayit = await sayfa.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('uygarlik-tohumu:yuva')).map((k) => localStorage.getItem(k)).join(''));
+  kontrol(`${ad}: ticaret seçimi kayda girmez`, !/"ticaret"\s*:\s*\{"ver"/.test(kayit));
+  kontrol(`${ad}: konsol hatası yok`, hatalar.length === 0, hatalar.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
 const SADECE = process.env.SADECE === 'tehdit'; // yalnız tehdit senaryoları (hızlı yineleme)
 let cikis = 0;
 try {
@@ -486,6 +604,9 @@ try {
   if (!SADECE) await yerlesimSenaryosu(tarayici, 'yerleşim 720×360', { width: 720, height: 360 }, 1, 'p720');
   if (!SADECE) await kayitSenaryosu(tarayici, 'kayıtlar 844×390', { width: 844, height: 390 });
   if (!SADECE) await kayitSenaryosu(tarayici, 'kayıtlar 720×360', { width: 720, height: 360 });
+  if (!SADECE) await ticaretSenaryosu(tarayici, 'ticaret 844×390', { width: 844, height: 390 });
+  if (!SADECE) await ticaretSenaryosu(tarayici, 'ticaret 720×360', { width: 720, height: 360 });
+  if (!SADECE) await ticaretSenaryosu(tarayici, 'ticaret masaüstü 1280×720', { width: 1280, height: 720 }, false);
   await tehditSenaryosu(tarayici, 'tehdit 1000×450 dpr2', { width: 1000, height: 450 }, 2, 'p1000');
   await tehditSenaryosu(tarayici, 'tehdit 844×390', { width: 844, height: 390 }, 1, 'p844');
   if (!SADECE) { // ?stil=eski: eski düz görünüm (son işleme yok)

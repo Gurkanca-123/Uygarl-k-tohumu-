@@ -1,5 +1,10 @@
 # CHANGELOG ARŞİVİ (aşama 0–3 ayrıntıları)
 
+## 2026-12-04 — S8a Akşam/gece akışı + sprite pencere ışıkları (Opus 5.5)
+- Yeni `render/gun_dongusu.js` (saf): `gunEvresi(t, 420)` → {aksam, gece} (gündüz %62, akşam, gece, şafak; sürekli), `isikGucu`, `gunParametresi` (`?saat=gun|aksam|gece` sabit, `?gece=0` hep gündüz). `sahne.js` döngüsü her kare stil + `SPRITE_ISIK_U.uIsik`'i günceller (stil yoksa ışık 0).
+- `stil.js`: tüm kiplerde `sicak()` sonrası `gunTonu()` (uAksam/uGece): akşam turuncu-pembe ×0.85 + mor gölge; gece ×0.45, lacivert, doygunluk −%30, parlak-sıcak pikseller korunur. `sprite.js`: SPRITE_ISIK kimliklerinde `<id>_isik.webp` maskesi doku ile birlikte yüklenir (hata → sessiz); maskeli malzemede fragment'e titreyen sıcak pencere ışığı (önbellek anahtarı `spriteDerin|isik`, maskesiz shader aynen).
+- Test: yeni `tests/gun_dongusu.test.js` (+5), `stil_sicak.test.js` regex'i gunTonu'ya uyarlandı. npm test (360 geçer, 1 todo) + build geçti; tarayıcıda görsel olarak denenmedi.
+
 ## 2026-12-04 — S7c Görünürlük düzeltmesi: sprite derinlik eğimi + görünür yaya ağı (Muhendis)
 - `sprite.js` `spriteDerinlikEgimi`: sprite derinliği uv.y ile geri itilir (alt 0.28g, üst 0.9g) → önündeki yaya/duman/ağaç artık örtülmüyor.
 - `koy.js`: `spriteEngelleri` + `noktaOrtulu` + `yayaAgi` — yayalar yalnız ekranda görünen yürünür zemin düğümlerinde/aralarında yürür; boştaki halk merkez çevresinde dönmüyor; figürler düz boyalı (MeshBasic); duman daha dolgun/opak (sprite bacası ×1.5).
